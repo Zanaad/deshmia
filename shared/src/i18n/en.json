@@ -1,0 +1,11 @@
+{
+  "pages": {
+    "login": "Sign in",
+    "register": "Case register",
+    "newCase": "New case",
+    "caseDetail": "Case",
+    "capture": "Capture a post",
+    "seal": "Sealed record",
+    "verify": "Verify a record"
+  }
+}

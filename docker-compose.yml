@@ -1,0 +1,70 @@
+name: deshmia
+
+services:
+  caddy:
+    image: caddy:2
+    ports: ['80:80', '443:443']
+    environment:
+      APP_HOST: ${APP_HOST:?}
+      API_HOST: ${API_HOST:?}
+      NOTARY_HOST: ${NOTARY_HOST:?}
+      VERIFY_HOST: ${VERIFY_HOST:?}
+      API_ORIGIN: ${API_ORIGIN:?}
+    volumes:
+      - ./infra/Caddyfile:/etc/caddy/Caddyfile:ro
+      - frontend_dist:/srv:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      frontend-build:
+        condition: service_completed_successfully
+      api:
+        condition: service_started
+      verifier:
+        condition: service_started
+    networks: [deshmia]
+
+  verifier:
+    build:
+      context: .build/tlsn-extension/servers
+      dockerfile: verifier/Dockerfile
+    environment:
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET:?}
+    # The verifier reads ./config.yaml and doesn't expand env vars (SPEC §20.2)
+    entrypoint: ['/bin/sh', '-c']
+    command:
+      - |
+        printf 'webhooks:\n  "*":\n    url: "http://api:3000/internal/webhook"\n    headers:\n      X-Deshmia-Webhook-Secret: "%s"\n' "$$WEBHOOK_SECRET" > /app/config.yaml
+        exec /app/tlsn-verifier-server
+    networks: [deshmia]
+
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    env_file: .env
+    volumes:
+      - api_data:/data
+    networks: [deshmia]
+
+  frontend-build:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_API_ORIGIN: ${VITE_API_ORIGIN:?}
+        VITE_VERIFY_ORIGIN: ${VITE_VERIFY_ORIGIN:?}
+        VITE_NOTARY_ORIGIN: ${VITE_NOTARY_ORIGIN:?}
+        VITE_QUICK_EXIT_URL: ${VITE_QUICK_EXIT_URL:?}
+        VITE_SHOW_SAMPLES: ${VITE_SHOW_SAMPLES:-false}
+    volumes:
+      - frontend_dist:/out
+
+networks:
+  deshmia: {}
+
+volumes:
+  caddy_data: {}
+  caddy_config: {}
+  api_data: {}
+  frontend_dist: {}

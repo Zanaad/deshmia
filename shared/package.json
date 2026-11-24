@@ -1,0 +1,13 @@
+{
+  "name": "@deshmia/shared",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./i18n/*": "./src/i18n/*",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "vitest run --passWithNoTests"
+  }
+}

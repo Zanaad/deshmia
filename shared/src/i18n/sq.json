@@ -1,0 +1,11 @@
+{
+  "pages": {
+    "login": "Hyrja",
+    "register": "Regjistri i rasteve",
+    "newCase": "Rast i ri",
+    "caseDetail": "Rasti",
+    "capture": "Regjistro një postim",
+    "seal": "Regjistrim i vulosur",
+    "verify": "Verifiko një regjistrim"
+  }
+}
