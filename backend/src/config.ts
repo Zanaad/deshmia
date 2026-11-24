@@ -1,8 +1,17 @@
-// Env parsing with zod; fails fast on missing values (SPEC §19). Grows from M1
+// Env parsing with zod; fails fast on missing values (SPEC §19). Grows per milestone
 import { z } from 'zod';
 
 export const config = z
   .object({
     NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
+    DB_PATH: z.string().min(1),
+    DESHMIA_MASTER_KEY: z
+      .base64()
+      .transform((s) => Buffer.from(s, 'base64'))
+      .refine((key) => key.length === 32, 'must be 32 bytes'),
+    SIGNING_KEY_PATH: z.string().min(1),
+    TSA_PRIMARY_URL: z.url(),
+    TSA_FALLBACK_URL: z.url(),
+    TSA_CA_DIR: z.string().min(1),
   })
   .parse(process.env);

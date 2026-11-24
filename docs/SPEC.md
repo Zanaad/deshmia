@@ -294,7 +294,8 @@ CREATE TABLE signing_keys (
 CREATE TABLE seals (
   id TEXT PRIMARY KEY, capture_id TEXT UNIQUE NOT NULL REFERENCES captures(id),
   protocol_no TEXT UNIQUE NOT NULL,
-  manifest_jcs TEXT NOT NULL, manifest_sha256 TEXT NOT NULL,
+  manifest_jcs TEXT NOT NULL,          -- encrypted, §12.3
+  manifest_sha256 TEXT NOT NULL,
   signature_b64 TEXT NOT NULL, key_id TEXT NOT NULL REFERENCES signing_keys(key_id),
   tsa_name TEXT NOT NULL, tsa_response_b64 TEXT NOT NULL, tsa_gen_time TEXT NOT NULL,
   created_at TEXT NOT NULL
@@ -348,6 +349,7 @@ Row IDs: 16 random bytes, lowercase hex. Case codes: `PR-` + 4 chars from `23456
 `DESHMIA_MASTER_KEY` is 32 bytes, base64. Each case gets a random 32-byte key.
 - `wrapped_key` = `iv(12) || AES-256-GCM(master, caseKey, aad=caseId) || tag(16)`.
 - `revealed_enc` = `iv(12) || AES-256-GCM(caseKey, JSON, aad=captureId) || tag(16)`.
+- `manifest_jcs` = base64 of `iv(12) || AES-256-GCM(caseKey, canonical manifest, aad=sealId) || tag(16)`.
 
 ### 12.4 Sessions
 

@@ -1,0 +1,36 @@
+{
+  "protocol_no": "2026/11/0042",
+  "mode": "mpc-tls",
+  "server_name": "x.com",
+  "request": {
+    "method": "GET",
+    "target": "/i/api/graphql/AbCdEfGhIjKlMnOp/TweetResultByRestId?variables=%7B%22tweetId%22%3A%221861234567890123456%22%7D"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "date": "Sat, 28 Nov 2026 14:03:19 GMT",
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body_b64": "eyJkYXRhIjp7InR3ZWV0UmVzdWx0Ijp7InJlc3VsdCI6eyJyZXN0X2lkIjoiMTg2MTIzNDU2Nzg5MDEyMzQ1NiIsImNvcmUiOnsidXNlcl9yZXN1bHRzIjp7InJlc3VsdCI6eyJyZXN0X2lkIjoiMTUwMDAwMDAwMDAwMDAwMDAwMSIsImxlZ2FjeSI6eyJzY3JlZW5fbmFtZSI6ImRlc2htaWFfZml4dHVyZSJ9fX19LCJsZWdhY3kiOnsiY3JlYXRlZF9hdCI6IlNhdCBOb3YgMjggMTQ6MDE6MDcgKzAwMDAgMjAyNiIsImZ1bGxfdGV4dCI6Ikkga25vdyB3aGVyZSB5b3Ugd29yay4gVGhpcyBpcyBzeW50aGV0aWMgZml4dHVyZSB0ZXh0LiIsImluX3JlcGx5X3RvX3N0YXR1c19pZF9zdHIiOm51bGwsImVudGl0aWVzIjp7fX19fX19",
+    "body_sha256": "b3b2c6e77ed354b1505e150d39d7853508a026581682af55b73a57d6df0597de"
+  },
+  "fields": {
+    "post_id": "1861234567890123456",
+    "author_id": "1500000000000000001",
+    "author_handle": "deshmia_fixture",
+    "created_at": "Sat Nov 28 14:01:07 +0000 2026",
+    "full_text": "I know where you work. This is synthetic fixture text.",
+    "in_reply_to_id": null,
+    "media_urls": []
+  },
+  "not_revealed": [
+    { "dir": "sent", "what": "header", "name": "Cookie" },
+    { "dir": "sent", "what": "header", "name": "authorization" },
+    { "dir": "sent", "what": "header", "name": "x-csrf-token" },
+    { "dir": "recv", "what": "headers", "name": "all others" }
+  ],
+  "captured_at": "2026-11-28T14:03:21Z",
+  "prev_seal_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+  "key_id": "astra-2026-11"
+}

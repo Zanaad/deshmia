@@ -42,7 +42,8 @@ CREATE TABLE signing_keys (
 CREATE TABLE seals (
   id TEXT PRIMARY KEY, capture_id TEXT UNIQUE NOT NULL REFERENCES captures(id),
   protocol_no TEXT UNIQUE NOT NULL,
-  manifest_jcs TEXT NOT NULL, manifest_sha256 TEXT NOT NULL,
+  manifest_jcs TEXT NOT NULL,          -- encrypted, §12.3
+  manifest_sha256 TEXT NOT NULL,
   signature_b64 TEXT NOT NULL, key_id TEXT NOT NULL REFERENCES signing_keys(key_id),
   tsa_name TEXT NOT NULL, tsa_response_b64 TEXT NOT NULL, tsa_gen_time TEXT NOT NULL,
   created_at TEXT NOT NULL
