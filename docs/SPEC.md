@@ -1,0 +1,615 @@
+# Dëshmia — technical spec (v2)
+
+Source of truth for **what** to build. CLAUDE.md holds the rules for how. `docs/PLAN.md` holds the per-milestone plans. Where this spec and the upstream TLSNotary source disagree, the source wins: stop and report.
+
+**Terms.** *Caseworker*: ASTRA staff, the only user account. *Client*: the person whose abuse is documented, never named. *Case*: one client's captures, identified by a code like `PR-7Q4K`. *Capture*: one attempt to record one post (§5.3). *Seal*: a capture turned into a signed, timestamped, chained record. *Bundle*: the `.deshmia` file a seal produces (§13). *Capture token*: a one-time secret that authorises one mpc-tls capture.
+
+## 1. Architecture
+
+```text
+[1] NGO CAPTURE LAPTOP   (throwaway browser profile from capture.sh, deleted on exit)
+    Console https://app.<domain> (React)
+      POST /cases/:id/captures -> { captureId, token, verifierUrl, proxyUrl }
+      templates the plugin source, calls window.tlsn.execCode()
+    TLSN extension + deshmia-x plugin  (Cookie / authorization / x-csrf-token never revealed)
+          | wss://notary.<domain>/t/<token>/session
+          | wss://notary.<domain>/t/<token>/verifier          (MPC-TLS)
+          | wss://notary.<domain>/t/<token>/proxy?token=<X_API_HOST>
+          v
+[2] ASTRA SERVER   (one EC2 host, docker compose, bridge network "deshmia")
+    caddy :80/:443  (only service with published ports)
+      /t/<token>/* : forward_auth -> api /auth/capture-token, strip prefix -> verifier:7047
+      verifier :7047 ------------------------------------------------> X_API_HOST:443
+         | webhook http://api:3000/internal/webhook
+      api :3000
+         policy -> manifest (RFC 8785) -> SHA-256 -> ECDSA P-256 -> RFC 3161 --> FreeTSA / DigiCert
+         -> global chain + SQLite (AES-256-GCM per case) -> bundle + PDF
+         witness fetch (undici + cheerio, allowlist) --------------------> t.me/s/<channel>/<post>
+      static frontend build (console + verifier)
+          | caseworker downloads .deshmia + PDF
+          v
+[3] PUBLIC VERIFIER  https://verify.<domain>  (runs only in the browser, sends nothing)
+```
+
+Client cookies exist only in the capture browser. Revealed content exists only in the DB (encrypted per case) and in bundles. Client names exist nowhere. Media bytes are never downloaded.
+
+## 2. Hosts and origins
+
+| Variable | Production | Local | Serves |
+| --- | --- | --- | --- |
+| `APP_ORIGIN` | `https://app.deshmia.org` | `http://app.localhost` | Console |
+| `API_ORIGIN` | `https://api.deshmia.org` | `http://api.localhost` | API |
+| `NOTARY_ORIGIN` | `https://notary.deshmia.org` | `http://notary.localhost` | Verifier behind the token gate |
+| `VERIFY_ORIGIN` | `https://verify.deshmia.org` | `http://verify.localhost` | Public verifier (same frontend build) |
+
+`NOTARY_ORIGIN` must be `http(s)://`: the extension turns `https:` into `wss` and anything else into `ws`. Chrome resolves `*.localhost` to 127.0.0.1. Local Caddy serves plain HTTP on port 80.
+
+## 3. Tech stack
+
+Node 22 LTS, TypeScript 5 strict, React 19, Express 5. Every other package: latest stable at M0, locked by `package-lock.json`. Images pinned by tag (`node:22-bookworm-slim`, `caddy:2`).
+
+- **shared:** `zod` (schemas), `canonicalize` (RFC 8785), `pkijs` + `asn1js` (RFC 3161 parsing).
+- **api:** `express`, `better-sqlite3`, `node:crypto`, `argon2` (Argon2id), `openssl` CLI (RFC 3161), `undici` (witness fetch), `cheerio` (Telegram HTML), `pdf-lib` + `@pdf-lib/fontkit`, `qrcode`, `helmet`, `express-rate-limit`, `cookie-parser`, `pino` + `pino-http`, `tsx` (dev and container), `vitest`.
+- **web:** `react`, `react-dom`, `react-router`, `vite`, CSS Modules + `tokens.css`, `motion` (stamp), `@phosphor-icons/react` (Light only), `@fontsource/source-serif-4`, `@fontsource/ibm-plex-sans`, `@fontsource/ibm-plex-mono`, `i18next` + `react-i18next`, `react-dropzone`, `vitest` + `@testing-library/react` + `jsdom`.
+- **proof layer:** tlsn-extension at commit `661a733`: the extension, `@tlsn/plugin-sdk` and the verifier server, built out of tree (§20.4).
+- **infra:** Docker Compose, Caddy 2.
+- **root tooling:** `typescript`, `prettier`. Scripts `typecheck`, `test`, `format` over all workspaces. No ESLint.
+
+## 4. Repo structure
+
+```
+CLAUDE.md  docs/SPEC.md  docs/PLAN.md
+.gitignore                      # .build/, .env, *.db, data/
+.env.example
+docker-compose.yml
+package.json                    # npm workspaces: shared, backend, frontend
+vendor/tlsn-extension/          # submodule at 661a733. Read-only. Never build here.
+.build/                         # gitignored. Out-of-tree extension build (§20.4)
+
+shared/src/
+  bundle.ts                     # Bundle and Manifest types + zod schemas
+  api-types.ts                  # request/response types for every endpoint (§8)
+  canonical.ts                  # canonicalBytes(manifest), sha256Hex(bytes)
+  tsa.ts                        # parseTsaResponse(der) -> { genTime, imprintHex, tsaName }
+  jwk.ts                        # rfc7638Thumbprint(jwk)
+  i18n/en.json sq.json sr-Latn.json sr-Cyrl.json
+
+plugin/deshmia-x.template.js    # plugin source with placeholders (§6)
+
+backend/
+  Dockerfile
+  src/
+    server.ts  config.ts        # app wiring; zod env parsing, fails fast
+    db/schema.sql  db/index.ts
+    auth/sessions.ts  auth/routes.ts
+    cases/routes.ts
+    captures/routes.ts  captures/tokens.ts  captures/status.ts
+    webhook/routes.ts  webhook/transcript.ts
+    policy/x-post.ts  policy/witness.ts  policy/forbidden.ts
+    seal/manifest.ts  seal/sign.ts  seal/tsa.ts  seal/chain.ts  seal/index.ts
+    crypto/case-keys.ts
+    witness/fetch.ts  witness/extract.ts
+    pdf/certificate.ts  pdf/fonts/
+    bundles/routes.ts  keys/routes.ts
+    errors.ts                   # AppError + codes (§9)
+  scripts/create-caseworker.ts  keygen.ts  make-samples.ts
+  test/fixtures/                # manifest.json (Claude Code); webhook.json, x-post-response.json,
+                                # x-post-notes.md, telegram-post.html (humans, §23)
+
+frontend/
+  Dockerfile                    # frontend-build service (§20.1)
+  src/
+    main.tsx  App.tsx  api.ts
+    routes/Login.tsx Register.tsx NewCase.tsx CaseDetail.tsx Capture.tsx Seal.tsx Verify.tsx
+    capture/runPlugin.ts        # templating + execCode (§6.2)
+    verify/verifyBundle.ts      # the five checks (§15), pure function
+    stamp/Stamp.tsx  stamp/Stamp.module.css
+    components/                 # Sheet, MarginColumn, Ledger, DividerTabs, HashText, QuickExit
+    i18n/index.ts               # loads shared/src/i18n/*.json
+    styles/tokens.css  styles/global.css
+  public/keys.json  public/plugin/deshmia-x.template.js  public/samples/
+
+infra/
+  Caddyfile  build-extension.sh  capture.sh
+  tsa/                          # TSA CA certificates (§23)
+```
+
+## 5. Flows
+
+### 5.1 mpc-tls (X post)
+
+1. Caseworker opens a case, chooses "Logged-in post (X)" and answers the under-18 question (§17.3). Yes → stop.
+2. If the case's `recommendedMode` is `defer`, show the caution text and continue only after "I understand the risk" is ticked.
+3. Validate the post URL against `^https://(x|twitter)\.com/[A-Za-z0-9_]{1,15}/status/[0-9]{1,25}$`.
+4. `POST /cases/:id/captures { mode: "mpc-tls", targetUrl }` creates a `pending` capture and a token.
+5. The console runs the plugin (§6.2). The client logs into X in the capture window if needed.
+6. The extension opens `/t/<token>/session`, `/verifier` and `/proxy`; the token gate (§7) lets them through.
+7. On success the verifier POSTs the webhook. The API matches `session.captureToken` to the capture, consumes the token, runs the policy (§11) and seals (§12) or rejects.
+8. The console polls `GET /captures/:id` every 1.5 s for at most 12 minutes. If `execCode` rejects, it shows the error and calls `POST /captures/:id/abandon`.
+9. On `sealed`, go to `/seals/:id`.
+
+### 5.2 witness (public Telegram post)
+
+Under-18 question, then `POST /cases/:id/captures { mode: "witness", targetUrl }`. The API fetches (§14), applies the policy and seals in the same request, and returns the final status. No token reaches the browser.
+
+### 5.3 Capture states
+
+```
+pending ──webhook ok──▶ sealed
+   ├─webhook fails policy──▶ rejected
+   ├─token expired, no webhook──▶ expired      (set lazily on GET, or by a 1-minute sweep)
+   └─console reports plugin error──▶ abandoned
+```
+
+Witness captures go straight to `sealed` or `rejected`.
+
+## 6. The deshmia-x plugin
+
+### 6.1 Behaviour
+
+Start from the upstream X profile demo (`packages/plugins/src/twitter.plugin.ts`, which proves `GET /1.1/account/settings.json`). Keep its structure (config block, `openWindow`, `useHeaders`, `prove`) and change what it proves:
+
+1. `openWindow(POST_URL)`.
+2. With `useHeaders()`, catch the request X's web app makes to load the post. Take the auth headers and the exact GraphQL URL from it. `x-post-notes.md` (§23) names the operation and the host.
+3. `prove()` that single-post request with `Accept-Encoding: identity`.
+4. Handlers:
+   - SENT: reveal the start line and the `Host` header. **No handler at all for `Cookie`, `authorization`, `x-csrf-token`**, so they reach the verifier zeroed.
+   - RECV: reveal the status code; the `date`, `content-type`, `content-length` and `transfer-encoding` headers; and the entire body. No other response headers (they can carry `set-cookie`).
+   - No `HASH` commitments.
+5. `maxRecvData`: the fixture's response size rounded up to a power of two, minimum 16384. `maxSentData`: the default unless the fixture's request is bigger.
+
+### 6.2 Templating (how the console runs it)
+
+The extension has no plugin input API: `window.tlsn.execCode(code, { requestId?, sessionData? })` is the whole interface. `verifierUrl` and `proxyUrl` must exactly match the plugin's `config.requests[]`. So the console fetches `/plugin/deshmia-x.template.js` and replaces each placeholder with `JSON.stringify(value)`:
+
+| Placeholder | Value |
+| --- | --- |
+| `__POST_URL__` | The validated post URL |
+| `__VERIFIER_URL__` | `<NOTARY_ORIGIN>/t/<token>` |
+| `__PROXY_URL__` | `<ws(s) of NOTARY_ORIGIN>/t/<token>/proxy?token=<X_API_HOST>` |
+| `__X_HOST__` | `X_API_HOST` |
+
+The API builds both URLs and returns them. The plugin sets `proxyUrl` explicitly in `config.requests[]`, because the extension's derived default drops the path. Then call `window.tlsn.execCode(code, { requestId: captureId, sessionData: { captureToken: token } })`. Mode defaults to MPC. If `window.tlsn` is missing, show "The capture browser is not running. Start it with capture.sh."
+
+## 7. Token gate (verifier access control)
+
+The extension drops the query string from `verifierUrl` but keeps the path, and uses `proxyUrl` exactly as given. So the token lives in the path.
+
+```caddy
+{$NOTARY_HOST} {
+  @gated path_regexp gated ^/t/([A-Za-z0-9_-]{43})/(session|verifier|proxy)$
+  route @gated {
+    forward_auth api:3000 {
+      uri /auth/capture-token
+    }
+    rewrite * /{re.gated.2}?{query}
+    reverse_proxy verifier:7047
+  }
+  respond 404
+}
+```
+
+M3 must test that `{query}` survives the rewrite (`/verifier?sessionId=…`, `/proxy?token=…`).
+
+`GET /auth/capture-token` reads `X-Forwarded-Uri` and returns 200 or 401:
+
+| Endpoint | Allowed when |
+| --- | --- |
+| `session` | Token exists, not expired, not consumed, `session_started_at` null. Sets `session_started_at` |
+| `verifier` | Token exists, not expired, not consumed, `session_started_at` set |
+| `proxy` | As `verifier`, and the query `token` equals `X_API_HOST` (no open relay) |
+
+**Tokens:** 32 random bytes, base64url (43 chars), stored as SHA-256, expire 10 minutes after issue. They are consumed when the webhook is processed, whatever the policy result. A consumed or expired token never opens anything again.
+
+## 8. API
+
+JSON in and out. Bodies are validated by the zod schemas in `shared/src/api-types.ts`. Session auth uses the `deshmia_sid` cookie (§12.4). Errors use the §9 envelope. CORS allows only `APP_ORIGIN`, with credentials. Timestamps are ISO 8601 UTC.
+
+| Method + path | Auth | Request | Response |
+| --- | --- | --- | --- |
+| `GET /health` | none | — | `ok` (text) |
+| `POST /auth/login` | none | `{ username, password }` | `204` + cookie |
+| `POST /auth/logout` | session | — | `204` |
+| `GET /auth/me` | session | — | `{ username }` |
+| `GET /auth/capture-token` | Caddy only | headers | `200` / `401`, empty |
+| `GET /cases` | session | — | `{ cases: [{ id, code, createdAt, sealCount, lastSealAt, lastProtocolNo }] }` |
+| `POST /cases` | session | `{ consent: true, safety: { sharedPassword, hisEmailOrPhone, safeNow } }` (booleans) | `{ id, code, recommendedMode: "mpc-tls" \| "defer" }` |
+| `GET /cases/:id` | session | — | `{ id, code, recommendedMode, captures: [{ id, mode, status, targetUrl, createdAt, rejectReason?, sealId? }] }` |
+| `POST /cases/:id/captures` | session | `{ mode, targetUrl }` | mpc-tls: `{ captureId, token, verifierUrl, proxyUrl, expiresAt }`. witness: `{ captureId, status, sealId?, rejectReason? }` |
+| `GET /captures/:id` | session | — | `{ status, rejectReason?, sealId? }` |
+| `POST /captures/:id/abandon` | session | `{ reason }` (≤ 200 chars) | `204` |
+| `GET /seals/:id` | session | — | `{ id, protocolNo, caseCode, mode, manifest, tsaGenTime, keyId }` |
+| `GET /seals/:id/bundle` | session | — | `.deshmia` attachment, filename = protocol_no with `/` → `-` |
+| `GET /seals/:id/certificate.pdf?lang=` | session | — | PDF |
+| `GET /keys` | none | — | Same JSON as `keys.json` (§13.2) |
+| `POST /internal/webhook` | `X-Deshmia-Webhook-Secret` | verifier payload | `204` |
+
+`recommendedMode` is `defer` if `sharedPassword` or `hisEmailOrPhone` is true, otherwise `mpc-tls`. Witness mode is offered for public posts either way.
+
+## 9. Errors
+
+Envelope: `{ "error": { "code": "POLICY_MISSING_FIELD", "messageKey": "errors.policyMissingField", "details": {} } }`. `details` never contains revealed content. Every code has an i18n key in each locale.
+
+| Code | HTTP | When |
+| --- | --- | --- |
+| `VALIDATION` | 400 | Body fails its schema |
+| `UNAUTHENTICATED` | 401 | No or expired session |
+| `BAD_CREDENTIALS` | 401 | Login failed |
+| `NOT_FOUND` | 404 | Unknown ID |
+| `RATE_LIMITED` | 429 | §18 limits |
+| `TARGET_URL_INVALID` | 400 | URL doesn't match the mode's pattern |
+| `WITNESS_HOST_BLOCKED` | 400 | Host off the allowlist or resolves to a blocked IP |
+| `WITNESS_FETCH_FAILED` | 502 | Timeout, non-200, or body over 2 MB |
+| `POLICY_STATUS` | reject reason | Status is not 200 |
+| `POLICY_MISSING_FIELD` | reject reason | A required field is missing |
+| `POLICY_FORBIDDEN_CONTENT` | reject reason | A forbidden substring was found |
+| `POLICY_ID_MISMATCH` | reject reason | `post_id` differs from the ID in the request target |
+| `POLICY_BODY_NOT_JSON` | reject reason | Body can't be parsed (compressed or truncated) |
+| `TSA_UNAVAILABLE` | reject reason | Both TSAs failed 10 times (§12.5) |
+| `INTERNAL` | 500 | Anything else, logged with a request ID |
+
+## 10. Data model (SQLite)
+
+```sql
+PRAGMA foreign_keys = ON;
+PRAGMA journal_mode = WAL;
+
+CREATE TABLE caseworkers (
+  id TEXT PRIMARY KEY, username TEXT UNIQUE NOT NULL,
+  password_hash TEXT NOT NULL, created_at TEXT NOT NULL
+);
+CREATE TABLE sessions (
+  id_hash TEXT PRIMARY KEY,            -- SHA-256 of the cookie value
+  caseworker_id TEXT NOT NULL REFERENCES caseworkers(id),
+  created_at TEXT NOT NULL, expires_at TEXT NOT NULL
+);
+CREATE TABLE cases (
+  id TEXT PRIMARY KEY, code TEXT UNIQUE NOT NULL,
+  created_by TEXT NOT NULL REFERENCES caseworkers(id),
+  consent_at TEXT NOT NULL,
+  safety_flags TEXT NOT NULL,          -- JSON {sharedPassword, hisEmailOrPhone, safeNow}
+  recommended_mode TEXT NOT NULL CHECK (recommended_mode IN ('mpc-tls','defer')),
+  wrapped_key BLOB NOT NULL,           -- §12.3
+  created_at TEXT NOT NULL
+);
+CREATE TABLE captures (
+  id TEXT PRIMARY KEY, case_id TEXT NOT NULL REFERENCES cases(id),
+  mode TEXT NOT NULL CHECK (mode IN ('mpc-tls','witness')),
+  target_url TEXT NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('pending','sealed','rejected','expired','abandoned')),
+  server_name TEXT, verifier_session_id TEXT,
+  revealed_enc BLOB,                   -- §12.3
+  reject_reason TEXT, tsa_attempts INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL, received_at TEXT
+);
+CREATE TABLE capture_tokens (
+  token_hash TEXT PRIMARY KEY,
+  capture_id TEXT UNIQUE NOT NULL REFERENCES captures(id),
+  expires_at TEXT NOT NULL, session_started_at TEXT, consumed_at TEXT
+);
+CREATE TABLE signing_keys (
+  key_id TEXT PRIMARY KEY, public_jwk TEXT NOT NULL, thumbprint TEXT NOT NULL,
+  created_at TEXT NOT NULL, retired_at TEXT
+);
+CREATE TABLE seals (
+  id TEXT PRIMARY KEY, capture_id TEXT UNIQUE NOT NULL REFERENCES captures(id),
+  protocol_no TEXT UNIQUE NOT NULL,
+  manifest_jcs TEXT NOT NULL, manifest_sha256 TEXT NOT NULL,
+  signature_b64 TEXT NOT NULL, key_id TEXT NOT NULL REFERENCES signing_keys(key_id),
+  tsa_name TEXT NOT NULL, tsa_response_b64 TEXT NOT NULL, tsa_gen_time TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE TABLE audit_log (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, actor TEXT NOT NULL,
+  action TEXT NOT NULL, object_id TEXT, at TEXT NOT NULL
+);
+```
+
+`audit_log` records logins, case and capture creation, seals, rejections and bundle/PDF downloads. It never records content.
+
+## 11. Policy
+
+### 11.1 Webhook transcript (mpc-tls)
+
+The verifier's payload is `{ server_name, results, config, session: { id, ...sessionData }, transcript: { sent, recv, sent_length, recv_length } }`. `sent` and `recv` are **UTF-8 strings (lossy-decoded), not base64**, with unrevealed bytes as `\u0000`. So body bytes are exact only for valid UTF-8, which X's JSON is. `webhook/transcript.ts` parses:
+
+- SENT: the start line (method, target) and `Host`.
+- RECV: the status line, the four revealed headers and the body. De-chunk if `transfer-encoding: chunked`. Skip zero runs where unrevealed headers were.
+
+Build the parser and its tests from `webhook.json`.
+
+### 11.2 mpc-tls rules
+
+Reject with the first failing §9 code unless all of these hold:
+
+1. `server_name` equals `X_API_HOST`.
+2. Status 200, and the body parses as JSON.
+3. These fields can be extracted from the body: `post_id`, `author_id`, `author_handle`, `created_at`, `full_text`, `in_reply_to_id` (may be null), `media_urls` (may be empty). The paths are defined once in `policy/x-post.ts`, from `x-post-response.json`.
+4. `post_id` equals the ID in the revealed request target and in the capture's `target_url`.
+5. No forbidden substring in the revealed sent or received bytes (CLAUDE.md invariant 3).
+
+### 11.3 Witness rules
+
+1. HTTP 200, and the HTML has an element with `data-post="<channel>/<id>"` matching the URL.
+2. Its `.tgme_widget_message_text` gives non-empty `post_text`.
+
+## 12. Crypto, sealing and numbering
+
+### 12.1 IDs
+
+Row IDs: 16 random bytes, lowercase hex. Case codes: `PR-` + 4 chars from `23456789ABCDEFGHJKMNPQRSTVWXYZ`, regenerated on collision. Protocol numbers: `YYYY/MM/NNNN` UTC, with NNNN restarting at `0001` each month and assigned inside the sealing transaction.
+
+### 12.2 Signing key
+
+`npm run keygen -w backend` creates an ECDSA P-256 key. It writes PKCS#8 PEM to `SIGNING_KEY_PATH` (mode 0400), inserts the JWK and its RFC 7638 thumbprint into `signing_keys` as `astra-YYYY-MM`, and prints `keys.json` (§13.2). The API refuses to start if the key is missing or doesn't match an active row (enforced from M1).
+
+### 12.3 Encryption at rest
+
+`DESHMIA_MASTER_KEY` is 32 bytes, base64. Each case gets a random 32-byte key.
+- `wrapped_key` = `iv(12) || AES-256-GCM(master, caseKey, aad=caseId) || tag(16)`.
+- `revealed_enc` = `iv(12) || AES-256-GCM(caseKey, JSON, aad=captureId) || tag(16)`.
+
+### 12.4 Sessions
+
+Cookie `deshmia_sid` = 32 random bytes base64url: HttpOnly, SameSite=Strict, Secure in production, Path=/, 8-hour absolute expiry. Only its SHA-256 is stored, and logout deletes the row. The first caseworker comes from `npm run create-caseworker -w backend -- <username>` (password from stdin, no echo).
+
+### 12.5 Sealing (`seal/index.ts`)
+
+Steps 1–6 run under one in-process mutex.
+
+1. Build the manifest (§13.1). `prev_seal_hash` = `manifest_sha256` of the latest seal globally, or 64 zeros for the first.
+2. `canonicalBytes(manifest)` → `manifest_sha256` (hex).
+3. Sign the canonical bytes: ECDSA P-256 / SHA-256, `dsaEncoding: 'ieee-p1363'`, base64.
+4. RFC 3161:
+   - Create the query: `openssl ts -query -data <file> -sha256 -cert -out q.tsq` (includes a nonce).
+   - POST it to `TSA_PRIMARY_URL` (`Content-Type: application/timestamp-query`, 10 s timeout). On failure, try `TSA_FALLBACK_URL`.
+   - Verify the reply: `openssl ts -verify -queryfile q.tsq -in r.tsr -CAfile <ca> [-untrusted <tsa cert>]`, using that TSA's files in `TSA_CA_DIR`.
+   - Parse `genTime` with `shared/src/tsa.ts`.
+5. In one transaction: assign `protocol_no`, insert the seal, set the capture to `sealed`.
+6. Delete the temp files.
+
+If both TSAs fail: stay `pending`, increment `tsa_attempts`, retry each minute. After 10 attempts, reject with `TSA_UNAVAILABLE`.
+
+## 13. Formats
+
+### 13.1 Bundle (`deshmia/1`, frozen once the first real bundle exists)
+
+```json
+{
+  "format": "deshmia/1",
+  "manifest": {
+    "protocol_no": "2026/11/0042",
+    "mode": "mpc-tls",
+    "server_name": "x.com",
+    "request": { "method": "GET", "target": "/i/api/graphql/.../TweetResultByRestId?variables=..." },
+    "response": {
+      "status": 200,
+      "headers": { "date": "Sat, 28 Nov 2026 14:03:19 GMT", "content-type": "application/json; charset=utf-8" },
+      "body_b64": "...",
+      "body_sha256": "..."
+    },
+    "fields": {
+      "post_id": "...", "author_id": "...", "author_handle": "...",
+      "created_at": "...", "full_text": "...", "in_reply_to_id": null, "media_urls": []
+    },
+    "not_revealed": [
+      { "dir": "sent", "what": "header", "name": "Cookie" },
+      { "dir": "sent", "what": "header", "name": "authorization" },
+      { "dir": "sent", "what": "header", "name": "x-csrf-token" },
+      { "dir": "recv", "what": "headers", "name": "all others" }
+    ],
+    "captured_at": "2026-11-28T14:03:21Z",
+    "prev_seal_hash": "...",
+    "key_id": "astra-2026-11"
+  },
+  "manifest_sha256": "...",
+  "signature": { "alg": "ES256", "encoding": "ieee-p1363", "value_b64": "..." },
+  "timestamp": { "tsa": "freetsa.org", "response_b64": "...", "gen_time": "2026-11-28T14:03:22Z" },
+  "public_key_jwk": { "kty": "EC", "crv": "P-256", "x": "...", "y": "..." }
+}
+```
+
+`fields` must always re-derive from `response.body_b64` with the `policy/x-post.ts` paths. Those paths move into `shared/` when the verifier needs them (M4).
+
+**Witness:** `mode: "witness"`, `server_name: "t.me"`, `request: { method: "GET", url }`. `response` holds `status`, `body_b64` (HTML ≤ 2 MB) and `body_sha256`. `fields` holds `channel`, `post_id`, `author_name`, `posted_at`, `post_text` and `media_urls`. `not_revealed: []`.
+
+### 13.2 keys.json
+
+```json
+{ "keys": [ { "key_id": "astra-2026-11", "thumbprint": "<RFC 7638, base64url>",
+  "jwk": { "kty": "EC", "crv": "P-256", "x": "...", "y": "..." },
+  "valid_from": "2026-11-26T00:00:00Z", "valid_to": null } ] }
+```
+
+Keygen output is committed to `frontend/public/keys.json` (§23). `GET /keys` serves the same data from `signing_keys`.
+
+## 14. Witness fetch (`witness/fetch.ts`)
+
+- Only `https://t.me/s/<channel>/<id>`, with channel matching `^[A-Za-z0-9_]{5,32}$` and a numeric id.
+- `undici` with a custom `Agent` whose `connect.lookup` rejects `0/8`, `10/8`, `100.64/10`, `127/8`, `169.254/16`, `172.16/12`, `192.168/16`, `::1`, `fc00::/7` and `fe80::/10`. Checking inside `lookup` stops DNS rebinding.
+- `redirect: 'manual'`, at most 3 redirects, only to `ALLOWED_WITNESS_HOSTS`. 10 s total timeout, abort over 2 MB. Plain browser User-Agent, no cookies.
+- Extract with `cheerio` (§11.3): post text, `.tgme_widget_message_owner_name`, `time[datetime]`, and media URLs from the photo and video wrappers. **Never download media.**
+
+## 15. Public verifier (`verifyBundle.ts`)
+
+A pure function returning one result per step. The page shows every step's line.
+
+1. **Format:** parse and validate against the bundle schema.
+2. **Integrity:** recomputed `canonicalBytes(manifest)` SHA-256 equals `manifest_sha256`. From M4: `fields` re-derive from `body_b64`, and any differing field is listed.
+3. **Signer:** the RFC 7638 thumbprint of `public_key_jwk` matches a `/keys.json` entry whose validity window contains `gen_time`.
+4. **Signature:** WebCrypto ECDSA P-256 / SHA-256 over the canonical bytes.
+5. **Time:** the TSA token's message imprint equals `manifest_sha256`. Show `genTime` and the TSA name.
+
+`INTACT` only if all five pass, otherwise `BROKEN` with the first failing step. The page also shows `not_revealed`, the protocol number and `openssl ts -verify -digest <manifest_sha256> -in timestamp.tsr -CAfile <tsa ca>`, plus an "Export files for OpenSSL" button (TSA response + canonical manifest).
+
+## 16. PDF certificate (`pdf/certificate.ts`)
+
+A4, pdf-lib + fontkit, with embedded IBM Plex Sans and Mono subsets for Latin Extended and Cyrillic. `lang` is one of `sq`, `sr-Latn`, `sr-Cyrl`, `en` (default `en`), with strings from `shared/src/i18n`.
+
+Contents: title, protocol number, case code, mode, server name, every `fields` value, `manifest_sha256` in groups of 4, TSA name and time, key ID and thumbprint, a QR code to `VERIFY_ORIGIN`, the OpenSSL command, and the proves / does-not-prove text (§17.3). Long text continues on page 2.
+
+## 17. Frontend
+
+### 17.1 Routes
+
+`/login` (no auth), `/` case register, `/cases/new`, `/cases/:id` case detail, `/cases/:id/capture`, `/seals/:id`, and `/verify` (no auth). If `location.origin === VERIFY_ORIGIN`, render only `/verify`; console routes are lazy-imported so that host never loads them. Build-time env: `VITE_API_ORIGIN`, `VITE_VERIFY_ORIGIN`, `VITE_NOTARY_ORIGIN`, `VITE_QUICK_EXIT_URL`, `VITE_SHOW_SAMPLES`.
+
+`api.ts` is a typed fetch wrapper: credentials included, and the error envelope becomes an `ApiError`. Use component state and router loaders, no state library. A 401 redirects to `/login`.
+
+### 17.2 Design system ("Protokoll": registry book + blue stamp)
+
+- **Tokens:** `--paper #F4F1EA`, `--sheet #FBFAF6`, `--rule #D9D3C7` (decorative), `--edge #8A8478` (input borders), `--ink #1B1F24`, `--ink-muted #5B6169`, `--stamp #1E4BA8` (only accent), `--intact #1E6B3A`, `--broken #A3261B`, `--caution #7A5A00`.
+- **Rules:** no gradients, no shadows, radius ≤ 2 px. States always pair a word with a glyph (`✓ INTACT`, `✕ BROKEN`).
+- **Type:**
+  - Headings: Source Serif 4 600 at 32/24/18 px.
+  - Body: IBM Plex Sans 15/1.5. Labels: 13 px.
+  - Hashes and times: IBM Plex Mono 13 px; `HashText` groups hashes in 4s.
+- **Layout:**
+  - One centered `Sheet` (max 760 px) with a 120 px `MarginColumn` for the protocol no., date and stamp slot.
+  - 8 px grid (8/16/24/40/64). 1 px rules between sections, no cards.
+  - `DividerTabs` sit on the sheet's top edge.
+  - Phosphor Light 20 px icons, for actions only.
+- **Stamp:** `state: 'idle'|'sealing'|'sealed'|'intact'|'broken'`, `protocolNo`, `time`, `hash`. A round SVG with `DËSHMIA · ASTRA` in the center and a ring reading `protocolNo · time (UTC) · first 16 hex`.
+  - Sealing: scale 1.15 → 1.0 over 160 ms with 4° rotation, then a 300 ms ink settle (`feTurbulence` → `feDisplacementMap`).
+  - Broken: a 400 ms crack stroke, halves shift 3 px apart, color switches to `--broken`.
+  - Reduced motion: final states only.
+- **Quick exit:** on every console route. Esc twice within 1 s, or "Close" at top right, clears sessionStorage and calls `location.replace(VITE_QUICK_EXIT_URL)`. Auto-lock after 5 minutes idle (logout → `/login`).
+- **Language switch** at top right, `SQ | SR | СР | EN`, stored in localStorage (inside try/catch).
+
+### 17.3 Screens and copy
+
+Calm, short, procedural. Never "victim"; use "client" or "person".
+
+1. **Login:** username, password, one button.
+2. **Case register:** a ledger (last protocol no., case code, records, last seal date) and "New case". Empty state: "No cases yet. Each case gets a random code. No names are stored."
+3. **New case:**
+   - Consent: "The client agreed to this capture and knows what will be stored."
+   - Questions: "Does anyone else know the password to her account?", "Does the other person control her email or phone number?", "Is she somewhere safe right now?"
+   - On `defer`, show in `--caution`: "Capturing now may alert the other person. If the post is public, use the public link option. Otherwise, consider capturing later from a safer setup."
+4. **Case detail:** capture rows with status words, and "New capture".
+5. **Capture:**
+   - First "Does this content show a person under 18?". On yes: "Do not capture this. Report it to the police cybercrime unit and the national hotline. Dëshmia will not store it."
+   - Then the tabs "Logged-in post (X)" and "Public link (Telegram channel)": URL field, Start, and a live mono log (`waiting for capture browser … proving … received … sealed`).
+   - Rejections show the error's sentence.
+6. **Seal:** the record sheet with the stamp, fields, hash and TSA time; "Download certificate (PDF)" with a language picker; "Download bundle (.deshmia)". Then:
+   - **What this record proves.** The named server sent this content to the capture session. The content has not changed since sealing. It existed no later than the timestamp time. ASTRA's verifier took part as a witness.
+   - **What it does not prove.** Who physically typed the post. That the account belongs to a specific person. Anything inside Viber, WhatsApp or private Telegram chats. That the post broke a specific law.
+7. **Verify:** an in-tray drop zone ("Drop a .deshmia file here"), then the stamp (`intact`/`broken`), the five step lines, the fields (changed ones highlighted), `not_revealed`, the protocol no. and the OpenSSL commands. Sample links when `VITE_SHOW_SAMPLES=true`.
+
+## 18. Security settings
+
+The never-break rules are in CLAUDE.md. Concrete settings:
+
+- **Headers:** HSTS in production, `nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy` all off.
+- **CSP** (production frontend build): `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' <API_ORIGIN>; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`.
+- **CORS:** only `APP_ORIGIN`, with credentials.
+- **Rate limits:** login 5/min/IP; capture creation 20/h per caseworker; witness 10/h per caseworker; `/auth/capture-token` 60/min/IP.
+- **Logs:** redact `X-Forwarded-Uri` (it contains tokens).
+
+## 19. Configuration (`.env.example`)
+
+| Name | Example |
+| --- | --- |
+| `NODE_ENV` | `production` |
+| `APP_ORIGIN` `API_ORIGIN` `NOTARY_ORIGIN` `VERIFY_ORIGIN` | §2 |
+| `APP_HOST` `API_HOST` `NOTARY_HOST` `VERIFY_HOST` | Caddy site addresses: `app.deshmia.org`, or `http://app.localhost` locally |
+| `DB_PATH` | `/data/deshmia.db` |
+| `DESHMIA_MASTER_KEY` | base64 of 32 bytes |
+| `WEBHOOK_SECRET` | random hex |
+| `SIGNING_KEY_PATH` | `/data/keys/signing.pem` |
+| `TSA_PRIMARY_URL` / `TSA_FALLBACK_URL` | `https://freetsa.org/tsr` / `http://timestamp.digicert.com` |
+| `TSA_CA_DIR` | `/app/infra/tsa` |
+| `X_API_HOST` | from `x-post-notes.md` |
+| `ALLOWED_WITNESS_HOSTS` | `t.me` |
+| `VITE_*` | §17.1, baked into the frontend build |
+
+## 20. Deployment and local runs
+
+### 20.1 Compose (`docker-compose.yml`)
+
+| Service | Build / image | Notes |
+| --- | --- | --- |
+| `caddy` | `caddy:2` | Publishes 80/443. Mounts the Caddyfile, the frontend build volume, `/data` and `/config` |
+| `verifier` | context `.build/tlsn-extension/servers`, dockerfile `verifier/Dockerfile` | Port 7047, internal. Entrypoint writes `/app/config.yaml` (§20.2) |
+| `api` | `backend/Dockerfile` (`node:22-bookworm-slim` + `openssl`) | Port 3000, internal. Volume `/data` for the DB and key |
+| `frontend-build` | `frontend/Dockerfile` | One-shot: builds `frontend/` into a volume Caddy serves |
+
+All services are on one plain bridge network, `deshmia`. It is not `internal: true`, because the verifier and api need outbound access.
+
+### 20.2 Verifier config
+
+The verifier reads `config.yaml` from its working directory (`/app`) and does not expand env vars. The upstream image bakes in `config-prod.yaml`, so the entrypoint overwrites it before `exec /app/tlsn-verifier-server`:
+
+```yaml
+webhooks:
+  "*":
+    url: "http://api:3000/internal/webhook"
+    headers:
+      X-Deshmia-Webhook-Secret: "<WEBHOOK_SECRET>"
+```
+
+### 20.3 Caddyfile
+
+- `{$APP_HOST}`, `{$VERIFY_HOST}`: the frontend build with SPA fallback, plus the CSP and headers.
+- `{$API_HOST}`: `reverse_proxy api:3000`, except `/internal/*` → 404.
+- `{$NOTARY_HOST}`: the token gate (§7).
+
+### 20.4 Out-of-tree extension build (`infra/build-extension.sh`)
+
+1. `rm -rf .build/tlsn-extension && mkdir -p .build/tlsn-extension`
+2. `git -C vendor/tlsn-extension archive HEAD | tar -x -C .build/tlsn-extension`
+3. In `.build/tlsn-extension`, run `npm ci && npm run build`. That builds the dependency packages, then the extension. `tlsn-wasm` comes from npm, so no Rust is needed.
+4. Print `.build/tlsn-extension/packages/extension/build/`.
+
+### 20.5 capture.sh (NGO laptop, macOS and Linux)
+
+Find Chromium or Chrome for Testing first, then Google Chrome. Branded Chrome ≥ 137 may ignore `--load-extension`; verify this in M4. Then run `PROFILE=$(mktemp -d)` with `trap 'rm -rf "$PROFILE"' EXIT INT TERM`, and launch with `--user-data-dir="$PROFILE" --load-extension=<build path> --no-first-run --no-default-browser-check --disable-sync "$APP_ORIGIN"`. Wait for the browser to exit.
+
+### 20.6 Production
+
+EC2 `t3.medium`, Ubuntu 24.04, `eu-central-1`. Port 22 open to team IPs only; 80 and 443 open. Deploy: `git pull`, then `docker compose up --build -d`.
+
+## 21. Required tests
+
+| Module | Tests |
+| --- | --- |
+| `shared/canonical` | RFC 8785 key order and number examples |
+| `shared/tsa` | Real FreeTSA response: imprint and genTime |
+| `shared/jwk` | RFC 7638 example thumbprint |
+| `webhook/transcript` | Parses `webhook.json`; chunked bodies; zeroed header runs |
+| `policy/*` | One test per rule and error code (fixtures + targeted mutations) |
+| `seal/*` | Sign/verify round-trip; chain links; monthly protocol reset; TSA fallback (mock HTTP) |
+| `crypto/case-keys` | Wrap/unwrap round-trip; wrong AAD fails |
+| `captures/tokens` + `/auth/capture-token` | Each §7 row, plus expiry and consumption |
+| `witness/fetch` | Blocks `127.0.0.1`, `169.254.169.254`, `10.0.0.1` and off-list redirects; size and timeout limits |
+| `verifyBundle` | Intact passes; one changed byte in `full_text` fails step 2; foreign key fails 3; bad signature fails 4; wrong TSA token fails 5 |
+| Stamp | Each state renders; reduced motion has no animation |
+
+## 22. Milestones
+
+**Done** means `npm run typecheck` and `npm test` pass, the check passes, and the CLAUDE.md commands are current.
+
+- **M0 Scaffold (full skeleton).** Every folder and file in §4 exists with a one-line purpose comment. Every §8 endpoint is registered and returns 501, except `/health` and the deny-all `/auth/capture-token` stub. Every route renders as an empty page. Also: Compose, Caddyfile with all four hosts, `.env.example`, `build-extension.sh`, `tokens.css`, fonts. *Check:* compose up locally; `http://api.localhost/health` is ok; a stubbed endpoint returns 501; every route renders; `build-extension.sh` produces an unpacked extension in `.build/`.
+- **M1 Seal core.** `shared/` (bundle, canonical, tsa, jwk), keygen and create-caseworker, case keys, `seal/*`, bundle endpoint, driven from a `manifest.json` fixture written from §13.1. *Check:* the §21 tests for these modules pass, including the tamper test.
+- **M2 Verifier page v0.** `verifyBundle` (steps 1–5, without field re-derivation) and a plain `/verify`. *Check:* an M1 bundle is INTACT; an edited one is BROKEN at step 2.
+- **M3 Auth, cases, captures, token gate, webhook, policy.** Needs `webhook.json`. *Check:* the §21 tests pass; with a local verifier, each §7 row behaves as specified.
+- **M4 Plugin.** Needs `x-post-response.json` + notes. Adds field re-derivation to step 2. *Check:* a real X post seals end to end locally.
+- **M5 Witness mode.** Needs `telegram-post.html`. *Check:* a real public `t.me/s/...` post seals; the blocked-IP tests pass.
+- **M6 Console UI.** Screens 1–6, stamp, i18n (`en` and `sq` complete, Serbian keys present), quick exit, auto-lock. *Check:* the full mpc-tls flow in the browser with the stamp animation.
+- **M7 PDF + verifier polish.** The certificate in four locales; verify screen with stamp states and the field diff. *Check:* the PDF renders ë and Cyrillic; the QR opens the verifier.
+- **M8 Demo assets.** `make-samples.ts` writes three bundles to `frontend/public/samples/`: one intact, one with "I know where you work" changed to "I know you work hard" in `full_text`, and one signed with a throwaway key. *Check:* INTACT, BROKEN at step 2, BROKEN at step 3.
+
+Polish, only on request: a public chain-head page, a Discord DM plugin.
+
+## 23. Human tasks (Claude Code asks, never does)
+
+| Task | Needed by | How |
+| --- | --- | --- |
+| Pin the submodule | M0 | `git submodule add https://github.com/tlsnotary/tlsn-extension vendor/tlsn-extension`, then `git -C vendor/tlsn-extension checkout 661a733`, then commit |
+| TSA certificates | M1 | FreeTSA `cacert.pem` + `tsa.crt` → `infra/tsa/freetsa/`; the DigiCert timestamp root → `infra/tsa/digicert/`. Check each with one `openssl ts -verify` |
+| `webhook.json` | M3 | Point the local verifier's webhook at a logging server, run the upstream X profile demo once, save the raw body |
+| `x-post-response.json` + `x-post-notes.md` | M4 | In DevTools → Network on a post page, find the GraphQL request that loads it. Save the response. In the notes, record the operation name, full URL, host, and uncompressed request and response sizes |
+| `telegram-post.html` | M5 | Save the HTML of `https://t.me/s/<test channel>/<id>` |
+| Production signing key | Deploy | `docker compose run --rm api npm run keygen`; commit the output to `frontend/public/keys.json`; rebuild the frontend |
+| First caseworker | Demo | `docker compose run --rm api npm run create-caseworker -- <name>` |
+| DNS | Deploy | A records for `app.`, `api.`, `notary.`, `verify.` → the EC2 IP |

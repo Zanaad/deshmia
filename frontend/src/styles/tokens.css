@@ -1,0 +1,23 @@
+/* "Protokoll" design tokens (SPEC §17.2) */
+:root {
+  --paper: #f4f1ea;
+  --sheet: #fbfaf6;
+  --rule: #d9d3c7;
+  --edge: #8a8478;
+  --ink: #1b1f24;
+  --ink-muted: #5b6169;
+  --stamp: #1e4ba8;
+  --intact: #1e6b3a;
+  --broken: #a3261b;
+  --caution: #7a5a00;
+
+  --font-serif: 'Source Serif 4', Georgia, serif;
+  --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 40px;
+  --space-5: 64px;
+}

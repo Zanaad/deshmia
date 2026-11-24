@@ -1,0 +1,40 @@
+# Routing and the token gate (SPEC §7, §18, §20.3)
+{
+	admin off
+}
+
+(headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
+		-Server
+	}
+}
+
+{$APP_HOST}, {$VERIFY_HOST} {
+	import headers
+	header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' {$API_ORIGIN}; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+	root * /srv
+	try_files {path} /index.html
+	file_server
+}
+
+{$API_HOST} {
+	import headers
+	respond /internal/* 404
+	reverse_proxy api:3000
+}
+
+{$NOTARY_HOST} {
+	@gated path_regexp gated ^/t/([A-Za-z0-9_-]{43})/(session|verifier|proxy)$
+	route @gated {
+		forward_auth api:3000 {
+			uri /auth/capture-token
+		}
+		rewrite * /{re.gated.2}?{query}
+		reverse_proxy verifier:7047
+	}
+	respond 404
+}
