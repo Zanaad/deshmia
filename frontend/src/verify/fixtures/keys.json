@@ -1,0 +1,16 @@
+{
+  "keys": [
+    {
+      "key_id": "astra-2026-11",
+      "thumbprint": "Y6eSOVUhuBwzA2NsoqRhZghZP8L6J4K493HPL9IRbqI",
+      "jwk": {
+        "kty": "EC",
+        "x": "qRqB1AsjXzwwIes1xGRn3-SYNGFsiQLmsox7YK3d_0o",
+        "y": "LnJlSRgcIxgMfeGgl_Mgc9-g5j_crIHWEn5tOhCVWAo",
+        "crv": "P-256"
+      },
+      "valid_from": "2026-11-25T09:40:34.060Z",
+      "valid_to": null
+    }
+  ]
+}

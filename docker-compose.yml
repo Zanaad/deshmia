@@ -9,6 +9,7 @@ services:
       API_HOST: ${API_HOST:?}
       NOTARY_HOST: ${NOTARY_HOST:?}
       VERIFY_HOST: ${VERIFY_HOST:?}
+      SAFE_HOST: ${SAFE_HOST:?}
       API_ORIGIN: ${API_ORIGIN:?}
     volumes:
       - ./infra/Caddyfile:/etc/caddy/Caddyfile:ro

@@ -27,6 +27,7 @@ h1 {
 
 h2 {
   font-size: 24px;
+  margin: var(--space-4) 0 var(--space-1);
 }
 
 h3 {

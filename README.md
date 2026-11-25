@@ -29,6 +29,7 @@ Then open:
 
 - http://app.localhost (console)
 - http://verify.localhost/verify (public verifier)
+- http://info.localhost (safe first step page; add `SAFE_HOST` to an older `.env`)
 - http://api.localhost/health (should print `ok`)
 
 

@@ -41,6 +41,7 @@ Client cookies exist only in the capture browser. Revealed content exists only i
 | `API_ORIGIN` | `https://api.deshmia.org` | `http://api.localhost` | API |
 | `NOTARY_ORIGIN` | `https://notary.deshmia.org` | `http://notary.localhost` | Verifier behind the token gate |
 | `VERIFY_ORIGIN` | `https://verify.deshmia.org` | `http://verify.localhost` | Public verifier (same frontend build) |
+| `SAFE_HOST` | a neutral domain naming neither ASTRA nor Dëshmia (§23) | `http://info.localhost` | Safe first step page (§17.4) |
 
 `NOTARY_ORIGIN` must be `http(s)://`: the extension turns `https:` into `wss` and anything else into `ws`. Chrome resolves `*.localhost` to 127.0.0.1. Local Caddy serves plain HTTP on port 80.
 
@@ -72,7 +73,7 @@ shared/src/
   canonical.ts                  # canonicalBytes(manifest), sha256Hex(bytes)
   tsa.ts                        # parseTsaResponse(der) -> { genTime, imprintHex, tsaName }
   jwk.ts                        # rfc7638Thumbprint(jwk)
-  i18n/en.json sq.json sr-Latn.json sr-Cyrl.json
+  i18n/en.json sq.json
 
 plugin/deshmia-x.template.js    # plugin source with placeholders (§6)
 
@@ -101,6 +102,7 @@ frontend/
   src/
     main.tsx  App.tsx  api.ts
     routes/Login.tsx Register.tsx NewCase.tsx CaseDetail.tsx Capture.tsx Seal.tsx Verify.tsx
+    safe/SafeStep.tsx           # the safe first step page and its entry (§17.4)
     capture/runPlugin.ts        # templating + execCode (§6.2)
     verify/verifyBundle.ts      # the five checks (§15), pure function
     stamp/Stamp.tsx  stamp/Stamp.module.css
@@ -108,6 +110,7 @@ frontend/
     i18n/index.ts               # loads shared/src/i18n/*.json
     styles/tokens.css  styles/global.css
   public/keys.json  public/plugin/deshmia-x.template.js  public/samples/
+  safe.html                     # second Vite entry: neutral title and icon (§17.4)
 
 infra/
   Caddyfile  build-extension.sh  capture.sh
@@ -446,7 +449,7 @@ A pure function returning one result per step. The page shows every step's line.
 
 ## 16. PDF certificate (`pdf/certificate.ts`)
 
-A4, pdf-lib + fontkit, with embedded IBM Plex Sans and Mono subsets for Latin Extended and Cyrillic. `lang` is one of `sq`, `sr-Latn`, `sr-Cyrl`, `en` (default `en`), with strings from `shared/src/i18n`.
+A4, pdf-lib + fontkit, with embedded IBM Plex Sans and Mono subsets for Latin. `lang` is `sq` or `en` (default `en`), with strings from `shared/src/i18n`.
 
 Contents: title, protocol number, case code, mode, server name, every `fields` value, `manifest_sha256` in groups of 4, TSA name and time, key ID and thumbprint, a QR code to `VERIFY_ORIGIN`, the OpenSSL command, and the proves / does-not-prove text (§17.3). Long text continues on page 2.
 
@@ -476,7 +479,7 @@ Contents: title, protocol number, case code, mode, server name, every `fields` v
   - Broken: a 400 ms crack stroke, halves shift 3 px apart, color switches to `--broken`.
   - Reduced motion: final states only.
 - **Quick exit:** on every console route. Esc twice within 1 s, or "Close" at top right, clears sessionStorage and calls `location.replace(VITE_QUICK_EXIT_URL)`. Auto-lock after 5 minutes idle (logout → `/login`).
-- **Language switch** at top right, `SQ | SR | СР | EN`, stored in localStorage (inside try/catch).
+- **Language switch** at top right, `SQ | EN`, stored in localStorage (inside try/catch).
 
 ### 17.3 Screens and copy
 
@@ -496,7 +499,19 @@ Calm, short, procedural. Never "victim"; use "client" or "person".
 6. **Seal:** the record sheet with the stamp, fields, hash and TSA time; "Download certificate (PDF)" with a language picker; "Download bundle (.deshmia)". Then:
    - **What this record proves.** The named server sent this content to the capture session. The content has not changed since sealing. It existed no later than the timestamp time. ASTRA's verifier took part as a witness.
    - **What it does not prove.** Who physically typed the post. That the account belongs to a specific person. Anything inside Viber, WhatsApp or private Telegram chats. That the post broke a specific law.
+   - On a `defer` case, in `--caution`: "Don't send this record to her phone or email. Keep it at ASTRA."
 7. **Verify:** an in-tray drop zone ("Drop a .deshmia file here"), then the stamp (`intact`/`broken`), the five step lines, the fields (changed ones highlighted), `not_revealed`, the protocol no. and the OpenSSL commands. Sample links when `VITE_SHOW_SAMPLES=true`.
+
+### 17.4 Safe first step (hackathon Case 1)
+
+For a person whose partner checks her phone, search history and call log, and may walk in on her at a shared computer: one calm page she can read in about a minute, before any contact with ASTRA. Its address is short and passed on offline (cards, posters, pharmacies, friends), so she never types a search.
+
+- **Host:** `SAFE_HOST` serves only `safe.html`, a separate Vite entry, so console and verifier code never load there.
+- **Disguise:** a neutral tab title and inline icon, so a history entry looks ordinary. `QuickExit` (Esc twice or "Close") is on the page.
+- **Leaves nothing:** no cookies, no local or session storage, no forms, no requests after load (the language switch is in-page and uses `history.replaceState`). Caddy sends `Cache-Control: no-store`. One line says that no website can fully hide a visit on a device someone else checks.
+- **Language:** `?lang=` (`sq` default, or `en`), both complete.
+- **Sections:** in danger now (emergency numbers first); signs of escalating control; reaching ASTRA without a trace in the call log; your evidence can live with ASTRA, not on your phone (sealed records of public posts; notes for private chats); small safety steps.
+- **Contacts:** phone numbers and ASTRA's contact text come only from §23. Until then they render as a visible "to be confirmed" placeholder; none are invented.
 
 ## 18. Security settings
 
@@ -504,6 +519,7 @@ The never-break rules are in CLAUDE.md. Concrete settings:
 
 - **Headers:** HSTS in production, `nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy` all off.
 - **CSP** (production frontend build): `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' <API_ORIGIN>; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`.
+- **Safe host:** the same headers, `Cache-Control: no-store`, and the CSP above with `connect-src 'none'` and `form-action 'none'`.
 - **CORS:** only `APP_ORIGIN`, with credentials.
 - **Rate limits:** login 5/min/IP; capture creation 20/h per caseworker; witness 10/h per caseworker; `/auth/capture-token` 60/min/IP.
 - **Logs:** redact `X-Forwarded-Uri` (it contains tokens).
@@ -514,7 +530,7 @@ The never-break rules are in CLAUDE.md. Concrete settings:
 | --- | --- |
 | `NODE_ENV` | `production` |
 | `APP_ORIGIN` `API_ORIGIN` `NOTARY_ORIGIN` `VERIFY_ORIGIN` | §2 |
-| `APP_HOST` `API_HOST` `NOTARY_HOST` `VERIFY_HOST` | Caddy site addresses: `app.deshmia.org`, or `http://app.localhost` locally |
+| `APP_HOST` `API_HOST` `NOTARY_HOST` `VERIFY_HOST` `SAFE_HOST` | Caddy site addresses: `app.deshmia.org`, or `http://app.localhost` locally |
 | `DB_PATH` | `/data/deshmia.db` |
 | `DESHMIA_MASTER_KEY` | base64 of 32 bytes |
 | `WEBHOOK_SECRET` | random hex |
@@ -555,6 +571,7 @@ webhooks:
 - `{$APP_HOST}`, `{$VERIFY_HOST}`: the frontend build with SPA fallback, plus the CSP and headers.
 - `{$API_HOST}`: `reverse_proxy api:3000`, except `/internal/*` → 404.
 - `{$NOTARY_HOST}`: the token gate (§7).
+- `{$SAFE_HOST}`: `safe.html` for every path except `/assets/*`, with the headers, CSP and `Cache-Control: no-store`.
 
 ### 20.4 Out-of-tree extension build (`infra/build-extension.sh`)
 
@@ -594,11 +611,12 @@ EC2 `t3.medium`, Ubuntu 24.04, `eu-central-1`. Port 22 open to team IPs only; 80
 - **M0 Scaffold (full skeleton).** Every folder and file in §4 exists with a one-line purpose comment. Every §8 endpoint is registered and returns 501, except `/health` and the deny-all `/auth/capture-token` stub. Every route renders as an empty page. Also: Compose, Caddyfile with all four hosts, `.env.example`, `build-extension.sh`, `tokens.css`, fonts. *Check:* compose up locally; `http://api.localhost/health` is ok; a stubbed endpoint returns 501; every route renders; `build-extension.sh` produces an unpacked extension in `.build/`.
 - **M1 Seal core.** `shared/` (bundle, canonical, tsa, jwk), keygen and create-caseworker, case keys, `seal/*`, bundle endpoint, driven from a `manifest.json` fixture written from §13.1. *Check:* the §21 tests for these modules pass, including the tamper test.
 - **M2 Verifier page v0.** `verifyBundle` (steps 1–5, without field re-derivation) and a plain `/verify`. *Check:* an M1 bundle is INTACT; an edited one is BROKEN at step 2.
+- **M2b Safe first step (Case 1).** §17.4 and `QuickExit` (without auto-lock). *Check:* on `info.localhost` the title is neutral, nothing is stored or requested after load, Esc twice leaves and Back does not return, both languages render, and Caddy sends `Cache-Control: no-store`.
 - **M3 Auth, cases, captures, token gate, webhook, policy.** Needs `webhook.json`. *Check:* the §21 tests pass; with a local verifier, each §7 row behaves as specified.
 - **M4 Plugin.** Needs `x-post-response.json` + notes. Adds field re-derivation to step 2. *Check:* a real X post seals end to end locally.
 - **M5 Witness mode.** Needs `telegram-post.html`. *Check:* a real public `t.me/s/...` post seals; the blocked-IP tests pass.
-- **M6 Console UI.** Screens 1–6, stamp, i18n (`en` and `sq` complete, Serbian keys present), quick exit, auto-lock. *Check:* the full mpc-tls flow in the browser with the stamp animation.
-- **M7 PDF + verifier polish.** The certificate in four locales; verify screen with stamp states and the field diff. *Check:* the PDF renders ë and Cyrillic; the QR opens the verifier.
+- **M6 Console UI.** Screens 1–6, stamp, i18n (`en` and `sq` complete), quick exit, auto-lock. *Check:* the full mpc-tls flow in the browser with the stamp animation.
+- **M7 PDF + verifier polish.** The certificate in `sq` and `en`; verify screen with stamp states and the field diff. *Check:* the PDF renders ë and ç; the QR opens the verifier.
 - **M8 Demo assets.** `make-samples.ts` writes three bundles to `frontend/public/samples/`: one intact, one with "I know where you work" changed to "I know you work hard" in `full_text`, and one signed with a throwaway key. *Check:* INTACT, BROKEN at step 2, BROKEN at step 3.
 
 Polish, only on request: a public chain-head page, a Discord DM plugin.
@@ -615,3 +633,6 @@ Polish, only on request: a public chain-head page, a Discord DM plugin.
 | Production signing key | Deploy | `docker compose run --rm api npm run keygen`; commit the output to `frontend/public/keys.json`; rebuild the frontend |
 | First caseworker | Demo | `docker compose run --rm api npm run create-caseworker -- <name>` |
 | DNS | Deploy | A records for `app.`, `api.`, `notary.`, `verify.` → the EC2 IP |
+| Neutral domain | Deploy | Register a domain for `SAFE_HOST` that names neither ASTRA nor Dëshmia; point it at the EC2 IP |
+| Safe-page contacts | M2b demo | Verified emergency, police and helpline numbers per country, and ASTRA's SOS line and contact text → `CONTACTS` in `frontend/src/safe/SafeStep.tsx` |
+| Language review | M2b demo | A native speaker checks the `sq` strings |
