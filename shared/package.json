@@ -9,5 +9,11 @@
   "scripts": {
     "typecheck": "tsc -p .",
     "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "asn1js": "^3.0.6",
+    "canonicalize": "^2.1.0",
+    "pkijs": "^3.3.0",
+    "zod": "^4.6.7"
   }
 }

@@ -43,6 +43,10 @@ services:
       context: .
       dockerfile: backend/Dockerfile
     env_file: .env
+    environment:
+      DB_PATH: /data/deshmia.db
+      SIGNING_KEY_PATH: /data/keys/signing.pem
+      TSA_CA_DIR: /app/infra/tsa
     volumes:
       - api_data:/data
     networks: [deshmia]
