@@ -101,5 +101,22 @@
       ]
     },
     "footer": "Nothing you do on this page is saved or sent anywhere."
+  },
+  "errors": {
+    "validation": "Some details are missing or not in the expected form.",
+    "unauthenticated": "Your session has ended. Please sign in again.",
+    "badCredentials": "The username or password is not correct.",
+    "notFound": "This record could not be found.",
+    "rateLimited": "Too many attempts. Please wait a moment and try again.",
+    "targetUrlInvalid": "This link is not a supported post address.",
+    "witnessHostBlocked": "This address cannot be fetched.",
+    "witnessFetchFailed": "The public page could not be loaded. Please try again later.",
+    "policyStatus": "The server did not return the post.",
+    "policyMissingField": "The response did not contain all the details of the post.",
+    "policyForbiddenContent": "The capture contained sign-in data, so it was discarded.",
+    "policyIdMismatch": "The captured post is not the one that was requested.",
+    "policyBodyNotJson": "The response could not be read.",
+    "tsaUnavailable": "No timestamp authority could be reached, so the capture was not sealed.",
+    "internal": "Something went wrong. Please try again."
   }
 }

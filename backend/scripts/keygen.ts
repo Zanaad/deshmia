@@ -5,6 +5,7 @@ import { dirname } from 'node:path';
 import { rfc7638Thumbprint, type EcPublicJwk } from '@deshmia/shared/jwk';
 import { config } from '../src/config.ts';
 import { openDb } from '../src/db/index.ts';
+import { keysQuery } from '../src/keys/routes.ts';
 
 const path = config.SIGNING_KEY_PATH;
 const now = new Date().toISOString();
@@ -28,22 +29,4 @@ db.prepare(
 ).run(keyId, JSON.stringify(jwk), await rfc7638Thumbprint(jwk), now);
 
 // Every key, so the printed file can replace frontend/public/keys.json
-const rows = db
-  .prepare(
-    'SELECT key_id, public_jwk, thumbprint, created_at, retired_at FROM signing_keys ORDER BY created_at',
-  )
-  .all() as {
-  key_id: string;
-  public_jwk: string;
-  thumbprint: string;
-  created_at: string;
-  retired_at: string | null;
-}[];
-const keys = rows.map((r) => ({
-  key_id: r.key_id,
-  thumbprint: r.thumbprint,
-  jwk: JSON.parse(r.public_jwk) as EcPublicJwk,
-  valid_from: r.created_at,
-  valid_to: r.retired_at,
-}));
-console.log(JSON.stringify({ keys }, null, 2));
+console.log(JSON.stringify(keysQuery(db)(), null, 2));

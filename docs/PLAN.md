@@ -299,3 +299,108 @@ Serbian is removed project-wide at the user's request.
 - The startup font preload is gone: it existed only for Cyrillic and Latin Extended, and `sq`/`en` fit in the Latin subset. The browser re-check shows no requests and no history growth over four switches, and no storage or cookies.
 - SPEC changes: §4 (i18n files), §16 (PDF `sq`/`en`, Latin subset), §17.2 (`SQ | EN`), §17.4, §22 (M2b, M6, M7) and §23 (language review `sq` only).
 - `typecheck` is clean and `npm test` passes (3 / 4 / 1).
+
+---
+
+# Plan: M3a API core (auth, cases, captures, token gate)
+
+Status: proposed (2026-11-26). Awaiting approval.
+
+M3 (SPEC §22) needs `webhook.json` (§23) only for its webhook, transcript parser and policy. This plan builds everything else now, so M6 (the console) has a real API. **M3b** (webhook + `webhook/transcript.ts` + `policy/*`) follows as soon as `webhook.json` exists.
+
+## Files
+
+- **`shared/src/api-types.ts`:** zod schemas and types for every §8 request and response built here:
+  - login, me;
+  - cases list / create / detail;
+  - capture create (mpc-tls) / status / abandon;
+  - seal detail and keys.
+- **`shared/src/i18n/en.json`, `sq.json`:** `errors.*`, one key per §9 code, in both locales.
+- **`backend/src/errors.ts`:**
+  - `AppError(code, details?)` and the §9 code → HTTP / `messageKey` table;
+  - an error middleware that writes the envelope;
+  - anything unknown becomes `INTERNAL`, logged with the request ID only;
+  - `notImplemented` stays for the M3b / M5 / M7 routes.
+- **`backend/src/app.ts` (new file: `server.ts` and the tests both call it):** `createApp(deps)`. It holds today's `server.ts` wiring, plus:
+  - CORS for `APP_ORIGIN` only, with credentials. About 10 lines; there is no CORS package in §3.
+  - `cookie-parser` and the error middleware.
+  - `server.ts` keeps only the env, the DB, the key check, the sweep and `listen`.
+- **`backend/src/auth/sessions.ts`:** create, verify and delete sessions, per §12.4: 32-byte cookie, SHA-256 stored, HttpOnly, SameSite=Strict, Secure in production, 8 h absolute expiry. `requireSession` replaces the always-401 stub (M2 D1).
+- **`backend/src/auth/routes.ts`:**
+  - **login:** Argon2id verify, 5/min/IP. An unknown username still runs one verify against a dummy hash, so the response time doesn't reveal which usernames exist.
+  - **logout, me.**
+  - **`GET /auth/capture-token`:** the real §7 check on `X-Forwarded-Uri`, 60/min/IP.
+- **`backend/src/cases/routes.ts`:**
+  - **list:** `sealCount`, `lastSealAt` and `lastProtocolNo` in one grouped query.
+  - **create:** consent must be `true`. A `PR-XXXX` code, retried on collision. A fresh case key wrapped with the master key (§12.3). `recommendedMode` per §8.
+  - **detail.**
+- **`backend/src/captures/tokens.ts`:**
+  - `issue()`: 32 bytes, base64url, SHA-256 stored, 10-minute expiry.
+  - `check(token, endpoint, query)`: one function for the three §7 rows; `session` also sets `session_started_at`.
+  - `consume()`: M3b calls it from the webhook.
+- **`backend/src/captures/status.ts`:**
+  - lazy expiry on GET: `pending`, token expired and no webhook received → `expired`;
+  - a 1-minute sweep doing the same in one `UPDATE`, started by `server.ts`. The TSA retry joins this sweep in M3b, because it needs stored webhook content.
+- **`backend/src/captures/routes.ts`:**
+  - **`POST /cases/:id/captures`:** for mpc-tls, validate the §5.1 URL and return `{ captureId, token, verifierUrl, proxyUrl, expiresAt }`, with the URLs built per §6.2. Witness returns 501 until M5. 20/h per caseworker.
+  - **`GET /captures/:id`:** small columns only, never `revealed_enc`.
+  - **`POST /captures/:id/abandon`.**
+- **`backend/src/bundles/routes.ts`:**
+  - `GET /seals/:id`: the manifest is decrypted per §12.3;
+  - the bundle download, now behind the real session;
+  - the PDF stays 501 (M7).
+- **`backend/src/keys/routes.ts`:** `GET /keys` from `signing_keys`, the same shape as keygen's output. The shared builder moves into `keys/routes.ts` and keygen imports it.
+- **`backend/src/audit.ts`?** No: `audit_log` inserts are one prepared statement in each route module: login, case and capture creation, abandon, downloads.
+- **`backend/src/db/schema.sql` + `db/index.ts`:** indexes on `captures(case_id)`, `cases(created_at)`, `sessions(expires_at)` and `capture_tokens(expires_at)`, applied as `user_version` 2, so existing dev DBs get them too.
+- **`backend/src/config.ts`:** adds `APP_ORIGIN`, `NOTARY_ORIGIN`, `WEBHOOK_SECRET` (M3b) and `X_API_HOST`, which is optional until M4 (see D2).
+- **`backend/package.json`:** adds `cookie-parser` and `express-rate-limit` (both §3), plus `@types/cookie-parser`.
+- **`backend/test/api.test.ts`:**
+  - each §7 row, plus expiry and consumption (§21);
+  - login and session expiry;
+  - case creation wrapping a key that unwraps;
+  - capture URL validation.
+
+  Through `createApp` on an ephemeral port, using `fetch`, with no new test packages.
+
+## Decisions to confirm
+
+- **D1 Split M3** into M3a (now) and M3b (when `webhook.json` arrives).
+- **D2 `X_API_HOST` stays optional until M4** (it comes from `x-post-notes.md`). While it's unset, `POST /captures` (mpc-tls) and the `proxy` row are refused, so there's never an open relay. Tests set it.
+- **D3 CSRF:** SameSite=Strict cookies, CORS limited to `APP_ORIGIN`, and JSON-only bodies. No token, which is the usual pattern for a same-site SPA.
+
+## Check
+
+1. `npm run typecheck`, `npm test`: the §21 rows for `captures/tokens` and `/auth/capture-token` pass.
+2. By hand against `npm run dev -w backend`:
+   - create-caseworker, login (cookie flags), me, create case (both `recommendedMode` values), list, detail;
+   - create an mpc-tls capture: token, URLs, `expiresAt`;
+   - wait out the expiry → `expired`;
+   - abandon; logout → 401.
+3. Not possible on this machine (no Docker): the Caddy `{query}`-survives-rewrite test (§7) and the local-verifier run. They go to M3b, on a machine with Docker.
+
+## M3a build notes (2026-11-26)
+
+Status: built, all checks that can run on this machine pass. Awaiting review and commit. D1–D3 approved: split M3; `X_API_HOST` optional until M4; no CSRF token.
+
+- New file `backend/src/app.ts` (`createApp`), called by `server.ts` and the tests. `server.ts` now only loads env, the DB and the key, runs the 1-minute sweep and listens.
+- Routers are factories that take the DB and `requireSession`, so statements are prepared once per app.
+- `errors.ts` also holds `parse()` (zod → `VALIDATION` with field paths only) and `limit()` (SPEC §18 rate limits).
+  - The error handler logs only the request ID and the error name: body-parser messages can quote the request body.
+  - Malformed or oversized JSON maps to `VALIDATION`.
+- `db/index.ts`: indexes as `user_version` 2, plus `auditor()` for `audit_log`. That table gets login, `case.create`, `capture.create`, `capture.abandon` and `bundle.download`.
+- Capture tokens: `session` is atomic: only the first call sets `session_started_at`. Abandon also consumes the token. Abandon reasons are validated but never stored, since plugin errors can quote page content.
+- Contract: `api-types.ts` uses `rejectReason: ErrorCode | null` and `sealId: string | null`, where §8 wrote them as optional fields.
+- `keysQuery()` in `keys/routes.ts` builds `keys.json` for both `GET /keys` and keygen.
+- Check 1: `typecheck` is clean. `npm test` passes: shared 3, backend 7 (seal 4 + api 3), frontend 1. `api.test.ts` covers:
+  - each §7 row, plus consumption, expiry, abandon, and no proxy without `X_API_HOST`;
+  - login, bad credentials, the session cookie stored only as a hash, session expiry, logout;
+  - cases (validation, `defer`, a wrapped key that unwraps only with its own case ID, list, detail);
+  - capture URL validation and the §6.2 URLs.
+- Check 2, against `src/server.ts` with a throwaway DB and key:
+  - a CORS preflight is answered for `APP_ORIGIN` only;
+  - the login cookie is `HttpOnly; SameSite=Strict; Max-Age=28800`;
+  - me, the `defer` case, the capture URLs, detail and `/keys` all work;
+  - witness and the webhook return 501;
+  - after logout, me returns 401 with the envelope;
+  - `audit_log` holds IDs only.
+- Check 3 (Caddy `{query}` rewrite, local verifier) moves to M3b, which needs Docker.

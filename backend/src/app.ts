@@ -1,0 +1,83 @@
+// Express app: security headers, CORS, logging, sessions, every route module (SPEC §8, §18)
+import express from 'express';
+import cookieParser from 'cookie-parser';
+import helmet from 'helmet';
+import { pinoHttp } from 'pino-http';
+import { authRouter } from './auth/routes.ts';
+import { sessions } from './auth/sessions.ts';
+import { bundlesRouter } from './bundles/routes.ts';
+import { capturesRouter } from './captures/routes.ts';
+import { captureStatus } from './captures/status.ts';
+import { captureTokens } from './captures/tokens.ts';
+import { casesRouter } from './cases/routes.ts';
+import type { Db } from './db/index.ts';
+import { errorHandler } from './errors.ts';
+import { keysRouter } from './keys/routes.ts';
+import { webhookRouter } from './webhook/routes.ts';
+
+export interface AppDeps {
+  db: Db;
+  masterKey: Buffer;
+  appOrigin: string;
+  notaryOrigin: string;
+  xApiHost: string | undefined;
+  production: boolean;
+  logLevel: string;
+}
+
+export function createApp(deps: AppDeps) {
+  const { db, masterKey, appOrigin, notaryOrigin, xApiHost } = deps;
+  const app = express();
+  app.set('trust proxy', 1); // only Caddy reaches the api (SPEC §20.1); rate limits need the client IP
+
+  app.use(helmet());
+  // Logs IDs, method, path and status only (CLAUDE.md invariant 4); headers such as X-Forwarded-Uri never
+  app.use(
+    pinoHttp({
+      level: deps.logLevel,
+      serializers: {
+        req: (req: { id: unknown; method: string; url: string }) => ({
+          id: req.id,
+          method: req.method,
+          path: req.url.split('?')[0],
+        }),
+        res: (res: { statusCode: number }) => ({ statusCode: res.statusCode }),
+      },
+    }),
+  );
+  // CORS: only APP_ORIGIN, with credentials (SPEC §18)
+  app.use((req, res, next) => {
+    if (req.get('Origin') !== appOrigin) return next();
+    res.set({
+      'Access-Control-Allow-Origin': appOrigin,
+      'Access-Control-Allow-Credentials': 'true',
+      Vary: 'Origin',
+    });
+    if (req.method !== 'OPTIONS') return next();
+    res.set({
+      'Access-Control-Allow-Methods': 'GET, POST',
+      'Access-Control-Allow-Headers': 'Content-Type',
+      'Access-Control-Max-Age': '600',
+    });
+    res.sendStatus(204);
+  });
+  app.use(express.json({ limit: '2mb' }), cookieParser());
+
+  app.get('/health', (_req, res) => {
+    res.type('text').send('ok');
+  });
+
+  const auth = sessions(db, deps.production);
+  const tokens = captureTokens(db, xApiHost);
+  const status = captureStatus(db);
+  app.use(
+    authRouter(db, auth, tokens),
+    casesRouter(db, masterKey, auth.require),
+    capturesRouter({ db, requireSession: auth.require, tokens, status, notaryOrigin, xApiHost }),
+    bundlesRouter(db, masterKey, auth.require),
+    keysRouter(db),
+    webhookRouter,
+  );
+  app.use(errorHandler);
+  return { app, sweep: status.sweep };
+}

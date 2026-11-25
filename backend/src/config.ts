@@ -4,6 +4,8 @@ import { z } from 'zod';
 export const config = z
   .object({
     NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
+    APP_ORIGIN: z.url(),
+    NOTARY_ORIGIN: z.url(),
     DB_PATH: z.string().min(1),
     DESHMIA_MASTER_KEY: z
       .base64()
@@ -13,5 +15,10 @@ export const config = z
     TSA_PRIMARY_URL: z.url(),
     TSA_FALLBACK_URL: z.url(),
     TSA_CA_DIR: z.string().min(1),
+    // Optional until M4 (x-post-notes.md); unset means mpc-tls captures and the proxy are refused
+    X_API_HOST: z
+      .string()
+      .optional()
+      .transform((s) => s || undefined),
   })
   .parse(process.env);

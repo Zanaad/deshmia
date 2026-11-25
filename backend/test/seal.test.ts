@@ -159,7 +159,7 @@ async function setup(urls: string[]) {
     seal,
     bundle(result: SealResult): Bundle {
       if (result.status !== 'sealed') throw new Error(`not sealed: ${result.status}`);
-      return bundleSchema.parse(bundleFor(result.sealId));
+      return bundleSchema.parse(bundleFor(result.sealId)?.bundle);
     },
   };
 }

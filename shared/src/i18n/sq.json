@@ -101,5 +101,22 @@
       ]
     },
     "footer": "Asgjë që bën në këtë faqe nuk ruhet dhe nuk dërgohet askund."
+  },
+  "errors": {
+    "validation": "Disa të dhëna mungojnë ose nuk janë në formën e pritur.",
+    "unauthenticated": "Seanca jote ka përfunduar. Hyr përsëri.",
+    "badCredentials": "Emri i përdoruesit ose fjalëkalimi nuk është i saktë.",
+    "notFound": "Ky regjistrim nuk u gjet.",
+    "rateLimited": "Shumë përpjekje. Prit pak dhe provo përsëri.",
+    "targetUrlInvalid": "Kjo lidhje nuk është adresë e mbështetur postimi.",
+    "witnessHostBlocked": "Kjo adresë nuk mund të merret.",
+    "witnessFetchFailed": "Faqja publike nuk u ngarkua. Provo përsëri më vonë.",
+    "policyStatus": "Serveri nuk e ktheu postimin.",
+    "policyMissingField": "Përgjigjja nuk i përmbante të gjitha të dhënat e postimit.",
+    "policyForbiddenContent": "Regjistrimi përmbante të dhëna hyrjeje, prandaj u hodh poshtë.",
+    "policyIdMismatch": "Postimi i regjistruar nuk është ai që u kërkua.",
+    "policyBodyNotJson": "Përgjigjja nuk mund të lexohej.",
+    "tsaUnavailable": "Asnjë autoritet i vulës kohore nuk u arrit, prandaj regjistrimi nuk u vulos.",
+    "internal": "Diçka shkoi keq. Provo përsëri."
   }
 }
