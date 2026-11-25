@@ -127,3 +127,175 @@ Node 22.23.5 (via fnm). Ran `npm install`, `npm run format`, `npm run typecheck`
 - Check 2: keygen prints `keys.json` and a second run refuses. `create-caseworker` stores an `$argon2id$` hash and refuses passwords under 12 characters.
 - Check 3: the API refuses to start with no key file and with a key that matches no row. With the matching key it starts: `/health` returns ok and `/seals/:id/bundle` returns 401 (D1).
 - Check 4 is open until the TSA certificates are in `infra/tsa/` (SPEC §23).
+
+## Check 4 (2026-11-25): passed. M1 done.
+
+A scratch script sealed `backend/test/fixtures/manifest.json` with the real M1 code (`createSealer` + `bundleBuilder`, throwaway key and DB):
+
+- **FreeTSA first:** `2026/11/0001`, tsa `freetsa.org`.
+- **DigiCert only:** `2026/11/0002`, tsa `timestamp.digicert.com`. Its `prev_seal_hash` equals the first seal's `manifest_sha256`.
+
+Both pass `openssl ts -verify -digest <manifest_sha256> -in timestamp.tsr -CAfile infra/tsa/<tsa>/cacert.pem` (plus `-untrusted tsa.crt` for FreeTSA). One changed byte in the canonical manifest fails with "message imprint mismatch".
+
+---
+
+# Plan: M2 Verifier page v0
+
+Status: proposed (2026-11-25). Awaiting approval.
+
+## Files
+
+- `shared/src/bundle.ts`: adds `keysJsonSchema` (SPEC §13.2). The verifier uses it now; `GET /keys` and `keygen` will reuse it in M3.
+- `frontend/src/verify/verifyBundle.ts`: `verifyBundle(text, keys) → { verdict: 'INTACT' | 'BROKEN', failedStep?, steps: [{ step, ok, detail? }×5], bundle? }`. It is a pure function with no fetch or DOM, using only WebCrypto, `shared/canonical`, `shared/jwk` and `shared/tsa`. The steps:
+  1. **Format:** `JSON.parse` + `bundleSchema` (strict).
+  2. **Integrity:** `sha256Hex(canonicalBytes(manifest)) === manifest_sha256`. No field re-derivation yet (M4).
+  3. **Signer:** the thumbprint of `public_key_jwk` matches a `keys.json` entry, and `valid_from ≤ gen_time ≤ valid_to` (`null` means open).
+  4. **Signature:** WebCrypto ECDSA P-256 / SHA-256 over the canonical bytes. P1363 is WebCrypto's native format.
+  5. **Time:** `parseTsaResponse(response_b64).imprintHex === manifest_sha256`. The result also returns `genTime` and the TSA name.
+
+  If step 1 fails, steps 2–5 show as "not run". Otherwise steps 2–5 all run, so every line has a result, and the verdict names the first failure.
+- `frontend/src/verify/verifyBundle.test.ts`: the §21 cases in one test:
+  - intact passes;
+  - one changed byte in `full_text` fails step 2;
+  - a foreign `public_key_jwk` fails step 3;
+  - a flipped signature byte fails step 4;
+  - the DigiCert bundle's token swapped in fails step 5.
+- `frontend/src/verify/fixtures/`: `freetsa.deshmia` and `digicert.deshmia` from the M1 check-4 run (real TSA tokens), plus `keys.json` with that run's throwaway public key.
+- `frontend/src/routes/Verify.tsx`, a plain page:
+  - a file input; the file is read locally and nothing is uploaded;
+  - fetches `/keys.json` from its own origin (SPEC §15 step 3);
+  - the verdict as a word with a glyph (`✓ INTACT` / `✕ BROKEN`);
+  - the five step lines, the protocol no., and `manifest_sha256` via `HashText`.
+
+  Colors use only `var(--intact)` / `var(--broken)`, with no new CSS file.
+- `shared/src/i18n/en.json`, `sq.json`: new `verify.*` keys for the page, the step names, the verdicts and the failure details.
+- `frontend/package.json`: no new packages. `vitest` is already at the root.
+
+## Decisions to confirm
+
+- **D1 Scope of "plain".** M2 shows the verdict, the step lines, the protocol no. and the hash. Deferred to M7 polish: the drop zone (`react-dropzone`), the stamp, `not_revealed`, the OpenSSL command and the "Export files for OpenSSL" button.
+- **D2 Serbian strings.** Only `en` and `sq` get the new keys now. `sr-Latn` and `sr-Cyrl` fall back to `en` until M6, which requires their keys. The Albanian wording is mine and needs a native speaker's review.
+- **D3 Step 5 checks the imprint only,** as §15 says. The TSA's own signature is checked by the OpenSSL command the page will show in M7, not in the browser.
+
+## Check
+
+1. `npm run typecheck` and `npm test` (the §21 `verifyBundle` row).
+2. `npm run dev -w frontend` with the fixture `keys.json` served as `/keys.json`:
+   - `freetsa.deshmia` shows INTACT;
+   - the same file with one byte of `full_text` edited shows BROKEN at step 2.
+3. While a bundle is verified, the network panel shows only `/keys.json`.
+
+## Not in M2
+
+- The VERIFY_ORIGIN-only routing and lazy-loading the console routes (§17.1) belong to the M6 console work. Today `App.tsx` imports every route up front.
+- `frontend/public/keys.json` stays `{ "keys": [] }` until the production key exists (a §23 human task).
+
+## M2 build notes (2026-11-25)
+
+Status: built, all checks pass. Awaiting review and commit. D1–D3 were approved as proposed.
+
+- The `verifyBundle` test covers the five §21 cases plus two more failures:
+  - a signing key used outside its validity window fails step 3;
+  - an edited `gen_time` fails step 5.
+
+  The second exists because step 3 uses the TSA-signed time, not the bundle's editable `gen_time` field. Otherwise an attacker could move `gen_time` into a valid key window.
+- Fixtures: the two check-4 bundles and that run's public key. Tests read them with Vite `?raw` and JSON imports, so no node types are needed in the frontend.
+- `HashText` now groups hashes in 4s. It used to be a placeholder; its prop is now `string`.
+- Check 1: `typecheck` is clean. `npm test` passes: shared 3, backend 4, frontend 1.
+- Check 2, in the browser pane on `npm run dev -w frontend`, with the fixture `keys.json` copied over `public/keys.json` and restored afterwards:
+  - `freetsa.deshmia` shows ✓ INTACT, all five steps passing, protocol no. 2026/11/0001, time 2026-11-25T09:40:36Z by www.freetsa.org;
+  - the same file with "where" → "wheRe" shows ✕ BROKEN at Integrity. Signature also fails, as it should.
+- Check 3: after page load the only request is `GET /keys.json`, once per check, to the page's own origin.
+
+---
+
+# Plan: M2b Safe first step (hackathon Case 1)
+
+Status: proposed (2026-11-25). Awaiting approval.
+
+## Why
+
+Case 1 asks how J.J. can seek information and help without her partner finding out. He checks her phone and its search history, sees her call log, and may walk in on her at the shared computer. Dëshmia already protects the *later* steps: the safety questions → `defer`, the quick exit, and evidence captured on ASTRA's laptop and never on her phone. M2b adds the missing *first* step. Each Case 1 obstacle gets a direct answer:
+
+| Case 1 obstacle | Answer in M2b |
+|---|---|
+| He checks her search history | She never searches. The address is short and passed on offline (ASTRA cards and posters, pharmacies, GPs, friends), so no search term is ever typed |
+| No private device or email | Nothing to install, no account, no email. One page on any browser |
+| He may walk in on her at the computer | Neutral tab title and icon. Esc twice or "Close" replaces the page with a harmless site, and Back does not return to it |
+| An SOS call stays in the call log | The page says how to reach ASTRA without a log: a trusted person's phone, a public phone, an in-person visit, and what to say |
+| She doesn't know her options before the first step | One calm page, readable in about a minute, in sq / sr / СР / en: signs of escalating control, emergency numbers, ASTRA's help, evidence, small safety steps |
+| "Timely" | A static page with no login, no tracking and nothing to wait for. Emergency numbers come first |
+| Loss of evidence (ASTRA's challenge #1) | "Your evidence can live with ASTRA, not on your phone." ASTRA seals abusive posts as tamper-proof records, so she can delete them from her phone safely. For private chats (Viber, WhatsApp), which can't be sealed, she writes down dates and tells the caseworker |
+
+## SPEC changes (applied on approval)
+
+- **§2:** a fifth host, `SAFE_ORIGIN` / `SAFE_HOST`.
+  - Production: a neutral domain that names neither ASTRA nor Dëshmia (§23).
+  - Local: `http://info.localhost`.
+- **§4:** `frontend/safe.html` and `frontend/src/safe/SafeStep.tsx`.
+- **New §17.4, Safe first step:**
+  - **A separate Vite entry,** so console and verifier code never load on that host.
+  - **Leaves nothing behind:** no cookies, no local or session storage. The language comes from `?lang=` only, default `sq`, with links to switch. No requests after load. `Cache-Control: no-store`.
+  - **Honesty line:** the page says no website can fully hide a visit on a monitored device, and suggests a private window.
+  - **Sections:** the five content rows above. Numbers and contacts come only from §23; none are made up.
+- **§17.3 Seal screen (M6):** when the case is `defer`, one line in `--caution`: "Don't send this record to her phone or email. Keep it at ASTRA."
+- **§18:** the safe host gets the same CSP and headers as the app, plus `Cache-Control: no-store`.
+- **§22:** M2b, between M2 and M3.
+- **§23:** new human tasks:
+  - the neutral production domain;
+  - the verified emergency and helpline numbers per country, and ASTRA's contact text;
+  - a native-speaker review of the sq / sr wording.
+
+## Files
+
+- `frontend/safe.html`: neutral `<title>` and inline neutral favicon, and its own script entry.
+- `frontend/src/safe/SafeStep.tsx`: the page, mounted by `safe.html`. It reuses `Sheet` and `QuickExit` and reads `?lang=`.
+- `frontend/src/components/QuickExit.tsx`: built now, per §17.2: Esc twice within 1 s or "Close" clears sessionStorage and calls `location.replace(VITE_QUICK_EXIT_URL)`. The console reuses it in M6. Idle auto-lock stays in M6.
+- `frontend/vite.config.ts`: two build inputs, `index.html` and `safe.html`.
+- `shared/src/i18n/*.json`: `safe.*` keys in all four locales. This page is public, so Serbian can't wait for M6. Contacts appear as clearly marked placeholders until §23 provides them.
+- `infra/Caddyfile`:
+  - `{$SAFE_HOST}` serves `safe.html` for every path, with CSP, the headers and `Cache-Control: no-store`;
+  - `{$APP_HOST}` and `{$VERIFY_HOST}` keep `index.html`.
+- `docker-compose.yml`, `.env.example`, `frontend/Dockerfile`: `SAFE_HOST`, `SAFE_ORIGIN` and `VITE_QUICK_EXIT_URL` are passed through.
+
+## Check
+
+1. `npm run typecheck`, `npm test`, `npm run build -w frontend`: the safe entry's bundle contains no route, `verifyBundle` or console code.
+2. In the browser on the safe page:
+   - the tab title and icon are neutral;
+   - after load, the network shows no requests, and no cookies or storage are written;
+   - Esc Esc goes to the exit URL, and Back does not return;
+   - `?lang=sq|sr-Latn|sr-Cyrl|en` all render.
+3. Through Caddy, `http://info.localhost` returns the page with `Cache-Control: no-store` and the CSP. `app.localhost` and `verify.localhost` are unchanged.
+
+## Decisions to confirm
+
+- **D1 Separate neutral host (recommended) vs. a path on the verify host.** A path is simpler, but the browser history would then show the `deshmia` / verify domain, which defeats the point.
+- **D2 Default language.** `sq` matches the console's language order, but ASTRA works from Belgrade and its material is in Serbian, so `sr-Latn` may suit its clients better. Either way, each card carries the `?lang=` link for its language.
+- **D3 Static content only.** No callback form or contact field. Collecting her phone number or email would create exactly the trace she must avoid, and would break the "no client data" rules.
+
+## M2b build notes (2026-11-25)
+
+Status: built. Checks 1–2 pass. Check 3 (through Caddy) is not run: there is no Docker on the build machine. Awaiting review and commit.
+
+- Approved: a separate neutral host, `sq` as the default with all four languages complete, and no form.
+- The SPEC is updated: §2, §4, §17.3 Seal (the defer line), new §17.4, §18, §20.3, §22 (M2b) and §23 (neutral domain, contacts, language review).
+- The safe host's CSP is stricter than the app's: `connect-src 'none'`, `form-action 'none'`.
+- `sr-Cyrl` is generated from `sr-Latn` by a one-off script; Esc, X, Viber, WhatsApp, Telegram and SOS stay in Latin. All the `safe.*` wording needs the §23 native-speaker review.
+- Check 1: `typecheck` is clean and `npm test` passes (3 / 4 / 1). `vite build` emits `safe.html`, which loads only `safe-*.js` (2.5 KB) and the shared chunk (React, i18n, `Sheet`). No router, verifier or pkijs code.
+- Check 2, in the browser pane on `vite dev`:
+  - the title is "Notes", the icon is a neutral grey dot, and the page opens in `sq`;
+  - over five language switches: no requests, no growth in `history.length`, no cookies, no storage;
+  - Esc twice goes to the exit URL, and Back returns to the page before, not the safe page;
+  - the four contacts show "to be confirmed".
+- Fix found by check 2: the fonts fetched their Latin Extended and Cyrillic subsets on the first Serbian switch. The page now loads them at startup (`document.fonts.load`).
+
+## Languages: Albanian and English only (2026-11-25)
+
+Serbian is removed project-wide at the user's request.
+
+- Deleted: `shared/src/i18n/sr-Latn.json` and `sr-Cyrl.json`.
+- `frontend/src/i18n/index.ts` loads only `en` and `sq`; the safe page offers `SQ | EN`, defaulting to `sq`.
+- The startup font preload is gone: it existed only for Cyrillic and Latin Extended, and `sq`/`en` fit in the Latin subset. The browser re-check shows no requests and no history growth over four switches, and no storage or cookies.
+- SPEC changes: §4 (i18n files), §16 (PDF `sq`/`en`, Latin subset), §17.2 (`SQ | EN`), §17.4, §22 (M2b, M6, M7) and §23 (language review `sq` only).
+- `typecheck` is clean and `npm test` passes (3 / 4 / 1).

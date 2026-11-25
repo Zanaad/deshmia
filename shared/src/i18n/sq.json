@@ -7,5 +7,99 @@
     "capture": "Regjistro një postim",
     "seal": "Regjistrim i vulosur",
     "verify": "Verifiko një regjistrim"
+  },
+  "verify": {
+    "intro": "Zgjidh një skedar .deshmia. Ai kontrollohet në këtë shfletues dhe nuk ngarkohet askund.",
+    "choose": "Skedari i regjistrimit",
+    "keysUnavailable": "Çelësat publikë të ASTRA-s nuk u ngarkuan, prandaj regjistrimi nuk mund të kontrollohet. Ringarko faqen dhe provo përsëri.",
+    "intact": "I PAPREKUR",
+    "broken": "I DËMTUAR",
+    "brokenAt": "Regjistrimi nuk e kaloi kontrollin: {{step}}.",
+    "passed": "kaloi",
+    "failed": "dështoi",
+    "notRun": "nuk u kontrollua",
+    "protocolNo": "Nr. i protokollit",
+    "fingerprint": "Gjurma (SHA-256)",
+    "timestamp": "Vula kohore",
+    "timestampValue": "{{time}} (UTC), nga {{tsa}}",
+    "steps": {
+      "format": {
+        "name": "Formati",
+        "check": "skedari është një regjistrim i vlefshëm i Dëshmisë"
+      },
+      "integrity": {
+        "name": "Integriteti",
+        "check": "përmbajtja nuk ka ndryshuar që kur u vulos"
+      },
+      "signer": {
+        "name": "Nënshkruesi",
+        "check": "u vulos me një çelës që ASTRA e publikoi për atë kohë"
+      },
+      "signature": {
+        "name": "Nënshkrimi",
+        "check": "nënshkrimi i ASTRA-s mbi përmbajtjen është i vlefshëm"
+      },
+      "time": {
+        "name": "Koha",
+        "check": "një autoritet i pavarur i vulës kohore konfirmon kur u vulos"
+      }
+    }
+  },
+  "quickExit": {
+    "close": "Mbyll"
+  },
+  "safe": {
+    "language": "Gjuha",
+    "title": "Një hap i parë i sigurt",
+    "intro": "Lexoje këtë kur ke një minutë të qetë. Nuk ke nevojë të jesh e sigurt për asgjë që të kërkosh këshillë.",
+    "privacy": "Kjo faqe nuk ruan dhe nuk dërgon asgjë. Shtyp Esc dy herë, ose Mbyll, për ta lënë menjëherë. Asnjë faqe interneti nuk mund ta fshehë plotësisht një vizitë në një telefon ose kompjuter që e kontrollon dikush tjetër: nëse mundesh, hape në një dritare private ose në një pajisje që ai nuk e përdor kurrë.",
+    "now": {
+      "title": "Nëse je në rrezik tani"
+    },
+    "contacts": {
+      "emergency": "Shërbimet e urgjencës",
+      "police": "Policia",
+      "hotline": "Linja e ndihmës për gratë që përjetojnë dhunë",
+      "astra": "Linja SOS e ASTRA-s"
+    },
+    "toConfirm": "numri do të konfirmohet",
+    "signs": {
+      "title": "Nuk është faji yt",
+      "items": [
+        "Kontrollimi i telefonit, i mesazheve ose i historikut të kërkimeve",
+        "Kërkesa për të ditur në çdo moment ku je",
+        "Kontrolli i parave, i fjalëkalimeve ose i njerëzve që takon",
+        "Goditja, shtyrja ose kërcënimi, qoftë edhe një herë"
+      ],
+      "note": "Një kontroll i tillë shpesh përkeqësohet me kohën. Të kërkosh këshillë herët është hap i arsyeshëm, jo tepri."
+    },
+    "reach": {
+      "title": "Si ta kontaktosh ASTRA-n pa lënë gjurmë",
+      "items": [
+        "Telefono nga një telefon që ai nuk e kontrollon kurrë: i një shoqeje të besuar, i një të afërmi, i një kolegu, ose nga një telefon publik.",
+        "Nëse duhet ta përdorësh telefonin tënd, fshi pas kësaj vetëm atë thirrje, dhe vetëm nëse mungesa e saj nuk do të dukej e çuditshme.",
+        "Mund t'i kërkosh edhe dikujt që i beson ta bëjë kontaktin e parë për ty.",
+        "Mund të fillosh me: \"Kam nevojë për këshillë për partnerin tim.\" Mund të pyesësh nëse mund të mbetesh anonime."
+      ]
+    },
+    "evidence": {
+      "title": "Provat e tua mund të qëndrojnë te ASTRA, jo në telefonin tënd",
+      "items": [
+        "Mbajtja e pamjeve të ekranit në një telefon që ai e kontrollon mund të të rrezikojë.",
+        "ASTRA mund t'i regjistrojë postimet publike abuzive (në X dhe në kanalet publike të Telegram-it) si regjistrime të vulosura. Kushdo mund të kontrollojë që një regjistrim i vulosur nuk është ndryshuar, edhe nëse postimi fshihet më vonë.",
+        "Pasi ASTRA t'i ketë vulosur, mund t'i fshish nga telefoni yt.",
+        "Bisedat private (Viber, WhatsApp, Telegram privat) nuk mund të vulosen në këtë mënyrë. Nëse është e sigurt, shëno datën, orën dhe çfarë u tha, dhe ruaji shënimet te dikush që i beson."
+      ]
+    },
+    "steps": {
+      "title": "Hapa të vegjël që të mbajnë më të sigurt",
+      "items": [
+        "Përdor një dritare private kur kërkon ndihmë në internet.",
+        "Mos i ndrysho papritur fjalëkalimet e tij ose cilësimet e telefonit tënd: ndryshimet e papritura mund ta alarmojnë.",
+        "Kontrollo kush mund ta shohë vendndodhjen tënde, vetëm kur është e sigurt ta bësh.",
+        "Bie dakord me dikë që i beson për një fjalë kodi që do të thotë \"thirr për ndihmë\"."
+      ]
+    },
+    "footer": "Asgjë që bën në këtë faqe nuk ruhet dhe nuk dërgohet askund."
   }
 }

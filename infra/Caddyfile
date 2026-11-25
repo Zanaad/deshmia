@@ -21,6 +21,17 @@
 	file_server
 }
 
+# Safe first step (SPEC §17.4): only safe.html, no requests allowed, never cached
+{$SAFE_HOST} {
+	import headers
+	header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+	header Cache-Control no-store
+	root * /srv
+	@page not path /assets/*
+	rewrite @page /safe.html
+	file_server
+}
+
 {$API_HOST} {
 	import headers
 	respond /internal/* 404

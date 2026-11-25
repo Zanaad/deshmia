@@ -7,5 +7,99 @@
     "capture": "Capture a post",
     "seal": "Sealed record",
     "verify": "Verify a record"
+  },
+  "verify": {
+    "intro": "Choose a .deshmia file. It is checked in this browser and is not uploaded anywhere.",
+    "choose": "Record file",
+    "keysUnavailable": "ASTRA's public keys could not be loaded, so the record cannot be checked. Reload the page and try again.",
+    "intact": "INTACT",
+    "broken": "BROKEN",
+    "brokenAt": "The record failed the check: {{step}}.",
+    "passed": "passed",
+    "failed": "failed",
+    "notRun": "not checked",
+    "protocolNo": "Protocol no.",
+    "fingerprint": "Fingerprint (SHA-256)",
+    "timestamp": "Timestamp",
+    "timestampValue": "{{time}} (UTC), by {{tsa}}",
+    "steps": {
+      "format": {
+        "name": "Format",
+        "check": "the file is a valid Dëshmia record"
+      },
+      "integrity": {
+        "name": "Integrity",
+        "check": "the content has not changed since it was sealed"
+      },
+      "signer": {
+        "name": "Signer",
+        "check": "it was sealed with a key ASTRA published for that time"
+      },
+      "signature": {
+        "name": "Signature",
+        "check": "ASTRA's signature over the content is valid"
+      },
+      "time": {
+        "name": "Time",
+        "check": "an independent timestamp authority confirms when it was sealed"
+      }
+    }
+  },
+  "quickExit": {
+    "close": "Close"
+  },
+  "safe": {
+    "language": "Language",
+    "title": "A safe first step",
+    "intro": "Read this when you have a quiet minute. You do not need to be sure of anything to ask for advice.",
+    "privacy": "This page saves nothing and sends nothing. Press Esc twice, or Close, to leave it at once. No website can fully hide a visit on a phone or computer that someone else checks: if you can, open it in a private window or on a device he never uses.",
+    "now": {
+      "title": "If you are in danger now"
+    },
+    "contacts": {
+      "emergency": "Emergency services",
+      "police": "Police",
+      "hotline": "Helpline for women facing violence",
+      "astra": "ASTRA SOS line"
+    },
+    "toConfirm": "number to be confirmed",
+    "signs": {
+      "title": "It is not your fault",
+      "items": [
+        "Checking your phone, messages or search history",
+        "Demanding to know where you are at every moment",
+        "Controlling your money, passwords or who you see",
+        "Hitting, pushing or threatening you, even once"
+      ],
+      "note": "Control like this often gets worse over time. Asking for advice early is a sensible step, not an overreaction."
+    },
+    "reach": {
+      "title": "Reaching ASTRA without leaving a trace",
+      "items": [
+        "Call from a phone he never checks: a trusted friend's, a relative's, a colleague's, or a public phone.",
+        "If you must use your own phone, delete only that one call afterwards, and only if a missing call would not look unusual.",
+        "You can also ask someone you trust to make the first contact for you.",
+        "You can start with: \"I need advice about my partner.\" You can ask whether you may stay anonymous."
+      ]
+    },
+    "evidence": {
+      "title": "Your evidence can stay with ASTRA, not on your phone",
+      "items": [
+        "Keeping screenshots on a phone he checks can put you in danger.",
+        "ASTRA can record abusive public posts (on X and public Telegram channels) as sealed records. Anyone can check that a sealed record has not been changed, even if the post is later deleted.",
+        "Once ASTRA has sealed them, you can delete them from your phone.",
+        "Private chats (Viber, WhatsApp, private Telegram) cannot be sealed this way. If it is safe, note the date, time and what was said, and keep the notes with someone you trust."
+      ]
+    },
+    "steps": {
+      "title": "Small steps that keep you safer",
+      "items": [
+        "Use a private window when you look for help online.",
+        "Do not suddenly change his passwords or your phone's settings: sudden changes can alert him.",
+        "Check who can see your location, only when it is safe to do so.",
+        "Agree a code word with someone you trust that means \"call for help\"."
+      ]
+    },
+    "footer": "Nothing you do on this page is saved or sent anywhere."
   }
 }

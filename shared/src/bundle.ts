@@ -80,3 +80,17 @@ export const bundleSchema = z.strictObject({
   public_key_jwk: ecPublicJwkSchema,
 });
 export type Bundle = z.infer<typeof bundleSchema>;
+
+// keys.json and GET /keys (SPEC §13.2)
+export const keysJsonSchema = z.object({
+  keys: z.array(
+    z.object({
+      key_id: z.string(),
+      thumbprint: z.string(),
+      jwk: ecPublicJwkSchema,
+      valid_from: z.iso.datetime(),
+      valid_to: z.iso.datetime().nullable(),
+    }),
+  ),
+});
+export type KeysJson = z.infer<typeof keysJsonSchema>;
