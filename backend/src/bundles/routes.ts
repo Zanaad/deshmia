@@ -1,6 +1,6 @@
 // Seal detail, .deshmia bundle and PDF certificate downloads (SPEC §8)
 import { Router, type RequestHandler } from 'express';
-import type { SealResponse } from '@deshmia/shared/api-types';
+import type { RecommendedMode, SealResponse } from '@deshmia/shared/api-types';
 import type { Bundle } from '@deshmia/shared/bundle';
 import { decrypt } from '../crypto/case-keys.ts';
 import { auditor, type Db } from '../db/index.ts';
@@ -16,6 +16,7 @@ interface SealRow {
   public_jwk: string;
   case_id: string;
   case_code: string;
+  recommended_mode: RecommendedMode;
   wrapped_key: Buffer;
 }
 
@@ -23,14 +24,16 @@ interface SealRow {
 export function bundleBuilder(db: Db, masterKey: Buffer) {
   const select = db.prepare(
     `SELECT s.manifest_jcs, s.manifest_sha256, s.signature_b64, s.tsa_name, s.tsa_response_b64,
-       s.tsa_gen_time, k.public_jwk, c.id AS case_id, c.code AS case_code, c.wrapped_key
+       s.tsa_gen_time, k.public_jwk, c.id AS case_id, c.code AS case_code, c.recommended_mode, c.wrapped_key
      FROM seals s
      JOIN signing_keys k ON k.key_id = s.key_id
      JOIN captures p ON p.id = s.capture_id
      JOIN cases c ON c.id = p.case_id
      WHERE s.id = ?`,
   );
-  return (sealId: string): { bundle: Bundle; caseCode: string } | undefined => {
+  return (
+    sealId: string,
+  ): { bundle: Bundle; caseCode: string; recommendedMode: RecommendedMode } | undefined => {
     const row = select.get(sealId) as SealRow | undefined;
     if (!row) return undefined;
     const caseKey = decrypt(masterKey, row.wrapped_key, row.case_id);
@@ -47,7 +50,7 @@ export function bundleBuilder(db: Db, masterKey: Buffer) {
       },
       public_key_jwk: JSON.parse(row.public_jwk),
     };
-    return { bundle, caseCode: row.case_code };
+    return { bundle, caseCode: row.case_code, recommendedMode: row.recommended_mode };
   };
 }
 
@@ -62,14 +65,16 @@ export function bundlesRouter(db: Db, masterKey: Buffer, requireSession: Request
   const router = Router();
 
   router.get('/seals/:id', requireSession, (req, res) => {
-    const { bundle, caseCode } = find(req.params.id);
+    const { bundle, caseCode, recommendedMode } = find(req.params.id);
     const { manifest } = bundle;
     res.json({
       id: String(req.params.id),
       protocolNo: manifest.protocol_no,
       caseCode,
+      recommendedMode,
       mode: manifest.mode,
       manifest,
+      manifestSha256: bundle.manifest_sha256,
       tsaGenTime: bundle.timestamp.gen_time,
       keyId: manifest.key_id,
     } satisfies SealResponse);

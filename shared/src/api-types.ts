@@ -102,8 +102,10 @@ export interface SealResponse {
   id: string;
   protocolNo: string;
   caseCode: string;
+  recommendedMode: RecommendedMode;
   mode: CaptureMode;
   manifest: Manifest;
+  manifestSha256: string;
   tsaGenTime: string;
   keyId: string;
 }

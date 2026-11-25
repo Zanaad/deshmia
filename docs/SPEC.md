@@ -38,7 +38,7 @@ Client cookies exist only in the capture browser. Revealed content exists only i
 | Variable | Production | Local | Serves |
 | --- | --- | --- | --- |
 | `APP_ORIGIN` | `https://app.deshmia.org` | `http://app.localhost` | Console |
-| `API_ORIGIN` | `https://api.deshmia.org` | `http://api.localhost` | API |
+| `API_ORIGIN` | `https://api.deshmia.org` | `http://api.localhost` | API (the console uses `<APP_ORIGIN>/api`, §17.1) |
 | `NOTARY_ORIGIN` | `https://notary.deshmia.org` | `http://notary.localhost` | Verifier behind the token gate |
 | `VERIFY_ORIGIN` | `https://verify.deshmia.org` | `http://verify.localhost` | Public verifier (same frontend build) |
 | `SAFE_HOST` | a neutral domain naming neither ASTRA nor Dëshmia (§23) | `http://info.localhost` | Safe first step page (§17.4) |
@@ -457,7 +457,7 @@ Contents: title, protocol number, case code, mode, server name, every `fields` v
 
 ### 17.1 Routes
 
-`/login` (no auth), `/` case register, `/cases/new`, `/cases/:id` case detail, `/cases/:id/capture`, `/seals/:id`, and `/verify` (no auth). If `location.origin === VERIFY_ORIGIN`, render only `/verify`; console routes are lazy-imported so that host never loads them. Build-time env: `VITE_API_ORIGIN`, `VITE_VERIFY_ORIGIN`, `VITE_NOTARY_ORIGIN`, `VITE_QUICK_EXIT_URL`, `VITE_SHOW_SAMPLES`.
+`/login` (no auth), `/` case register, `/cases/new`, `/cases/:id` case detail, `/cases/:id/capture`, `/seals/:id`, and `/verify` (no auth). If `location.origin === VERIFY_ORIGIN`, render only `/verify`; console routes are lazy-imported so that host never loads them. The console calls the API on its own host under `/api` (Caddy strips the prefix; Vite's dev server proxies it), so the `SameSite=Strict` session cookie is first-party everywhere, including `*.localhost`. Build-time env: `VITE_API_ORIGIN` (`/api`), `VITE_VERIFY_ORIGIN`, `VITE_NOTARY_ORIGIN`, `VITE_QUICK_EXIT_URL`, `VITE_SHOW_SAMPLES`.
 
 `api.ts` is a typed fetch wrapper: credentials included, and the error envelope becomes an `ApiError`. Use component state and router loaders, no state library. A 401 redirects to `/login`.
 
@@ -568,7 +568,7 @@ webhooks:
 
 ### 20.3 Caddyfile
 
-- `{$APP_HOST}`, `{$VERIFY_HOST}`: the frontend build with SPA fallback, plus the CSP and headers.
+- `{$APP_HOST}`, `{$VERIFY_HOST}`: the frontend build with SPA fallback, plus the CSP and headers. `{$APP_HOST}` also proxies `/api/*` to `api:3000` with the prefix stripped, and answers `/api/internal/*` with 404.
 - `{$API_HOST}`: `reverse_proxy api:3000`, except `/internal/*` → 404.
 - `{$NOTARY_HOST}`: the token gate (§7).
 - `{$SAFE_HOST}`: `safe.html` for every path except `/assets/*`, with the headers, CSP and `Cache-Control: no-store`.
