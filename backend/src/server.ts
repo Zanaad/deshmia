@@ -14,6 +14,7 @@ const { app, sweep } = createApp({
   appOrigin: config.APP_ORIGIN,
   notaryOrigin: config.NOTARY_ORIGIN,
   xApiHost: config.X_API_HOST,
+  webhookSecret: config.WEBHOOK_SECRET,
   production: config.NODE_ENV === 'production',
   logLevel: config.NODE_ENV === 'test' ? 'silent' : 'info',
 });

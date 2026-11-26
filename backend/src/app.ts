@@ -21,6 +21,7 @@ export interface AppDeps {
   appOrigin: string;
   notaryOrigin: string;
   xApiHost: string | undefined;
+  webhookSecret: string;
   production: boolean;
   logLevel: string;
 }
@@ -76,7 +77,7 @@ export function createApp(deps: AppDeps) {
     capturesRouter({ db, requireSession: auth.require, tokens, status, notaryOrigin, xApiHost }),
     bundlesRouter(db, masterKey, auth.require),
     keysRouter(db),
-    webhookRouter,
+    webhookRouter(db, tokens, deps.webhookSecret, xApiHost),
   );
   app.use(errorHandler);
   return { app, sweep: status.sweep };

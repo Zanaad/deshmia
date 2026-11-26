@@ -561,3 +561,38 @@ SPEC §22: `make-samples.ts` writes three bundles to `frontend/public/samples/`:
    - Edited → ✕ BROKEN at Integrity;
    - Foreign key → ✕ BROKEN at Signer.
 3. `openssl ts -verify -digest <manifest_sha256> -in <token> -CAfile infra/tsa/freetsa/cacert.pem` passes for the intact sample.
+
+---
+
+# Plan: M3b Receive and judge a capture
+
+Status: built (2026-11-26). Awaiting review and commit.
+
+**Goal:** when a capture finishes, ASTRA's server receives the result from TLSNotary and decides whether to seal it or reject it, with a reason the caseworker sees.
+
+**What it does:**
+1. Accepts results only from our own TLSNotary server (shared secret).
+2. Matches the result to its capture and uses up that capture's one-time ticket, so it can never be reused.
+3. Checks the result: it came from X, the post loaded fine, and no password or login cookie slipped in.
+4. Seals it, or rejects it with a reason. If the timestamp service is down, it retries every minute for 10 minutes.
+
+**Sample used:** a real result from the TLSNotary X demo, run with a team member's account. The username is replaced with a fake one, and the file holds no login data.
+
+## Decisions
+
+- **D1 Reject everything until M4.** Reading the post itself (author, text, date) needs the X post sample from M4. Until then every capture is rejected as "missing field", so nothing is ever sealed half-checked. The alternative is to wait and build M3b and M4 together.
+
+## Done when
+
+- Tests pass for each check above and each rejection reason.
+- Replaying the sample result rejects the capture with "missing field", and the console shows it as rejected.
+- A second replay of the same result is refused.
+- The server logs hold no post content or login data.
+
+## Build notes
+
+- All checks pass. Replaying the sample rejects the capture as "body not JSON", not "missing field": the X demo only reveals the username, not the whole response. The same result sent twice is refused, and the logs show only IDs and paths.
+- Sealing and the "timestamp service down, retry every minute" step move to M4. No capture can be sealed before then, so they would be untested code.
+- A result from a site other than X is rejected as "not the requested post". SPEC has no separate reason for it.
+- The leaked-login check runs first, so that reason always wins.
+- The Caddy check is still open. It needs Docker, so Apache must be stopped.

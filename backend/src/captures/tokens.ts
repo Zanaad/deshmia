@@ -48,7 +48,7 @@ export function captureTokens(db: Db, xApiHost: string | undefined) {
       // No open relay: the proxy only reaches X's API host
       return endpoint === 'verifier' || (!!xApiHost && url.searchParams.get('token') === xApiHost);
     },
-    // Called once per webhook, whatever the policy result (M3b); returns the capture
+    // Called once per webhook, whatever the policy result; returns the capture
     consume(token: string, now = new Date()): string | undefined {
       const row = consumeToken.get(now.toISOString(), sha256Hex(token)) as
         { capture_id: string } | undefined;

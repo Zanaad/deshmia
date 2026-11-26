@@ -15,7 +15,7 @@ export function captureStatus(db: Db) {
     expire(captureId: string, now = new Date()) {
       expireOne.run(captureId, now.toISOString());
     },
-    // The TSA retry joins this sweep in M3b
+    // The TSA retry joins this sweep in M4, when captures can seal
     sweep(now = new Date()) {
       expireAll.run(now.toISOString());
       dropSessions.run(now.toISOString());

@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { hash } from 'argon2';
@@ -8,6 +9,9 @@ import { createApp } from '../src/app.ts';
 import { decrypt } from '../src/crypto/case-keys.ts';
 import { openDb } from '../src/db/index.ts';
 
+const webhookFixture = JSON.parse(
+  readFileSync(new URL('fixtures/webhook.json', import.meta.url), 'utf8'),
+);
 const db = openDb(':memory:');
 const masterKey = randomBytes(32);
 const { app } = createApp({
@@ -16,6 +20,7 @@ const { app } = createApp({
   appOrigin: 'http://app.localhost',
   notaryOrigin: 'http://notary.localhost',
   xApiHost: 'x.com',
+  webhookSecret: 'w'.repeat(32),
   production: false,
   logLevel: 'silent',
 });
@@ -184,9 +189,23 @@ it('gates the verifier per SPEC §7: session once, then verifier and proxy, unti
   expect(await gate(`${t}/other`)).toBe(401);
   expect(await gate('')).toBe(401);
 
-  // Consumed: nothing opens again (the webhook consumes it in M3b)
-  const { captureTokens } = await import('../src/captures/tokens.ts');
-  expect(captureTokens(db, 'x.com').consume(token)).toBe(captureId);
+  // The webhook: secret required, token consumed whatever the result, never twice
+  const hook = (captureToken: string, secret = 'w'.repeat(32)) =>
+    call(
+      'POST',
+      '/internal/webhook',
+      { ...webhookFixture, session: { id: 'v1', captureToken } },
+      { 'X-Deshmia-Webhook-Secret': secret },
+    );
+  expect((await hook(token, 'x'.repeat(32))).status).toBe(401);
+  expect((await hook('A'.repeat(43))).status).toBe(404);
+  expect((await hook(token)).status).toBe(200);
+  expect((await call('GET', `/captures/${captureId}`)).json).toEqual({
+    status: 'rejected',
+    rejectReason: 'POLICY_ID_MISMATCH', // the fixture comes from api.x.com, this app expects x.com
+    sealId: null,
+  });
+  expect((await hook(token)).status).toBe(404);
   expect(await gate(`${t}/verifier?sessionId=1`)).toBe(401);
   expect(await gate(`${t}/proxy?token=x.com`)).toBe(401);
 
@@ -208,6 +227,7 @@ it('gates the verifier per SPEC §7: session once, then verifier and proxy, unti
 
   // Without X_API_HOST the proxy never opens (M4 sets it)
   const fourth = (await capture('https://x.com/d/status/4')).json as CreateMpcTlsCaptureResponse;
+  const { captureTokens } = await import('../src/captures/tokens.ts');
   const noHost = captureTokens(db, undefined);
   expect(noHost.check(`/t/${fourth.token}/session`)).toBe(true);
   expect(noHost.check(`/t/${fourth.token}/proxy?token=x.com`)).toBe(false);
