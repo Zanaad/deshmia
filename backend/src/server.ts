@@ -2,11 +2,18 @@
 import { createApp } from './app.ts';
 import { config } from './config.ts';
 import { openDb } from './db/index.ts';
+import { createSealer } from './seal/index.ts';
 import { loadSigningKey } from './seal/sign.ts';
 
 const db = openDb(config.DB_PATH);
 // Refuses to start without the signing key (SPEC §12.2)
-await loadSigningKey(db, config.SIGNING_KEY_PATH);
+const signingKey = await loadSigningKey(db, config.SIGNING_KEY_PATH);
+const seal = createSealer({
+  db,
+  masterKey: config.DESHMIA_MASTER_KEY,
+  signingKey,
+  tsa: { urls: [config.TSA_PRIMARY_URL, config.TSA_FALLBACK_URL], caDir: config.TSA_CA_DIR },
+});
 
 const { app, sweep } = createApp({
   db,
@@ -15,6 +22,7 @@ const { app, sweep } = createApp({
   notaryOrigin: config.NOTARY_ORIGIN,
   xApiHost: config.X_API_HOST,
   webhookSecret: config.WEBHOOK_SECRET,
+  seal,
   production: config.NODE_ENV === 'production',
   logLevel: config.NODE_ENV === 'test' ? 'silent' : 'info',
 });

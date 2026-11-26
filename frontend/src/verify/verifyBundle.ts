@@ -3,6 +3,7 @@ import { bundleSchema, type Bundle, type KeysJson } from '@deshmia/shared/bundle
 import { canonicalBytes, sha256Hex } from '@deshmia/shared/canonical';
 import { rfc7638Thumbprint } from '@deshmia/shared/jwk';
 import { parseTsaResponse, type TsaInfo } from '@deshmia/shared/tsa';
+import { xPostFields } from '@deshmia/shared/x-post';
 
 export const STEPS = ['format', 'integrity', 'signer', 'signature', 'time'] as const;
 export type StepName = (typeof STEPS)[number];
@@ -16,6 +17,21 @@ export interface Verification {
 }
 
 const fromB64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+
+// Step 2 also re-derives: the body matches its hash, and an X post's fields match the body (SPEC §13.1)
+async function bodyConsistent(bundle: Bundle): Promise<boolean> {
+  const { manifest } = bundle;
+  const body = fromB64(manifest.response.body_b64);
+  if ((await sha256Hex(body)) !== manifest.response.body_sha256) return false;
+  if (manifest.mode !== 'mpc-tls') return true; // witness fields: M5
+  try {
+    const fields = xPostFields(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(body)));
+    return canonicalJson(fields) === canonicalJson(manifest.fields);
+  } catch {
+    return false;
+  }
+}
+const canonicalJson = (v: unknown) => new TextDecoder().decode(canonicalBytes(v));
 
 async function signatureValid(bundle: Bundle, bytes: Uint8Array<ArrayBuffer>): Promise<boolean> {
   try {
@@ -66,7 +82,8 @@ export async function verifyBundle(text: string, keys: KeysJson): Promise<Verifi
 
   const results: Record<StepName, boolean> = {
     format: true,
-    integrity: (await sha256Hex(bytes)) === bundle.manifest_sha256,
+    integrity:
+      (await sha256Hex(bytes)) === bundle.manifest_sha256 && (await bodyConsistent(bundle)),
     signer: keys.keys.some(
       (k) =>
         k.thumbprint === thumbprint &&

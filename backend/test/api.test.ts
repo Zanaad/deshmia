@@ -12,6 +12,7 @@ import { openDb } from '../src/db/index.ts';
 const webhookFixture = JSON.parse(
   readFileSync(new URL('fixtures/webhook.json', import.meta.url), 'utf8'),
 );
+const sealed: string[] = [];
 const db = openDb(':memory:');
 const masterKey = randomBytes(32);
 const { app } = createApp({
@@ -21,6 +22,11 @@ const { app } = createApp({
   notaryOrigin: 'http://notary.localhost',
   xApiHost: 'x.com',
   webhookSecret: 'w'.repeat(32),
+  // Records what reaches the sealer; sealing itself is covered in seal.test.ts
+  seal: async (captureId: string) => {
+    sealed.push(captureId);
+    return { status: 'pending' };
+  },
   production: false,
   logLevel: 'silent',
 });
@@ -207,6 +213,32 @@ it('gates the verifier per SPEC §7: session once, then verifier and proxy, unti
   });
   expect((await hook(token)).status).toBe(404);
   expect(await gate(`${t}/verifier?sessionId=1`)).toBe(401);
+
+  // A passing capture reaches the sealer, its content stored only encrypted
+  const post = (await capture('https://x.com/viewsoff/status/2125958718936248761'))
+    .json as CreateMpcTlsCaptureResponse;
+  const xPost = readFileSync(new URL('fixtures/x-post-response.json', import.meta.url), 'utf8');
+  const sent = `GET /i/api/graphql/q/TweetResultByRestId?variables=${encodeURIComponent('{"tweetId":"2125958718936248761"}')} HTTP/1.1\r\n`;
+  const recv = `HTTP/1.1 200 OK\r\ncontent-type: application/json\r\n${'\0'.repeat(50)}${xPost}`;
+  const passing = {
+    server_name: 'x.com',
+    session: { id: 'v2', captureToken: post.token },
+    transcript: {
+      sent,
+      recv,
+      sent_length: Buffer.byteLength(sent),
+      recv_length: Buffer.byteLength(recv),
+    },
+  };
+  const ok = await call('POST', '/internal/webhook', passing, {
+    'X-Deshmia-Webhook-Secret': 'w'.repeat(32),
+  });
+  expect(ok.status).toBe(200);
+  expect(sealed).toEqual([post.captureId]);
+  const stored = db
+    .prepare('SELECT revealed_enc FROM captures WHERE id = ?')
+    .get(post.captureId) as { revealed_enc: Buffer };
+  expect(stored.revealed_enc.includes('Snowfall')).toBe(false);
   expect(await gate(`${t}/proxy?token=x.com`)).toBe(401);
 
   // Expired: no session, and the capture reads as expired

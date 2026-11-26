@@ -73,9 +73,8 @@ shared/src/
   canonical.ts                  # canonicalBytes(manifest), sha256Hex(bytes)
   tsa.ts                        # parseTsaResponse(der) -> { genTime, imprintHex, tsaName }
   jwk.ts                        # rfc7638Thumbprint(jwk)
+  x-post.ts                     # the X post field paths, for the policy and the verifier
   i18n/en.json sq.json
-
-plugin/deshmia-x.template.js    # plugin source with placeholders (§6)
 
 backend/
   Dockerfile
@@ -152,14 +151,14 @@ Witness captures go straight to `sealed` or `rejected`.
 
 Start from the upstream X profile demo (`packages/plugins/src/twitter.plugin.ts`, which proves `GET /1.1/account/settings.json`). Keep its structure (config block, `openWindow`, `useHeaders`, `prove`) and change what it proves:
 
-1. `openWindow(POST_URL)`.
-2. With `useHeaders()`, catch the request X's web app makes to load the post. Take the auth headers and the exact GraphQL URL from it. `x-post-notes.md` (§23) names the operation and the host.
-3. `prove()` that single-post request with `Accept-Encoding: identity`.
+1. `openWindow` on the post.
+2. With `useHeaders()`, catch the GraphQL request X's web app makes to load it (`TweetDetail` when logged in). Take its auth headers and its `features` and `fieldToggles`.
+3. `prove()` `GET https://x.com/i/api/graphql/<queryId>/TweetResultByRestId` for that one post, with `Accept-Encoding: identity`. `TweetDetail` also returns dozens of strangers' replies (~200 KB), so it is not proved. `x-post-notes.md` holds the query ID and sizes.
 4. Handlers:
    - SENT: reveal the start line and the `Host` header. **No handler at all for `Cookie`, `authorization`, `x-csrf-token`**, so they reach the verifier zeroed.
    - RECV: reveal the status code; the `date`, `content-type`, `content-length` and `transfer-encoding` headers; and the entire body. No other response headers (they can carry `set-cookie`).
    - No `HASH` commitments.
-5. `maxRecvData`: the fixture's response size rounded up to a power of two, minimum 16384. `maxSentData`: the default unless the fixture's request is bigger.
+5. `maxRecvData` 16384 (the response is ~6 KB). `maxSentData` 4096: above it the MPC fails ("maximum number of streams"). So only the `auth_token` and `ct0` cookies are sent, and no `fieldToggles`.
 
 ### 6.2 Templating (how the console runs it)
 
@@ -414,7 +413,7 @@ If both TSAs fail: stay `pending`, increment `tsa_attempts`, retry each minute. 
 }
 ```
 
-`fields` must always re-derive from `response.body_b64` with the `policy/x-post.ts` paths. Those paths move into `shared/` when the verifier needs them (M4).
+`fields` must always re-derive from `response.body_b64` with the `shared/src/x-post.ts` paths; the verifier checks this in step 2.
 
 **Witness:** `mode: "witness"`, `server_name: "t.me"`, `request: { method: "GET", url }`. `response` holds `status`, `body_b64` (HTML ≤ 2 MB) and `body_sha256`. `fields` holds `channel`, `post_id`, `author_name`, `posted_at`, `post_text` and `media_urls`. `not_revealed: []`.
 
