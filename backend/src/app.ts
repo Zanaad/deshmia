@@ -13,7 +13,8 @@ import { casesRouter } from './cases/routes.ts';
 import type { Db } from './db/index.ts';
 import { errorHandler } from './errors.ts';
 import { keysRouter } from './keys/routes.ts';
-import { webhookRouter } from './webhook/routes.ts';
+import type { Sealer } from './seal/index.ts';
+import { webhook } from './webhook/routes.ts';
 
 export interface AppDeps {
   db: Db;
@@ -21,6 +22,8 @@ export interface AppDeps {
   appOrigin: string;
   notaryOrigin: string;
   xApiHost: string | undefined;
+  webhookSecret: string;
+  seal: Sealer;
   production: boolean;
   logLevel: string;
 }
@@ -70,14 +73,27 @@ export function createApp(deps: AppDeps) {
   const auth = sessions(db, deps.production);
   const tokens = captureTokens(db, xApiHost);
   const status = captureStatus(db);
+  const hook = webhook({
+    db,
+    masterKey,
+    tokens,
+    seal: deps.seal,
+    secret: deps.webhookSecret,
+    xApiHost,
+  });
   app.use(
     authRouter(db, auth, tokens),
     casesRouter(db, masterKey, auth.require),
     capturesRouter({ db, requireSession: auth.require, tokens, status, notaryOrigin, xApiHost }),
     bundlesRouter(db, masterKey, auth.require),
     keysRouter(db),
-    webhookRouter,
+    hook.router,
   );
   app.use(errorHandler);
-  return { app, sweep: status.sweep };
+  // The 1-minute sweep: expiry, old sessions, and the TSA retry (SPEC §5.3, §12.5)
+  const sweep = () => {
+    status.sweep();
+    void hook.retry();
+  };
+  return { app, sweep };
 }

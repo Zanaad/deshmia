@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { keysJsonSchema, type Bundle } from '@deshmia/shared/bundle';
+import { canonicalBytes, sha256Hex } from '@deshmia/shared/canonical';
 import { verifyBundle } from './verifyBundle.ts';
 import intact from './fixtures/freetsa.deshmia?raw';
 import otherSeal from './fixtures/digicert.deshmia?raw';
@@ -41,6 +42,12 @@ it('passes an intact bundle and names the first failing step of a broken one', a
       ),
     ),
   ).toBe('integrity');
+  // The same edit with a recomputed hash: the fields no longer re-derive from the body
+  const rehashed = JSON.parse(
+    edit((b) => (b.manifest.fields.full_text = 'I know you work hard.')),
+  ) as Bundle;
+  rehashed.manifest_sha256 = await sha256Hex(canonicalBytes(rehashed.manifest));
+  expect(await failedStep(JSON.stringify(rehashed))).toBe('integrity');
 
   // A foreign key, and ASTRA's key outside its validity window
   const foreign = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, [

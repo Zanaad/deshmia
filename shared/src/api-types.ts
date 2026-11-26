@@ -98,6 +98,19 @@ export interface CaptureStatusResponse {
 }
 export const abandonRequest = z.object({ reason: z.string().max(200) });
 
+// The verifier's POST to /internal/webhook (SPEC §11.1); unknown keys are dropped
+export const webhookPayload = z.object({
+  server_name: z.string(),
+  session: z.object({ id: z.string(), captureToken: z.string() }),
+  transcript: z.object({
+    sent: z.string(),
+    recv: z.string(),
+    sent_length: z.number().int().nonnegative(),
+    recv_length: z.number().int().nonnegative(),
+  }),
+});
+export type WebhookPayload = z.infer<typeof webhookPayload>;
+
 export interface SealResponse {
   id: string;
   protocolNo: string;

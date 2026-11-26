@@ -98,3 +98,4 @@ export function createSealer({ db, masterKey, signingKey, tsa }: SealDeps) {
     return result;
   };
 }
+export type Sealer = ReturnType<typeof createSealer>;

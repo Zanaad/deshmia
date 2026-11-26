@@ -11,6 +11,7 @@ export const config = z
       .base64()
       .transform((s) => Buffer.from(s, 'base64'))
       .refine((key) => key.length === 32, 'must be 32 bytes'),
+    WEBHOOK_SECRET: z.string().min(32),
     SIGNING_KEY_PATH: z.string().min(1),
     TSA_PRIMARY_URL: z.url(),
     TSA_FALLBACK_URL: z.url(),

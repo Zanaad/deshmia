@@ -10,7 +10,7 @@
   "scripts": {
     "typecheck": "npm run typecheck --workspaces",
     "test": "npm run test --workspaces",
-    "format": "prettier --write shared backend frontend plugin"
+    "format": "prettier --write shared backend frontend"
   },
   "prettier": {
     "singleQuote": true,

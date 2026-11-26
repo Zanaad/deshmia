@@ -1,0 +1,215 @@
+{
+  "data": {
+    "tweetResult": {
+      "result": {
+        "__typename": "Tweet",
+        "cashtag_attachments": [],
+        "core": {
+          "user_results": {
+            "result": {
+              "__typename": "User",
+              "action_counts": { "favorites_count": 1603 },
+              "affiliates_highlighted_label": {},
+              "avatar": {
+                "image_url": "https://pbs.twimg.com/profile_images/1470340578865037317/WwLueDgb_normal.jpg"
+              },
+              "banner": {
+                "image_url": "https://pbs.twimg.com/profile_banners/1468698786499342348/1640549060"
+              },
+              "core": {
+                "created_at": "Wed Dec 08 21:47:42 +0000 2021",
+                "name": "VIEW",
+                "screen_name": "viewsoff"
+              },
+              "follow_request_sent": false,
+              "has_graduated_access": true,
+              "id": "VXNlcjoxNDY4Njk4Nzg2NDk5MzQyMzQ4",
+              "is_blue_verified": true,
+              "location": { "location": "" },
+              "media_permissions": { "can_media_tag": false },
+              "notifications_settings": { "notifications_enabled": false },
+              "parody_commentary_fan_label": "None",
+              "pinned_items": {},
+              "possibly_sensitive": false,
+              "privacy": { "protected": false },
+              "professional": {
+                "category": [],
+                "professional_type": "Business",
+                "rest_id": "1680600618459623426"
+              },
+              "profile_bio": {
+                "description": "Discover whole world 🌎 | For credit or removal DM please.",
+                "entities": { "description": {} }
+              },
+              "profile_description_language": "en",
+              "profile_image_shape": "Circle",
+              "profile_metadata": { "profile_interstitial_type": "" },
+              "profile_translation": { "translator_type": "none" },
+              "relationship_counts": { "followers": 1102452, "following": 30 },
+              "relationship_perspectives": {
+                "blocked_by": false,
+                "blocking": false,
+                "followed_by": false,
+                "following": false,
+                "live_following": false,
+                "muting": false
+              },
+              "rest_id": "1468698786499342348",
+              "super_follow_eligible": true,
+              "super_followed_by": false,
+              "super_following": false,
+              "tweet_counts": { "media_tweets": 7741, "tweets": 8485 },
+              "verification": { "verified": false },
+              "website": { "url": "" }
+            }
+          }
+        },
+        "edit_control": {
+          "edit_tweet_ids": ["2125958718936248761"],
+          "editable_until_msecs": "1795706631000",
+          "edits_remaining": "5",
+          "is_edit_eligible": true
+        },
+        "grok_analysis_button": true,
+        "grok_annotations": { "is_image_editable_by_grok": false },
+        "grok_translated_post_with_availability": { "is_available": false },
+        "has_birdwatch_notes": false,
+        "is_translatable": false,
+        "legacy": {
+          "bookmark_count": 848,
+          "bookmarked": false,
+          "conversation_id_str": "2125958718936248761",
+          "created_at": "Thu Nov 26 14:23:51 +0000 2026",
+          "display_text_range": [0, 11],
+          "entities": {
+            "media": [
+              {
+                "additional_media_info": { "monetizable": false },
+                "allow_download_status": { "allow_download": true },
+                "display_url": "pic.x.com/nupL03hWgU",
+                "expanded_url": "https://x.com/viewsoff/status/2125958718936248761/video/1",
+                "ext_media_availability": { "status": "Available" },
+                "id_str": "2125958655149256705",
+                "indices": [12, 35],
+                "media_key": "13_2125958655149256705",
+                "media_results": { "result": { "media_key": "13_2125958655149256705" } },
+                "media_url_https": "https://pbs.twimg.com/amplify_video_thumb/2125958655149256705/img/sH_dPslHdjZrJSiL.jpg",
+                "original_info": { "focus_rects": [], "height": 1920, "width": 1080 },
+                "sizes": {
+                  "large": { "h": 1920, "resize": "fit", "w": 1080 },
+                  "medium": { "h": 1200, "resize": "fit", "w": 675 },
+                  "small": { "h": 680, "resize": "fit", "w": 383 },
+                  "thumb": { "h": 150, "resize": "crop", "w": 150 }
+                },
+                "type": "video",
+                "url": "https://t.co/nupL03hWgU",
+                "video_info": {
+                  "aspect_ratio": [9, 16],
+                  "duration_millis": 15462,
+                  "variants": [
+                    {
+                      "content_type": "application/x-mpegURL",
+                      "url": "https://video.twimg.com/amplify_video/2125958655149256705/pl/FFWOVhg8O_cGEbIg.m3u8?tag=29&v=cfc"
+                    },
+                    {
+                      "bitrate": 632000,
+                      "content_type": "video/mp4",
+                      "url": "https://video.twimg.com/amplify_video/2125958655149256705/vid/avc1/320x568/29TaH6CUDKHNtg1l.mp4?tag=29"
+                    },
+                    {
+                      "bitrate": 950000,
+                      "content_type": "video/mp4",
+                      "url": "https://video.twimg.com/amplify_video/2125958655149256705/vid/avc1/480x852/hA38yyQ0SxwhRaO1.mp4?tag=29"
+                    },
+                    {
+                      "bitrate": 2176000,
+                      "content_type": "video/mp4",
+                      "url": "https://video.twimg.com/amplify_video/2125958655149256705/vid/avc1/720x1280/OzOTQDwA7Y5iusLQ.mp4?tag=29"
+                    },
+                    {
+                      "bitrate": 10368000,
+                      "content_type": "video/mp4",
+                      "url": "https://video.twimg.com/amplify_video/2125958655149256705/vid/avc1/1080x1920/oKfG9BfbfmxJ03XH.mp4?tag=29"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "extended_entities": {
+            "media": [
+              {
+                "additional_media_info": { "monetizable": false },
+                "allow_download_status": { "allow_download": true },
+                "display_url": "pic.x.com/nupL03hWgU",
+                "expanded_url": "https://x.com/viewsoff/status/2125958718936248761/video/1",
+                "ext_media_availability": { "status": "Available" },
+                "id_str": "2125958655149256705",
+                "indices": [12, 35],
+                "media_key": "13_2125958655149256705",
+                "media_results": { "result": { "media_key": "13_2125958655149256705" } },
+                "media_url_https": "https://pbs.twimg.com/amplify_video_thumb/2125958655149256705/img/sH_dPslHdjZrJSiL.jpg",
+                "original_info": { "focus_rects": [], "height": 1920, "width": 1080 },
+                "sizes": {
+                  "large": { "h": 1920, "resize": "fit", "w": 1080 },
+                  "medium": { "h": 1200, "resize": "fit", "w": 675 },
+                  "small": { "h": 680, "resize": "fit", "w": 383 },
+                  "thumb": { "h": 150, "resize": "crop", "w": 150 }
+                },
+                "type": "video",
+                "url": "https://t.co/nupL03hWgU",
+                "video_info": {
+                  "aspect_ratio": [9, 16],
+                  "duration_millis": 15462,
+                  "variants": [
+                    {
+                      "content_type": "application/x-mpegURL",
+                      "url": "https://video.twimg.com/amplify_video/2125958655149256705/pl/FFWOVhg8O_cGEbIg.m3u8?tag=29&v=cfc"
+                    },
+                    {
+                      "bitrate": 632000,
+                      "content_type": "video/mp4",
+                      "url": "https://video.twimg.com/amplify_video/2125958655149256705/vid/avc1/320x568/29TaH6CUDKHNtg1l.mp4?tag=29"
+                    },
+                    {
+                      "bitrate": 950000,
+                      "content_type": "video/mp4",
+                      "url": "https://video.twimg.com/amplify_video/2125958655149256705/vid/avc1/480x852/hA38yyQ0SxwhRaO1.mp4?tag=29"
+                    },
+                    {
+                      "bitrate": 2176000,
+                      "content_type": "video/mp4",
+                      "url": "https://video.twimg.com/amplify_video/2125958655149256705/vid/avc1/720x1280/OzOTQDwA7Y5iusLQ.mp4?tag=29"
+                    },
+                    {
+                      "bitrate": 10368000,
+                      "content_type": "video/mp4",
+                      "url": "https://video.twimg.com/amplify_video/2125958655149256705/vid/avc1/1080x1920/oKfG9BfbfmxJ03XH.mp4?tag=29"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "favorite_count": 15074,
+          "favorited": false,
+          "full_text": "Snowfall ❄️ https://t.co/nupL03hWgU",
+          "id_str": "2125958718936248761",
+          "is_quote_status": false,
+          "lang": "en",
+          "possibly_sensitive": false,
+          "possibly_sensitive_editable": true,
+          "quote_count": 136,
+          "reply_count": 238,
+          "retweet_count": 1471,
+          "retweeted": false,
+          "user_id_str": "1468698786499342348"
+        },
+        "quick_promote_eligibility": { "eligibility": "IneligibleNotVerified" },
+        "rest_id": "2125958718936248761",
+        "unmention_data": {},
+        "views": { "count": "312817", "state": "EnabledWithCount" }
+      }
+    }
+  }
+}
