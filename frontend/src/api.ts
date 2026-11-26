@@ -1,2 +1,35 @@
-// Typed fetch wrapper with credentials and ApiError (SPEC §17.1), written in M3/M6
-export {};
+// Typed fetch wrapper: credentials included, §9 envelope -> ApiError, 401 -> /login (SPEC §17.1)
+import type { ErrorCode, ErrorEnvelope } from '@deshmia/shared/api-types';
+
+export const API = String(import.meta.env.VITE_API_ORIGIN ?? '/api');
+
+export class ApiError extends Error {
+  constructor(
+    readonly code: ErrorCode,
+    readonly messageKey: string,
+    readonly status: number,
+  ) {
+    super(code);
+  }
+}
+
+// A body makes it a POST
+export async function api<T = void>(path: string, body?: unknown): Promise<T> {
+  const res = await fetch(API + path, {
+    method: body === undefined ? 'GET' : 'POST',
+    credentials: 'include',
+    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  // replace(): Back must not return to a page whose session ended
+  if (res.status === 401 && path !== '/auth/login') location.replace('/login');
+  if (!res.ok) {
+    const envelope = (await res.json().catch(() => undefined)) as ErrorEnvelope | undefined;
+    const { code, messageKey } = envelope?.error ?? {
+      code: 'INTERNAL',
+      messageKey: 'errors.internal',
+    };
+    throw new ApiError(code, messageKey, res.status);
+  }
+  return (res.status === 204 ? undefined : await res.json()) as T;
+}

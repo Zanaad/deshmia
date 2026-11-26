@@ -101,5 +101,142 @@
       ]
     },
     "footer": "Nothing you do on this page is saved or sent anywhere."
+  },
+  "errors": {
+    "validation": "Some details are missing or not in the expected form.",
+    "unauthenticated": "Your session has ended. Please sign in again.",
+    "badCredentials": "The username or password is not correct.",
+    "notFound": "This record could not be found.",
+    "rateLimited": "Too many attempts. Please wait a moment and try again.",
+    "targetUrlInvalid": "This link is not a supported post address.",
+    "witnessHostBlocked": "This address cannot be fetched.",
+    "witnessFetchFailed": "The public page could not be loaded. Please try again later.",
+    "policyStatus": "The server did not return the post.",
+    "policyMissingField": "The response did not contain all the details of the post.",
+    "policyForbiddenContent": "The capture contained sign-in data, so it was discarded.",
+    "policyIdMismatch": "The captured post is not the one that was requested.",
+    "policyBodyNotJson": "The response could not be read.",
+    "tsaUnavailable": "No timestamp authority could be reached, so the capture was not sealed.",
+    "internal": "Something went wrong. Please try again."
+  },
+  "common": {
+    "yes": "Yes",
+    "no": "No",
+    "backToCase": "Back to the case"
+  },
+  "console": {
+    "language": "Language",
+    "home": "Case register"
+  },
+  "stamp": {
+    "idle": "Not sealed yet",
+    "sealing": "Sealing record {{protocolNo}}",
+    "sealed": "Sealed record {{protocolNo}}",
+    "intact": "Intact record {{protocolNo}}",
+    "broken": "Broken record {{protocolNo}}"
+  },
+  "login": {
+    "username": "Username",
+    "password": "Password",
+    "submit": "Sign in"
+  },
+  "register": {
+    "newCase": "New case",
+    "empty": "No cases yet. Each case gets a random code. No names are stored.",
+    "lastProtocolNo": "Last protocol no.",
+    "code": "Case code",
+    "records": "Records",
+    "lastSealAt": "Last seal"
+  },
+  "newCase": {
+    "consent": "The client agreed to this capture and knows what will be stored.",
+    "questions": {
+      "sharedPassword": "Does anyone else know the password to her account?",
+      "hisEmailOrPhone": "Does the other person control her email or phone number?",
+      "safeNow": "Is she somewhere safe right now?"
+    },
+    "create": "Create case",
+    "caution": "Capturing now may alert the other person. If the post is public, use the public link option. Otherwise, consider capturing later from a safer setup.",
+    "openCase": "Open the case"
+  },
+  "caseDetail": {
+    "newCapture": "New capture",
+    "empty": "No captures yet.",
+    "date": "Date",
+    "mode": "Type",
+    "target": "Post",
+    "status": "Status",
+    "openRecord": "Open record",
+    "modes": {
+      "mpc-tls": "Logged-in post (X)",
+      "witness": "Public link (Telegram)"
+    },
+    "statuses": {
+      "pending": "in progress",
+      "sealed": "sealed",
+      "rejected": "rejected",
+      "expired": "expired",
+      "abandoned": "stopped"
+    }
+  },
+  "capture": {
+    "under18": "Does this content show a person under 18?",
+    "under18Stop": "Do not capture this. Report it to the police cybercrime unit and the national hotline. Dëshmia will not store it.",
+    "tabs": {
+      "x": "Logged-in post (X)",
+      "telegram": "Public link (Telegram channel)"
+    },
+    "telegramLater": "Public Telegram links will be available in a later version.",
+    "understand": "I understand the risk",
+    "url": "Post address",
+    "start": "Start capture",
+    "noBrowser": "The capture browser is not running. Start it with capture.sh.",
+    "notAvailable": "This capture type is not available yet.",
+    "pluginFailed": "The capture browser reported an error, so the capture was stopped.",
+    "timeout": "No result after 12 minutes, so the capture was stopped.",
+    "expired": "The capture link expired before anything was received.",
+    "abandoned": "The capture was stopped.",
+    "log": {
+      "waiting": "waiting for capture browser",
+      "proving": "proving",
+      "received": "received",
+      "sealed": "sealed"
+    }
+  },
+  "seal": {
+    "deferCaution": "Don't send this record to her phone or email. Keep it at ASTRA.",
+    "caseCode": "Case code",
+    "downloadBundle": "Download bundle (.deshmia)",
+    "fields": {
+      "post_id": "Post ID",
+      "author_id": "Author ID",
+      "author_handle": "Author",
+      "created_at": "Posted",
+      "full_text": "Text",
+      "in_reply_to_id": "In reply to",
+      "media_urls": "Media links",
+      "channel": "Channel",
+      "author_name": "Author",
+      "posted_at": "Posted",
+      "post_text": "Text"
+    },
+    "proves": {
+      "title": "What this record proves",
+      "items": [
+        "The named server sent this content to the capture session.",
+        "The content has not changed since sealing.",
+        "It existed no later than the timestamp time.",
+        "ASTRA's verifier took part as a witness."
+      ]
+    },
+    "notProves": {
+      "title": "What it does not prove",
+      "items": [
+        "Who physically typed the post.",
+        "That the account belongs to a specific person.",
+        "Anything inside Viber, WhatsApp or private Telegram chats.",
+        "That the post broke a specific law."
+      ]
+    }
   }
 }

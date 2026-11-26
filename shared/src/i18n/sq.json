@@ -101,5 +101,142 @@
       ]
     },
     "footer": "Asgjë që bën në këtë faqe nuk ruhet dhe nuk dërgohet askund."
+  },
+  "errors": {
+    "validation": "Disa të dhëna mungojnë ose nuk janë në formën e pritur.",
+    "unauthenticated": "Seanca jote ka përfunduar. Hyr përsëri.",
+    "badCredentials": "Emri i përdoruesit ose fjalëkalimi nuk është i saktë.",
+    "notFound": "Ky regjistrim nuk u gjet.",
+    "rateLimited": "Shumë përpjekje. Prit pak dhe provo përsëri.",
+    "targetUrlInvalid": "Kjo lidhje nuk është adresë e mbështetur postimi.",
+    "witnessHostBlocked": "Kjo adresë nuk mund të merret.",
+    "witnessFetchFailed": "Faqja publike nuk u ngarkua. Provo përsëri më vonë.",
+    "policyStatus": "Serveri nuk e ktheu postimin.",
+    "policyMissingField": "Përgjigjja nuk i përmbante të gjitha të dhënat e postimit.",
+    "policyForbiddenContent": "Regjistrimi përmbante të dhëna hyrjeje, prandaj u hodh poshtë.",
+    "policyIdMismatch": "Postimi i regjistruar nuk është ai që u kërkua.",
+    "policyBodyNotJson": "Përgjigjja nuk mund të lexohej.",
+    "tsaUnavailable": "Asnjë autoritet i vulës kohore nuk u arrit, prandaj regjistrimi nuk u vulos.",
+    "internal": "Diçka shkoi keq. Provo përsëri."
+  },
+  "common": {
+    "yes": "Po",
+    "no": "Jo",
+    "backToCase": "Kthehu te rasti"
+  },
+  "console": {
+    "language": "Gjuha",
+    "home": "Regjistri i rasteve"
+  },
+  "stamp": {
+    "idle": "Ende i pavulosur",
+    "sealing": "Po vuloset regjistrimi {{protocolNo}}",
+    "sealed": "Regjistrim i vulosur {{protocolNo}}",
+    "intact": "Regjistrim i paprekur {{protocolNo}}",
+    "broken": "Regjistrim i dëmtuar {{protocolNo}}"
+  },
+  "login": {
+    "username": "Emri i përdoruesit",
+    "password": "Fjalëkalimi",
+    "submit": "Hyr"
+  },
+  "register": {
+    "newCase": "Rast i ri",
+    "empty": "Ende nuk ka raste. Çdo rast merr një kod të rastësishëm. Asnjë emër nuk ruhet.",
+    "lastProtocolNo": "Nr. i fundit i protokollit",
+    "code": "Kodi i rastit",
+    "records": "Regjistrime",
+    "lastSealAt": "Vula e fundit"
+  },
+  "newCase": {
+    "consent": "Klientja ra dakord për këtë regjistrim dhe e di se çfarë do të ruhet.",
+    "questions": {
+      "sharedPassword": "A e di dikush tjetër fjalëkalimin e llogarisë së saj?",
+      "hisEmailOrPhone": "A e kontrollon personi tjetër email-in ose numrin e telefonit të saj?",
+      "safeNow": "A është ajo në një vend të sigurt tani?"
+    },
+    "create": "Krijo rastin",
+    "caution": "Regjistrimi tani mund ta alarmojë personin tjetër. Nëse postimi është publik, përdor mundësinë e lidhjes publike. Përndryshe, mendo ta regjistrosh më vonë nga një mjedis më i sigurt.",
+    "openCase": "Hap rastin"
+  },
+  "caseDetail": {
+    "newCapture": "Regjistrim i ri",
+    "empty": "Ende nuk ka regjistrime.",
+    "date": "Data",
+    "mode": "Lloji",
+    "target": "Postimi",
+    "status": "Gjendja",
+    "openRecord": "Hap regjistrimin",
+    "modes": {
+      "mpc-tls": "Postim me hyrje (X)",
+      "witness": "Lidhje publike (Telegram)"
+    },
+    "statuses": {
+      "pending": "në proces",
+      "sealed": "i vulosur",
+      "rejected": "i refuzuar",
+      "expired": "i skaduar",
+      "abandoned": "i ndalur"
+    }
+  },
+  "capture": {
+    "under18": "A tregon kjo përmbajtje një person nën 18 vjeç?",
+    "under18Stop": "Mos e regjistro këtë. Raportoje te njësia e policisë për krimin kibernetik dhe te linja kombëtare. Dëshmia nuk do ta ruajë.",
+    "tabs": {
+      "x": "Postim me hyrje (X)",
+      "telegram": "Lidhje publike (kanal Telegram)"
+    },
+    "telegramLater": "Lidhjet publike të Telegram-it do të jenë të disponueshme në një version të mëvonshëm.",
+    "understand": "E kuptoj rrezikun",
+    "url": "Adresa e postimit",
+    "start": "Fillo regjistrimin",
+    "noBrowser": "Shfletuesi i regjistrimit nuk po punon. Nise me capture.sh.",
+    "notAvailable": "Ky lloj regjistrimi nuk është ende i disponueshëm.",
+    "pluginFailed": "Shfletuesi i regjistrimit raportoi një gabim, prandaj regjistrimi u ndal.",
+    "timeout": "Asnjë rezultat pas 12 minutash, prandaj regjistrimi u ndal.",
+    "expired": "Lidhja e regjistrimit skadoi para se të merrej diçka.",
+    "abandoned": "Regjistrimi u ndal.",
+    "log": {
+      "waiting": "në pritje të shfletuesit të regjistrimit",
+      "proving": "duke vërtetuar",
+      "received": "u mor",
+      "sealed": "u vulos"
+    }
+  },
+  "seal": {
+    "deferCaution": "Mos ia dërgo këtë regjistrim në telefon ose email. Mbaje te ASTRA.",
+    "caseCode": "Kodi i rastit",
+    "downloadBundle": "Shkarko paketën (.deshmia)",
+    "fields": {
+      "post_id": "ID e postimit",
+      "author_id": "ID e autorit",
+      "author_handle": "Autori",
+      "created_at": "Postuar më",
+      "full_text": "Teksti",
+      "in_reply_to_id": "Në përgjigje të",
+      "media_urls": "Lidhjet e medias",
+      "channel": "Kanali",
+      "author_name": "Autori",
+      "posted_at": "Postuar më",
+      "post_text": "Teksti"
+    },
+    "proves": {
+      "title": "Çfarë vërteton ky regjistrim",
+      "items": [
+        "Serveri i përmendur ia dërgoi këtë përmbajtje seancës së regjistrimit.",
+        "Përmbajtja nuk ka ndryshuar që nga vulosja.",
+        "Ajo ekzistonte jo më vonë se koha e vulës kohore.",
+        "Verifikuesi i ASTRA-s mori pjesë si dëshmitar."
+      ]
+    },
+    "notProves": {
+      "title": "Çfarë nuk vërteton",
+      "items": [
+        "Kush e shkroi fizikisht postimin.",
+        "Që llogaria i përket një personi të caktuar.",
+        "Asgjë brenda bisedave në Viber, WhatsApp ose Telegram privat.",
+        "Që postimi shkeli një ligj të caktuar."
+      ]
+    }
   }
 }

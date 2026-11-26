@@ -299,3 +299,265 @@ Serbian is removed project-wide at the user's request.
 - The startup font preload is gone: it existed only for Cyrillic and Latin Extended, and `sq`/`en` fit in the Latin subset. The browser re-check shows no requests and no history growth over four switches, and no storage or cookies.
 - SPEC changes: §4 (i18n files), §16 (PDF `sq`/`en`, Latin subset), §17.2 (`SQ | EN`), §17.4, §22 (M2b, M6, M7) and §23 (language review `sq` only).
 - `typecheck` is clean and `npm test` passes (3 / 4 / 1).
+
+---
+
+# Plan: M3a API core (auth, cases, captures, token gate)
+
+Status: proposed (2026-11-26). Awaiting approval.
+
+M3 (SPEC §22) needs `webhook.json` (§23) only for its webhook, transcript parser and policy. This plan builds everything else now, so M6 (the console) has a real API. **M3b** (webhook + `webhook/transcript.ts` + `policy/*`) follows as soon as `webhook.json` exists.
+
+## Files
+
+- **`shared/src/api-types.ts`:** zod schemas and types for every §8 request and response built here:
+  - login, me;
+  - cases list / create / detail;
+  - capture create (mpc-tls) / status / abandon;
+  - seal detail and keys.
+- **`shared/src/i18n/en.json`, `sq.json`:** `errors.*`, one key per §9 code, in both locales.
+- **`backend/src/errors.ts`:**
+  - `AppError(code, details?)` and the §9 code → HTTP / `messageKey` table;
+  - an error middleware that writes the envelope;
+  - anything unknown becomes `INTERNAL`, logged with the request ID only;
+  - `notImplemented` stays for the M3b / M5 / M7 routes.
+- **`backend/src/app.ts` (new file: `server.ts` and the tests both call it):** `createApp(deps)`. It holds today's `server.ts` wiring, plus:
+  - CORS for `APP_ORIGIN` only, with credentials. About 10 lines; there is no CORS package in §3.
+  - `cookie-parser` and the error middleware.
+  - `server.ts` keeps only the env, the DB, the key check, the sweep and `listen`.
+- **`backend/src/auth/sessions.ts`:** create, verify and delete sessions, per §12.4: 32-byte cookie, SHA-256 stored, HttpOnly, SameSite=Strict, Secure in production, 8 h absolute expiry. `requireSession` replaces the always-401 stub (M2 D1).
+- **`backend/src/auth/routes.ts`:**
+  - **login:** Argon2id verify, 5/min/IP. An unknown username still runs one verify against a dummy hash, so the response time doesn't reveal which usernames exist.
+  - **logout, me.**
+  - **`GET /auth/capture-token`:** the real §7 check on `X-Forwarded-Uri`, 60/min/IP.
+- **`backend/src/cases/routes.ts`:**
+  - **list:** `sealCount`, `lastSealAt` and `lastProtocolNo` in one grouped query.
+  - **create:** consent must be `true`. A `PR-XXXX` code, retried on collision. A fresh case key wrapped with the master key (§12.3). `recommendedMode` per §8.
+  - **detail.**
+- **`backend/src/captures/tokens.ts`:**
+  - `issue()`: 32 bytes, base64url, SHA-256 stored, 10-minute expiry.
+  - `check(token, endpoint, query)`: one function for the three §7 rows; `session` also sets `session_started_at`.
+  - `consume()`: M3b calls it from the webhook.
+- **`backend/src/captures/status.ts`:**
+  - lazy expiry on GET: `pending`, token expired and no webhook received → `expired`;
+  - a 1-minute sweep doing the same in one `UPDATE`, started by `server.ts`. The TSA retry joins this sweep in M3b, because it needs stored webhook content.
+- **`backend/src/captures/routes.ts`:**
+  - **`POST /cases/:id/captures`:** for mpc-tls, validate the §5.1 URL and return `{ captureId, token, verifierUrl, proxyUrl, expiresAt }`, with the URLs built per §6.2. Witness returns 501 until M5. 20/h per caseworker.
+  - **`GET /captures/:id`:** small columns only, never `revealed_enc`.
+  - **`POST /captures/:id/abandon`.**
+- **`backend/src/bundles/routes.ts`:**
+  - `GET /seals/:id`: the manifest is decrypted per §12.3;
+  - the bundle download, now behind the real session;
+  - the PDF stays 501 (M7).
+- **`backend/src/keys/routes.ts`:** `GET /keys` from `signing_keys`, the same shape as keygen's output. The shared builder moves into `keys/routes.ts` and keygen imports it.
+- **`backend/src/audit.ts`?** No: `audit_log` inserts are one prepared statement in each route module: login, case and capture creation, abandon, downloads.
+- **`backend/src/db/schema.sql` + `db/index.ts`:** indexes on `captures(case_id)`, `cases(created_at)`, `sessions(expires_at)` and `capture_tokens(expires_at)`, applied as `user_version` 2, so existing dev DBs get them too.
+- **`backend/src/config.ts`:** adds `APP_ORIGIN`, `NOTARY_ORIGIN`, `WEBHOOK_SECRET` (M3b) and `X_API_HOST`, which is optional until M4 (see D2).
+- **`backend/package.json`:** adds `cookie-parser` and `express-rate-limit` (both §3), plus `@types/cookie-parser`.
+- **`backend/test/api.test.ts`:**
+  - each §7 row, plus expiry and consumption (§21);
+  - login and session expiry;
+  - case creation wrapping a key that unwraps;
+  - capture URL validation.
+
+  Through `createApp` on an ephemeral port, using `fetch`, with no new test packages.
+
+## Decisions to confirm
+
+- **D1 Split M3** into M3a (now) and M3b (when `webhook.json` arrives).
+- **D2 `X_API_HOST` stays optional until M4** (it comes from `x-post-notes.md`). While it's unset, `POST /captures` (mpc-tls) and the `proxy` row are refused, so there's never an open relay. Tests set it.
+- **D3 CSRF:** SameSite=Strict cookies, CORS limited to `APP_ORIGIN`, and JSON-only bodies. No token, which is the usual pattern for a same-site SPA.
+
+## Check
+
+1. `npm run typecheck`, `npm test`: the §21 rows for `captures/tokens` and `/auth/capture-token` pass.
+2. By hand against `npm run dev -w backend`:
+   - create-caseworker, login (cookie flags), me, create case (both `recommendedMode` values), list, detail;
+   - create an mpc-tls capture: token, URLs, `expiresAt`;
+   - wait out the expiry → `expired`;
+   - abandon; logout → 401.
+3. Not possible on this machine (no Docker): the Caddy `{query}`-survives-rewrite test (§7) and the local-verifier run. They go to M3b, on a machine with Docker.
+
+## M3a build notes (2026-11-26)
+
+Status: built, all checks that can run on this machine pass. Awaiting review and commit. D1–D3 approved: split M3; `X_API_HOST` optional until M4; no CSRF token.
+
+- New file `backend/src/app.ts` (`createApp`), called by `server.ts` and the tests. `server.ts` now only loads env, the DB and the key, runs the 1-minute sweep and listens.
+- Routers are factories that take the DB and `requireSession`, so statements are prepared once per app.
+- `errors.ts` also holds `parse()` (zod → `VALIDATION` with field paths only) and `limit()` (SPEC §18 rate limits).
+  - The error handler logs only the request ID and the error name: body-parser messages can quote the request body.
+  - Malformed or oversized JSON maps to `VALIDATION`.
+- `db/index.ts`: indexes as `user_version` 2, plus `auditor()` for `audit_log`. That table gets login, `case.create`, `capture.create`, `capture.abandon` and `bundle.download`.
+- Capture tokens: `session` is atomic: only the first call sets `session_started_at`. Abandon also consumes the token. Abandon reasons are validated but never stored, since plugin errors can quote page content.
+- Contract: `api-types.ts` uses `rejectReason: ErrorCode | null` and `sealId: string | null`, where §8 wrote them as optional fields.
+- `keysQuery()` in `keys/routes.ts` builds `keys.json` for both `GET /keys` and keygen.
+- Check 1: `typecheck` is clean. `npm test` passes: shared 3, backend 7 (seal 4 + api 3), frontend 1. `api.test.ts` covers:
+  - each §7 row, plus consumption, expiry, abandon, and no proxy without `X_API_HOST`;
+  - login, bad credentials, the session cookie stored only as a hash, session expiry, logout;
+  - cases (validation, `defer`, a wrapped key that unwraps only with its own case ID, list, detail);
+  - capture URL validation and the §6.2 URLs.
+- Check 2, against `src/server.ts` with a throwaway DB and key:
+  - a CORS preflight is answered for `APP_ORIGIN` only;
+  - the login cookie is `HttpOnly; SameSite=Strict; Max-Age=28800`;
+  - me, the `defer` case, the capture URLs, detail and `/keys` all work;
+  - witness and the webhook return 501;
+  - after logout, me returns 401 with the envelope;
+  - `audit_log` holds IDs only.
+- Check 3 (Caddy `{query}` rewrite, local verifier) moves to M3b, which needs Docker.
+
+---
+
+# Plan: M6 Console UI
+
+Status: proposed (2026-11-26). Awaiting approval.
+
+Screens 1–6 of SPEC §17.3 on the M3a API, plus the stamp, `en`/`sq` i18n, quick exit and auto-lock, in the §17.2 "Protokoll" design. The live X capture still needs M3b (webhook) and M4 (plugin), so this milestone's check stops at starting a capture and shows the seal screen on a seeded seal (see Check).
+
+## Files
+
+**Wiring**
+- **`frontend/src/api.ts`:**
+  - a typed `fetch` wrapper sending credentials;
+  - the §9 envelope becomes `ApiError(code, messageKey)`;
+  - a 401 redirects to `/login`;
+  - every request and response uses the `api-types.ts` types.
+- **`frontend/src/App.tsx`:**
+  - on `VERIFY_ORIGIN` only `/verify` renders;
+  - console routes are `lazy()`, so the verify host never loads them (§17.1 and the perf rule);
+  - router loaders fetch each screen's data;
+  - a console layout holds `QuickExit`, the auto-lock and the `SQ | EN` switch.
+- **`frontend/src/components/QuickExit.tsx`:** adds the 5-minute idle auto-lock (logout → `/login`), on console routes only. The safe page keeps quick exit without the lock.
+- **`frontend/src/i18n/index.ts`:** the language comes from localStorage (inside try/catch), default `sq`.
+
+**Design system (§17.2), replacing today's placeholders**
+- **`Sheet` + `MarginColumn`:** the 760 px sheet with a 120 px margin holding the protocol no., the date and the stamp slot.
+- **`Ledger`:** a table with 1 px rules and no cards.
+- **`DividerTabs`:** file-divider tabs on the sheet's top edge.
+- **`HashText`:** done in M2.
+- Phosphor Light 20 px icons on actions only. Colors only through `tokens.css`, with ✓ / ✕ always next to the status word.
+- **`frontend/src/stamp/Stamp.tsx` + `.module.css`:**
+  - a round SVG reading "DËSHMIA · ASTRA", with a ring reading `protocolNo · time (UTC) · first 16 hex`;
+  - states `idle | sealing | sealed | intact | broken`;
+  - sealing scales 1.15 → 1.0 over 160 ms with a 4° turn, then a 300 ms ink settle (`feTurbulence` → `feDisplacementMap`);
+  - broken draws a 400 ms crack, the halves part by 3 px and the color turns `--broken`;
+  - reduced motion shows final states only. Uses `motion`.
+
+**Screens (§17.3)**
+1. **`Login.tsx`:** username, password, one button; errors through `messageKey`.
+2. **`Register.tsx`:**
+   - a `Ledger` with last protocol no., case code, records and last seal date;
+   - "New case";
+   - the empty state "No cases yet. Each case gets a random code. No names are stored."
+3. **`NewCase.tsx`:**
+   - the consent checkbox and the three yes/no safety questions;
+   - on `defer`, the caution text in `--caution`, then the case detail.
+4. **`CaseDetail.tsx`:** capture rows with status words (✓ sealed, ✕ rejected plus the reason's sentence, expired, abandoned) and "New capture".
+5. **`Capture.tsx`:**
+   - the under-18 question first. Yes shows the refusal text, and nothing is sent or stored (invariant 12);
+   - on a `defer` case, the caution plus a required "I understand the risk" tick (§5.1 step 2);
+   - `DividerTabs` "Logged-in post (X)" / "Public link (Telegram channel)". Telegram is disabled until M5;
+   - the URL field validated with `X_POST_URL`, Start, and a live mono log (`waiting for capture browser … proving … received … sealed`);
+   - polls every 1.5 s for at most 12 minutes and stops on a final status;
+   - if `execCode` rejects or `window.tlsn` is missing, it shows the error and calls abandon.
+6. **`Seal.tsx`:**
+   - the record sheet: the stamp (sealing → sealed on first view), fields, `HashText` hash and TSA time;
+   - "Download bundle (.deshmia)". The PDF link stays hidden until M7;
+   - "What this record proves" / "What it does not prove";
+   - on `defer`, "Don't send this record to her phone or email. Keep it at ASTRA."
+- **`frontend/src/capture/runPlugin.ts`:** fetches `/plugin/deshmia-x.template.js`, fills the four placeholders with `JSON.stringify`, and calls `window.tlsn.execCode(code, { requestId, sessionData: { captureToken } })` (§6.2). The plugin itself is M4.
+- **`shared/src/i18n/en.json`, `sq.json`:** every console string. The `sq` wording needs the native-speaker review.
+
+**Tests:** `frontend/src/stamp/Stamp.test.tsx` covers the §21 row: each state renders, and reduced motion has no animation.
+
+**Packages (all SPEC §3):** `motion`, `@phosphor-icons/react`; dev: `@testing-library/react`, `jsdom`.
+
+## Decisions to confirm
+
+- **D1 Serve the API on the app's own address, under `/api`.** In production `app.deshmia.org` and `api.deshmia.org` count as the same site, so the `SameSite=Strict` cookie works. Locally, `app.localhost` and `api.localhost` very likely count as *different* sites, and Chrome would drop the login cookie.
+  - Proposal: Caddy also serves `{$APP_HOST}/api/*` → `api:3000`, with the prefix stripped and `/api/internal/*` → 404 (invariant 6). The console calls the API on its own address, and the Vite dev server proxies `/api` the same way.
+  - `API_HOST`, the CORS code and the §8 paths stay unchanged.
+  - The SPEC changes are §2, §17.1 (`VITE_API_ORIGIN` → `/api`) and §20.3.
+- **D2 A demo seal for the check.** A seal only exists after a webhook (M3b), so the check seeds one into the dev database with a scratch script (real M1 sealing and a real FreeTSA timestamp). It is not a repo file: M8's `make-samples` covers demo data.
+- **D3 Language order and default:** `SQ | EN`, default `sq`, as on the safe page.
+
+## Check
+
+1. `npm run typecheck`, `npm test` (adds the Stamp test), `npm run build -w frontend`: the verify host's first load contains no console route code.
+2. In the browser (Vite dev, proxy to `npm run dev -w backend`):
+   - login → empty register → new case (the `defer` path shows the caution) → case detail;
+   - capture: under-18 "yes" stops, and nothing reaches the network;
+   - Start creates a capture, shows "The capture browser is not running…" and abandons it;
+   - the seeded seal's screen shows the sealing stamp animation, then the downloaded bundle verifies INTACT on `/verify`;
+   - quick exit (Esc Esc), the 5-minute auto-lock (shortened in a test build), and `SQ | EN` remembered after a reload.
+3. Not yet possible: the full mpc-tls flow from §22 (needs M3b + M4).
+
+## M6 build notes (2026-11-26)
+
+Status: built, checks 1–2 pass (except what needs M3b + M4). Awaiting review and commit. D1–D3 approved.
+
+- **D1:** the console calls `/api` on its own host. Caddy has an `{$APP_HOST}` `handle_path /api/*` → `api:3000` plus `/api/internal/*` → 404, and Vite's dev server proxies the same way. `VITE_API_ORIGIN=/api`. SPEC §2, §17.1 and §20.3 are updated.
+- Contract additions on both sides: `SealResponse.recommendedMode` (for the defer line) and `SealResponse.manifestSha256` (the hash shown and on the stamp).
+- The Capture screen checks `window.tlsn` *before* creating a capture, so no token is issued when the capture browser is missing. The plugin's error text is never sent: abandon sends `"plugin error"`.
+- `Stamp`:
+  - reads reduced motion per mount and renders final states without `motion` transitions or SMIL;
+  - SVG colors and fonts go through `style`, since presentation attributes don't resolve CSS variables;
+  - the Seal screen plays `sealing` on mount and switches to `sealed` after 600 ms.
+- `HashText.tsx` also exports `UtcTime` (used by the register, case detail and seal screens).
+- Check 1: `typecheck` is clean. `npm test` passes: shared 3, backend 7, frontend 2 (adds `Stamp.test.tsx`, jsdom: every state; reduced motion → no animation). `vite build`: the eager `index` + `Sheet` chunks hold no console route code; each screen is its own lazy chunk. en/sq have the same 142 keys.
+- Check 2, in the browser pane (Vite dev → `/api` → `src/server.ts`, throwaway env, one real FreeTSA seal seeded by a scratch script):
+  - **Auth and language:** unauthenticated `/` → `/login` (sq); login → register ledger. The language switch to EN persisted across navigation.
+  - **New case:** "password known" → defer caution (PR-3M7V).
+  - **Capture gates:**
+    - under-18 "yes" → refusal text, no URL field, no requests;
+    - "no" → defer caution, and Start stays disabled until "I understand the risk";
+    - a bad URL → `errors.targetUrlInvalid`;
+    - no `window.tlsn` → "capture browser is not running", with zero requests.
+  - **Capture run:** with a stand-in `window.tlsn`, `POST` capture → template fetch (missing until M4) → error shown, `abandon` sent, polling stopped. The case detail lists it as "– stopped".
+  - **Seal screen:** stamp with ring text, defer line, fields, hash, proves / does-not-prove. The downloaded bundle (`2026-11-0001.deshmia`) is ✓ INTACT on `/verify` with that run's `keys.json` (restored afterwards).
+  - **Quick exit** (Esc twice → exit URL) fired in the pane.
+- Not checked in the browser:
+  - the 5-minute auto-lock (code path only);
+  - the stamp's live press-in: the pane was hidden, so the browser paused animation frames. The state sequence was correct, and the unit test covers both motion paths;
+  - the full mpc-tls flow (needs M3b + M4).
+- For M4: in production Caddy's SPA fallback serves `index.html` for a missing `/plugin/deshmia-x.template.js` with status 200. M4 must ship the file into `public/plugin/`.
+
+---
+
+# Plan: M8 Demo assets
+
+Status: proposed (2026-11-26). Awaiting approval.
+
+SPEC §22: `make-samples.ts` writes three bundles to `frontend/public/samples/`:
+- one intact;
+- one with "I know where you work" changed to "I know you work hard" in `full_text`;
+- one signed with a throwaway key.
+
+*Check:* INTACT, BROKEN at step 2, BROKEN at step 3. The verify page links them when `VITE_SHOW_SAMPLES=true` (§17.3 screen 7).
+
+## Files
+
+- **`backend/scripts/make-samples.ts`** (`npm run make-samples -w backend`), with no `.env` and no real DB:
+  1. Opens an in-memory DB, so samples never take a real protocol number or enter ASTRA's chain.
+  2. Generates a one-time **demo signing key** (`demo-YYYY-MM`), seals `backend/test/fixtures/manifest.json` with the real M1 sealer against the real TSAs (FreeTSA, then DigiCert; CA files from `infra/tsa/`), and writes **`intact.deshmia`**.
+  3. **`edited.deshmia`:** the intact bundle with `full_text` changed as SPEC §22 says.
+  4. **`foreign-key.deshmia`:** the intact manifest re-signed with a second throwaway key, whose public key replaces `public_key_jwk`.
+  5. Adds the demo key to `frontend/public/keys.json`, keeping existing keys. `valid_from` is the moment before sealing, `valid_to` one minute after. The private keys stay in memory and are never written, so nobody, including us, can sign anything else that passes step 3.
+  6. Rerunning replaces the three files and the earlier `demo-*` entry.
+- **`frontend/src/routes/Verify.tsx`:** when `VITE_SHOW_SAMPLES=true`, three buttons ("Intact sample", "Edited sample", "Sample with a foreign key") load `/samples/<name>.deshmia` from the page's own origin and verify it exactly like a chosen file.
+- **`frontend/src/verify/verifyBundle.ts`:** the result also returns the matched `key_id`. On a `demo-*` key, the Signer line reads "…sealed with ASTRA's demo key (sample)", so a sample can never pass as a real record.
+- **`shared/src/i18n/en.json`, `sq.json`:** the sample button labels and the demo-key wording.
+- **`frontend/public/samples/`:** the three generated bundles, committed (§4). **`frontend/public/keys.json`:** gains the demo key entry, committed.
+
+## Decisions to confirm
+
+- **D1 A one-time demo key in `keys.json`** instead of ASTRA's production key. Samples made with the real key would sit in the real chain and consume protocol numbers. The demo key's private half is never saved, its window closes a minute after sealing, and the verify page labels it as a sample.
+- **D2 Show samples in the demo build only** (`VITE_SHOW_SAMPLES=true` for the hackathon; `false` stays the production default).
+
+## Check
+
+1. `npm run make-samples -w backend` writes the three files and updates `keys.json`. `npm run typecheck` and `npm test` pass; the existing `verifyBundle` tests cover the logic.
+2. In the browser on `/verify` with `VITE_SHOW_SAMPLES=true`:
+   - Intact → ✓ INTACT, Signer marked as the demo key;
+   - Edited → ✕ BROKEN at Integrity;
+   - Foreign key → ✕ BROKEN at Signer.
+3. `openssl ts -verify -digest <manifest_sha256> -in <token> -CAfile infra/tsa/freetsa/cacert.pem` passes for the intact sample.

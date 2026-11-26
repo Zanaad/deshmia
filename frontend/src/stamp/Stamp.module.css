@@ -1,1 +1,7 @@
-/* Stamp styles and keyframes (SPEC §17.2), built in M6 */
+/* The stamp fills the 120 px margin column (SPEC §17.2) */
+.stamp {
+  display: block;
+  width: 104px;
+  height: 104px;
+  overflow: visible;
+}

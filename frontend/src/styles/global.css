@@ -33,3 +33,84 @@ h2 {
 h3 {
   font-size: 18px;
 }
+
+label {
+  font-size: 13px;
+}
+
+input[type='text'],
+input[type='password'],
+input[type='url'] {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: var(--space-1);
+  font: inherit;
+  color: var(--ink);
+  background: var(--sheet);
+  border: 1px solid var(--edge);
+  border-radius: 2px;
+}
+
+button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  font: inherit;
+  color: var(--ink);
+  background: var(--sheet);
+  border: 1px solid var(--edge);
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+button:disabled {
+  color: var(--ink-muted);
+  border-color: var(--rule);
+  cursor: default;
+}
+
+/* The one accent: primary actions */
+button.primary {
+  color: var(--sheet);
+  background: var(--stamp);
+  border-color: var(--stamp);
+}
+
+:focus-visible {
+  outline: 2px solid var(--stamp);
+  outline-offset: 2px;
+}
+
+a {
+  color: var(--stamp);
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.caution {
+  color: var(--caution);
+}
+
+.broken {
+  color: var(--broken);
+}
+
+.intact {
+  color: var(--intact);
+}
+
+.muted {
+  color: var(--ink-muted);
+}
+
+fieldset {
+  border: 0;
+  border-top: 1px solid var(--rule);
+  margin: var(--space-2) 0;
+  padding: var(--space-2) 0 0;
+}

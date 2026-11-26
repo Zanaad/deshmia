@@ -13,12 +13,30 @@
 	}
 }
 
-{$APP_HOST}, {$VERIFY_HOST} {
-	import headers
+(frontend) {
 	header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' {$API_ORIGIN}; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
 	root * /srv
 	try_files {path} /index.html
 	file_server
+}
+
+# The console calls the API on its own host, so the session cookie is first-party (SPEC §17.1)
+{$APP_HOST} {
+	import headers
+	handle /api/internal/* {
+		respond 404
+	}
+	handle_path /api/* {
+		reverse_proxy api:3000
+	}
+	handle {
+		import frontend
+	}
+}
+
+{$VERIFY_HOST} {
+	import headers
+	import frontend
 }
 
 # Safe first step (SPEC §17.4): only safe.html, no requests allowed, never cached
