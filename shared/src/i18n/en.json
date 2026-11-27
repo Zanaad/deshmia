@@ -37,13 +37,66 @@
       },
       "signature": {
         "name": "Signature",
-        "check": "ASTRA's signature over the content is valid"
+        "check": "the signature over the content matches the key in the file"
       },
       "time": {
         "name": "Time",
         "check": "an independent timestamp authority confirms when it was sealed"
       }
+    },
+    "samples": {
+      "title": "Try a sample:",
+      "intact": "Intact sample",
+      "edited": "Edited sample",
+      "foreign-key": "Sample with a foreign key",
+      "intake": "File sample",
+      "intakeFile": "Check with the sample's file"
+    },
+    "demoKey": "This is a sample sealed with ASTRA's demo key, not a real record.",
+    "drop": "Drop a .deshmia file here, or choose one.",
+    "notRevealed": "Not revealed",
+    "notRevealedNone": "Nothing was withheld.",
+    "dirs": {
+      "sent": "sent",
+      "recv": "received"
+    },
+    "openssl": "Check the timestamp with OpenSSL",
+    "export": "Export files for OpenSSL",
+    "file": {
+      "check": "Original file (optional)",
+      "intro": "Choose the original file to check that it is the one that was sealed. It is not uploaded.",
+      "match": "MATCH",
+      "noMatch": "NO MATCH",
+      "matchNote": "This is the file that was sealed.",
+      "noMatchNote": "This is not the file that was sealed."
     }
+  },
+  "certificate": {
+    "title": "Certificate of a sealed record",
+    "intro": "This certificate describes a record sealed by Dëshmia. The .deshmia file is the record itself; anyone can check it at the address below.",
+    "record": "Record",
+    "content": "Content",
+    "seal": "Seal",
+    "keyId": "Key",
+    "thumbprint": "Key thumbprint (RFC 7638)",
+    "check": "How to check this record",
+    "checkOnline": "Open this address and choose the .deshmia file. It is checked in the browser and not uploaded.",
+    "checkOpenssl": "Or check the timestamp independently with OpenSSL:",
+    "page": "Page {{n}} of {{total}}"
+  },
+  "trust": {
+    "mpc-tls": "Proven at source",
+    "witness": "Fetched from a public page",
+    "intake": "Received by ASTRA"
+  },
+  "platforms": {
+    "whatsapp": "WhatsApp",
+    "viber": "Viber",
+    "instagram": "Instagram",
+    "facebook": "Facebook",
+    "tiktok": "TikTok",
+    "telegram": "Telegram",
+    "other": "Other"
   },
   "quickExit": {
     "close": "Close"
@@ -156,7 +209,7 @@
       "safeNow": "Is she somewhere safe right now?"
     },
     "create": "Create case",
-    "caution": "Capturing now may alert the other person. If the post is public, use the public link option. Otherwise, consider capturing later from a safer setup.",
+    "caution": "Capturing now may alert the other person. If the post is public, use the public link option, or seal a screenshot she brings as a file. Otherwise, consider capturing later from a safer setup.",
     "openCase": "Open the case"
   },
   "caseDetail": {
@@ -167,9 +220,11 @@
     "target": "Post",
     "status": "Status",
     "openRecord": "Open record",
+    "file": "File",
     "modes": {
       "mpc-tls": "Logged-in post (X)",
-      "witness": "Public link (Telegram)"
+      "witness": "Public link (Telegram)",
+      "intake": "File from the client"
     },
     "statuses": {
       "pending": "in progress",
@@ -184,7 +239,16 @@
     "under18Stop": "Do not capture this. Report it to the police cybercrime unit and the national hotline. Dëshmia will not store it.",
     "tabs": {
       "x": "Logged-in post (X)",
-      "telegram": "Public link (Telegram channel)"
+      "telegram": "Public link (Telegram channel)",
+      "file": "File from the client"
+    },
+    "file": {
+      "choose": "File",
+      "platform": "Where it comes from",
+      "note": "The file stays on this computer. Only its fingerprint is sent and sealed. Keep the original with the case.",
+      "badType": "This file type cannot be sealed. Use PNG, JPEG, WebP, PDF, plain text or ZIP.",
+      "badSize": "The file is empty or larger than 50 MB.",
+      "seal": "Seal file"
     },
     "telegramLater": "Public Telegram links will be available in a later version.",
     "understand": "I understand the risk",
@@ -200,6 +264,8 @@
       "waiting": "waiting for capture browser",
       "proving": "proving",
       "received": "received",
+      "hashing": "computing fingerprint",
+      "timestamp": "waiting for the timestamp authority",
       "sealed": "sealed"
     }
   },
@@ -207,6 +273,7 @@
     "deferCaution": "Don't send this record to her phone or email. Keep it at ASTRA.",
     "caseCode": "Case code",
     "downloadBundle": "Download bundle (.deshmia)",
+    "downloadCertificate": "Download certificate (PDF)",
     "fields": {
       "post_id": "Post ID",
       "author_id": "Author ID",
@@ -218,7 +285,11 @@
       "channel": "Channel",
       "author_name": "Author",
       "posted_at": "Posted",
-      "post_text": "Text"
+      "post_text": "Text",
+      "file_sha256": "File fingerprint (SHA-256)",
+      "size_bytes": "Size (bytes)",
+      "media_type": "File type",
+      "platform": "From"
     },
     "proves": {
       "title": "What this record proves",
@@ -227,6 +298,10 @@
         "The content has not changed since sealing.",
         "It existed no later than the timestamp time.",
         "ASTRA's verifier took part as a witness."
+      ],
+      "intake": [
+        "ASTRA received a file with exactly this content no later than the timestamp time.",
+        "The file has not changed since."
       ]
     },
     "notProves": {
@@ -236,6 +311,11 @@
         "That the account belongs to a specific person.",
         "Anything inside Viber, WhatsApp or private Telegram chats.",
         "That the post broke a specific law."
+      ],
+      "intake": [
+        "Where the file came from.",
+        "That the chat or screenshot is genuine.",
+        "Who wrote it."
       ]
     }
   }

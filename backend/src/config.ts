@@ -6,6 +6,7 @@ export const config = z
     NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
     APP_ORIGIN: z.url(),
     NOTARY_ORIGIN: z.url(),
+    VERIFY_ORIGIN: z.url(), // the PDF's QR code (SPEC §16)
     DB_PATH: z.string().min(1),
     DESHMIA_MASTER_KEY: z
       .base64()

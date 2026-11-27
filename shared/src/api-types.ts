@@ -1,6 +1,6 @@
 // Request/response types for every endpoint (SPEC §8), filled per milestone
 import { z } from 'zod';
-import type { KeysJson, Manifest } from './bundle.ts';
+import { intakeFields, type KeysJson, type Manifest } from './bundle.ts';
 
 // SPEC §9; messageKey is "errors." + camelCase(code)
 export const ERROR_CODES = [
@@ -39,7 +39,7 @@ export interface MeResponse {
 }
 
 export type RecommendedMode = 'mpc-tls' | 'defer';
-export type CaptureMode = 'mpc-tls' | 'witness';
+export type CaptureMode = 'mpc-tls' | 'witness' | 'intake';
 export type CaptureStatus = 'pending' | 'sealed' | 'rejected' | 'expired' | 'abandoned';
 
 export const createCaseRequest = z.object({
@@ -80,10 +80,17 @@ export interface CaseDetailResponse {
   }[];
 }
 
-export const createCaptureRequest = z.object({
-  mode: z.enum(['mpc-tls', 'witness']),
-  targetUrl: z.string().max(2048),
-});
+export const createCaptureRequest = z.discriminatedUnion('mode', [
+  z.object({ mode: z.enum(['mpc-tls', 'witness']), targetUrl: z.string().max(2048) }),
+  // Strict: a file name or note would carry names (SPEC §5.4, CLAUDE.md invariant 11)
+  z.strictObject({
+    mode: z.literal('intake'),
+    fileSha256: intakeFields.shape.file_sha256,
+    sizeBytes: intakeFields.shape.size_bytes,
+    mediaType: intakeFields.shape.media_type,
+    platform: intakeFields.shape.platform,
+  }),
+]);
 export interface CreateMpcTlsCaptureResponse {
   captureId: string;
   token: string;
@@ -96,6 +103,7 @@ export interface CaptureStatusResponse {
   rejectReason: ErrorCode | null;
   sealId: string | null;
 }
+export type CreateIntakeCaptureResponse = { captureId: string } & CaptureStatusResponse;
 export const abandonRequest = z.object({ reason: z.string().max(200) });
 
 // The verifier's POST to /internal/webhook (SPEC §11.1); unknown keys are dropped
@@ -123,3 +131,12 @@ export interface SealResponse {
   keyId: string;
 }
 export type KeysResponse = KeysJson;
+
+// SPEC §17.2: interface and certificate languages; bcms is one Latin-script, ijekavian BCMS locale
+export const LANGS = ['sq', 'en', 'mk', 'bcms'] as const;
+export type Lang = (typeof LANGS)[number];
+// <html lang> and the PDF's language tag: hbs is BCP 47 for the BCMS macrolanguage
+export const HTML_LANG: Record<Lang, string> = { sq: 'sq', en: 'en', mk: 'mk', bcms: 'hbs' };
+
+// GET /seals/:id/certificate.pdf (SPEC §8, §16)
+export const certificateQuery = z.object({ lang: z.enum(LANGS).default('en') });

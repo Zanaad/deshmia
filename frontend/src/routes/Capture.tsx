@@ -1,4 +1,4 @@
-// Capture: under-18 question, risk tick on defer, X / Telegram tabs, live log (SPEC §5.1, §17.3 screen 5)
+// Capture: under-18 question, risk tick on defer, X / Telegram / file tabs, live log (SPEC §5, §17.3 screen 5)
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLoaderData, useNavigate, type LoaderFunctionArgs } from 'react-router';
@@ -7,8 +7,11 @@ import {
   X_POST_URL,
   type CaptureStatusResponse,
   type CaseDetailResponse,
+  type CreateIntakeCaptureResponse,
   type CreateMpcTlsCaptureResponse,
 } from '@deshmia/shared/api-types';
+import { INTAKE_MAX_BYTES, INTAKE_MEDIA_TYPES, PLATFORMS } from '@deshmia/shared/bundle';
+import { sha256Hex } from '@deshmia/shared/canonical';
 import { api, ApiError } from '../api.ts';
 import { runPlugin } from '../capture/runPlugin.ts';
 import { DividerTabs } from '../components/DividerTabs.tsx';
@@ -19,6 +22,9 @@ export const loader = ({ params }: LoaderFunctionArgs) =>
 
 const POLL_MS = 1500; // SPEC §5.1 step 8
 const MAX_MS = 12 * 60_000;
+// Windows browsers report .zip files under the legacy type
+const mediaTypeOf = (file: File) =>
+  file.type === 'application/x-zip-compressed' ? 'application/zip' : file.type;
 
 export function Component() {
   const { t } = useTranslation();
@@ -26,8 +32,10 @@ export function Component() {
   const c = useLoaderData() as CaseDetailResponse;
   const [minor, setMinor] = useState<boolean>();
   const [understood, setUnderstood] = useState(false);
-  const [tab, setTab] = useState<'x' | 'telegram'>('x');
+  const [tab, setTab] = useState<'x' | 'telegram' | 'file'>('x');
   const [url, setUrl] = useState('');
+  const [file, setFile] = useState<File>();
+  const [platform, setPlatform] = useState<(typeof PLATFORMS)[number]>('whatsapp');
   const [log, setLog] = useState<string[]>([]);
   const [error, setError] = useState<string>();
   const [running, setRunning] = useState(false);
@@ -40,6 +48,39 @@ export function Component() {
     setRunning(false);
     setError(key);
   };
+  const failWith = (err: unknown) =>
+    fail(
+      err instanceof ApiError
+        ? err.status === 501
+          ? 'capture.notAvailable'
+          : err.messageKey
+        : 'errors.internal',
+    );
+
+  // A final status: go to the record, or show why not
+  function settle(status: CaptureStatusResponse) {
+    stopPolling.current?.();
+    if (status.status === 'sealed') {
+      say('sealed');
+      navigate(`/seals/${status.sealId}`);
+    } else {
+      fail(status.rejectReason ? messageKey(status.rejectReason) : `capture.${status.status}`);
+    }
+  }
+
+  function poll(captureId: string, onSealed: () => void = () => undefined) {
+    const startedAt = Date.now();
+    const timer = window.setInterval(async () => {
+      if (Date.now() - startedAt > MAX_MS) return fail('capture.timeout');
+      const status = await api<CaptureStatusResponse>(`/captures/${captureId}`).catch(
+        () => undefined,
+      );
+      if (!status || status.status === 'pending') return; // a failed poll is retried on the next tick
+      if (status.status === 'sealed') onSealed();
+      settle(status);
+    }, POLL_MS);
+    stopPolling.current = () => window.clearInterval(timer);
+  }
 
   async function start() {
     setError(undefined);
@@ -56,33 +97,10 @@ export function Component() {
         targetUrl: url,
       });
     } catch (err) {
-      return fail(
-        err instanceof ApiError
-          ? err.status === 501
-            ? 'capture.notAvailable'
-            : err.messageKey
-          : 'errors.internal',
-      );
+      return failWith(err);
     }
     say('proving');
-
-    const startedAt = Date.now();
-    const timer = window.setInterval(async () => {
-      if (Date.now() - startedAt > MAX_MS) return fail('capture.timeout');
-      const status = await api<CaptureStatusResponse>(`/captures/${capture.captureId}`).catch(
-        () => undefined,
-      );
-      if (!status || status.status === 'pending') return; // a failed poll is retried on the next tick
-      stopPolling.current?.();
-      if (status.status === 'sealed') {
-        say('received');
-        say('sealed');
-        navigate(`/seals/${status.sealId}`);
-      } else {
-        fail(status.rejectReason ? messageKey(status.rejectReason) : `capture.${status.status}`);
-      }
-    }, POLL_MS);
-    stopPolling.current = () => window.clearInterval(timer);
+    poll(capture.captureId, () => say('received'));
 
     runPlugin(capture, url).catch(() => {
       fail('capture.pluginFailed');
@@ -93,12 +111,43 @@ export function Component() {
     });
   }
 
+  async function sealFile() {
+    setError(undefined);
+    setLog([]);
+    if (!file) return;
+    const mediaType = mediaTypeOf(file);
+    if (!(INTAKE_MEDIA_TYPES as readonly string[]).includes(mediaType)) {
+      return setError('capture.file.badType');
+    }
+    if (file.size < 1 || file.size > INTAKE_MAX_BYTES) return setError('capture.file.badSize');
+    setRunning(true);
+    say('hashing');
+    let result: CreateIntakeCaptureResponse;
+    try {
+      // Only hash, size, type and platform leave this browser; the name is never read (inv. 14)
+      const fileSha256 = await sha256Hex(new Uint8Array(await file.arrayBuffer()));
+      result = await api<CreateIntakeCaptureResponse>(`/cases/${c.id}/captures`, {
+        mode: 'intake',
+        fileSha256,
+        sizeBytes: file.size,
+        mediaType,
+        platform,
+      });
+    } catch (err) {
+      return failWith(err);
+    }
+    if (result.status !== 'pending') return settle(result);
+    say('timestamp'); // the TSA is retried each minute (SPEC §12.5)
+    poll(result.captureId);
+  }
+
   return (
     <Sheet>
       <DividerTabs
         tabs={[
           { id: 'x', label: t('capture.tabs.x') },
           { id: 'telegram', label: t('capture.tabs.telegram') },
+          { id: 'file', label: t('capture.tabs.file') },
         ]}
         value={tab}
         onChange={setTab}
@@ -121,7 +170,7 @@ export function Component() {
         </button>
       </fieldset>
 
-      {/* Under 18: nothing is captured, sent or stored (CLAUDE.md invariant 12) */}
+      {/* Under 18: nothing is captured, hashed, sent or stored (CLAUDE.md invariant 12) */}
       {minor === true && (
         <p role="alert" className="broken">
           ✕ {t('capture.under18Stop')}
@@ -167,18 +216,58 @@ export function Component() {
               {t('capture.start')}
             </button>
           </p>
-          {log.length > 0 && (
-            <pre
-              className="mono"
-              aria-live="polite"
-              style={{ borderTop: '1px solid var(--rule)', paddingTop: 'var(--space-1)' }}
-            >
-              {log.join(' … ')}
-            </pre>
-          )}
         </>
       )}
 
+      {/* Intake touches no client account, so defer cases need no risk tick (SPEC §5.4) */}
+      {minor === false && tab === 'file' && (
+        <>
+          <p className="muted">{t('capture.file.note')}</p>
+          <label>
+            {t('capture.file.choose')}
+            <input
+              type="file"
+              accept={`${INTAKE_MEDIA_TYPES.join(',')},.zip`}
+              onChange={(e) => setFile(e.target.files?.[0])}
+              disabled={running}
+            />
+          </label>
+          <label>
+            {t('capture.file.platform')}
+            <select
+              value={platform}
+              onChange={(e) => setPlatform(e.target.value as (typeof PLATFORMS)[number])}
+              disabled={running}
+            >
+              {PLATFORMS.map((p) => (
+                <option key={p} value={p}>
+                  {t(`platforms.${p}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p>
+            <button
+              type="button"
+              className="primary"
+              disabled={running || !file}
+              onClick={() => void sealFile()}
+            >
+              {t('capture.file.seal')}
+            </button>
+          </p>
+        </>
+      )}
+
+      {log.length > 0 && (
+        <pre
+          className="mono"
+          aria-live="polite"
+          style={{ borderTop: '1px solid var(--rule)', paddingTop: 'var(--space-1)' }}
+        >
+          {log.join(' … ')}
+        </pre>
+      )}
       {error && (
         <p role="alert" className="broken">
           ✕ {t(error)}

@@ -22,8 +22,8 @@ CREATE TABLE cases (
 );
 CREATE TABLE captures (
   id TEXT PRIMARY KEY, case_id TEXT NOT NULL REFERENCES cases(id),
-  mode TEXT NOT NULL CHECK (mode IN ('mpc-tls','witness')),
-  target_url TEXT NOT NULL,
+  mode TEXT NOT NULL CHECK (mode IN ('mpc-tls','witness','intake')),
+  target_url TEXT NOT NULL,            -- intake: urn:sha256:<hex>
   status TEXT NOT NULL CHECK (status IN ('pending','sealed','rejected','expired','abandoned')),
   server_name TEXT, verifier_session_id TEXT,
   revealed_enc BLOB,                   -- §12.3

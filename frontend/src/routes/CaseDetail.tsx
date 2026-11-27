@@ -54,7 +54,10 @@ export function Component() {
               <UtcTime iso={p.createdAt} />,
               t(`caseDetail.modes.${p.mode}`),
               <span className="mono" style={{ overflowWrap: 'anywhere' }}>
-                {p.targetUrl}
+                {/* intake: urn:sha256:<hex> -> "File · " + the first 16 hex */}
+                {p.mode === 'intake'
+                  ? `${t('caseDetail.file')} · ${p.targetUrl.slice(11, 27)}`
+                  : p.targetUrl}
               </span>,
               <span className={LOOK[p.status].className}>
                 {LOOK[p.status].glyph} {t(`caseDetail.statuses.${p.status}`)}

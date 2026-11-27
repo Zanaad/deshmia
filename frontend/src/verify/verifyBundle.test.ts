@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { keysJsonSchema, type Bundle } from '@deshmia/shared/bundle';
 import { canonicalBytes, sha256Hex } from '@deshmia/shared/canonical';
-import { verifyBundle } from './verifyBundle.ts';
+import { fileMatches, verifyBundle } from './verifyBundle.ts';
 import intact from './fixtures/freetsa.deshmia?raw';
 import otherSeal from './fixtures/digicert.deshmia?raw';
 import keysJson from './fixtures/keys.json';
@@ -18,6 +18,7 @@ const failedStep = async (text: string, k = keys) => (await verifyBundle(text, k
 it('passes an intact bundle and names the first failing step of a broken one', async () => {
   const result = await verifyBundle(intact, keys);
   expect(result.intact).toBe(true);
+  expect(result.keyId).toBe('astra-2026-11');
   expect(result.steps.map((s) => s.ok)).toEqual([true, true, true, true, true]);
   expect(result.time).toMatchObject({
     genTime: '2026-11-25T09:40:36Z',
@@ -77,4 +78,34 @@ it('passes an intact bundle and names the first failing step of a broken one', a
   expect(await failedStep(edit((b) => (b.timestamp.gen_time = '2026-11-25T09:41:00Z')))).toBe(
     'time',
   );
+});
+
+it('accepts the intake format and matches only the original file (SPEC §15 File)', async () => {
+  const original = new TextEncoder().encode('chat export\n') as Uint8Array<ArrayBuffer>;
+  const changed = new TextEncoder().encode('chat exporT\n') as Uint8Array<ArrayBuffer>;
+  const bundle = JSON.parse(intact) as Bundle;
+  const { protocol_no, captured_at, prev_seal_hash, key_id } = bundle.manifest;
+  bundle.manifest = {
+    protocol_no,
+    captured_at,
+    prev_seal_hash,
+    key_id,
+    mode: 'intake',
+    fields: {
+      file_sha256: await sha256Hex(original),
+      size_bytes: original.length,
+      media_type: 'text/plain',
+      platform: 'viber',
+    },
+    not_revealed: [],
+  };
+  // The format passes; integrity fails only because this manifest was never sealed
+  expect(await failedStep(JSON.stringify(bundle))).toBe('integrity');
+  // A file name is a format error: names must never ride along (invariant 11)
+  const named = JSON.parse(JSON.stringify(bundle));
+  named.manifest.fields.file_name = 'x.txt';
+  expect(await failedStep(JSON.stringify(named))).toBe('format');
+  expect(await fileMatches(bundle, original)).toBe(true);
+  expect(await fileMatches(bundle, changed)).toBe(false);
+  expect(await fileMatches(JSON.parse(intact) as Bundle, original)).toBe(false); // not an intake bundle
 });

@@ -1,0 +1,322 @@
+{
+  "pages": {
+    "login": "Prijava",
+    "register": "Registar slučajeva",
+    "newCase": "Novi slučaj",
+    "caseDetail": "Slučaj",
+    "capture": "Sačuvaj objavu",
+    "seal": "Zapečaćeni zapis",
+    "verify": "Provjeri zapis"
+  },
+  "verify": {
+    "intro": "Odaberite .deshmia datoteku. Provjerava se u ovom pregledniku i ne otprema se nigdje.",
+    "choose": "Datoteka zapisa",
+    "keysUnavailable": "Javni ključevi ASTRA-e nisu mogli biti učitani, pa se zapis ne može provjeriti. Ponovo učitajte stranicu i pokušajte opet.",
+    "intact": "NETAKNUT",
+    "broken": "OŠTEĆEN",
+    "brokenAt": "Zapis nije prošao provjeru: {{step}}.",
+    "passed": "prošlo",
+    "failed": "nije prošlo",
+    "notRun": "nije provjereno",
+    "protocolNo": "Br. protokola",
+    "fingerprint": "Otisak (SHA-256)",
+    "timestamp": "Vremenski pečat",
+    "timestampValue": "{{time}} (UTC), izdao {{tsa}}",
+    "steps": {
+      "format": {
+        "name": "Format",
+        "check": "datoteka je ispravan Dëshmia zapis"
+      },
+      "integrity": {
+        "name": "Integritet",
+        "check": "sadržaj se nije promijenio otkako je zapečaćen"
+      },
+      "signer": {
+        "name": "Potpisnik",
+        "check": "zapečaćen je ključem koji je ASTRA objavila za to vrijeme"
+      },
+      "signature": {
+        "name": "Potpis",
+        "check": "potpis nad sadržajem odgovara ključu u datoteci"
+      },
+      "time": {
+        "name": "Vrijeme",
+        "check": "nezavisni izdavalac vremenskog pečata potvrđuje kada je zapečaćen"
+      }
+    },
+    "samples": {
+      "title": "Isprobajte primjer:",
+      "intact": "Netaknut primjer",
+      "edited": "Izmijenjen primjer",
+      "foreign-key": "Primjer sa stranim ključem",
+      "intake": "Primjer datoteke",
+      "intakeFile": "Provjeri s datotekom iz primjera"
+    },
+    "demoKey": "Ovo je primjer zapečaćen ASTRA-inim demonstracijskim ključem, a ne stvarni zapis.",
+    "drop": "Ispustite .deshmia datoteku ovdje ili je odaberite.",
+    "notRevealed": "Nije otkriveno",
+    "notRevealedNone": "Ništa nije zadržano.",
+    "dirs": {
+      "sent": "poslano",
+      "recv": "primljeno"
+    },
+    "openssl": "Provjerite vremenski pečat pomoću OpenSSL-a",
+    "export": "Izvezi datoteke za OpenSSL",
+    "file": {
+      "check": "Originalna datoteka (neobavezno)",
+      "intro": "Odaberite originalnu datoteku da provjerite je li to ona koja je zapečaćena. Ne otprema se.",
+      "match": "PODUDARA SE",
+      "noMatch": "NE PODUDARA SE",
+      "matchNote": "Ovo je datoteka koja je zapečaćena.",
+      "noMatchNote": "Ovo nije datoteka koja je zapečaćena."
+    }
+  },
+  "certificate": {
+    "title": "Potvrda o zapečaćenom zapisu",
+    "intro": "Ova potvrda opisuje zapis koji je zapečatila Dëshmia. Datoteka .deshmia je sam zapis; svako ga može provjeriti na adresi ispod.",
+    "record": "Zapis",
+    "content": "Sadržaj",
+    "seal": "Pečat",
+    "keyId": "Ključ",
+    "thumbprint": "Otisak ključa (RFC 7638)",
+    "check": "Kako provjeriti ovaj zapis",
+    "checkOnline": "Otvorite ovu adresu i odaberite datoteku .deshmia. Provjerava se u pregledniku i ne otprema se.",
+    "checkOpenssl": "Ili nezavisno provjerite vremenski pečat pomoću OpenSSL-a:",
+    "page": "Stranica {{n}} od {{total}}"
+  },
+  "trust": {
+    "mpc-tls": "Dokazano na izvoru",
+    "witness": "Preuzeto s javne stranice",
+    "intake": "Primila ASTRA"
+  },
+  "platforms": {
+    "whatsapp": "WhatsApp",
+    "viber": "Viber",
+    "instagram": "Instagram",
+    "facebook": "Facebook",
+    "tiktok": "TikTok",
+    "telegram": "Telegram",
+    "other": "Drugo"
+  },
+  "quickExit": {
+    "close": "Zatvori"
+  },
+  "safe": {
+    "language": "Jezik",
+    "title": "Siguran prvi korak",
+    "intro": "Pročitaj ovo kada imaš mirnu minutu. Ne moraš biti sigurna ni u šta da bi zatražila savjet.",
+    "privacy": "Ova stranica ništa ne čuva i ništa ne šalje. Pritisni Esc dvaput, ili Zatvori, da je odmah napustiš. Nijedna web-stranica ne može potpuno sakriti posjetu na telefonu ili računaru koji neko drugi provjerava: ako možeš, otvori je u privatnom prozoru ili na uređaju koji on nikada ne koristi.",
+    "now": {
+      "title": "Ako si sada u opasnosti"
+    },
+    "contacts": {
+      "emergency": "Hitne službe",
+      "police": "Policija",
+      "hotline": "Linija za pomoć ženama koje trpe nasilje",
+      "astra": "SOS linija ASTRA-e"
+    },
+    "toConfirm": "broj će biti potvrđen",
+    "signs": {
+      "title": "Nisi ti kriva",
+      "items": [
+        "Provjeravanje tvog telefona, poruka ili historije pretraživanja",
+        "Zahtijevanje da u svakom trenutku zna gdje si",
+        "Kontrolisanje tvog novca, lozinki ili s kim se viđaš",
+        "Udaranje, guranje ili prijetnje, čak i jednom"
+      ],
+      "note": "Ovakva kontrola se s vremenom često pogoršava. Rano tražiti savjet je razuman korak, a ne pretjerivanje."
+    },
+    "reach": {
+      "title": "Kako kontaktirati ASTRA-u bez ostavljanja traga",
+      "items": [
+        "Nazovi s telefona koji on nikada ne provjerava: telefona prijateljice od povjerenja, rođaka, kolege, ili s javnog telefona.",
+        "Ako moraš koristiti svoj telefon, poslije izbriši samo taj poziv, i to samo ako nestali poziv ne bi izgledao neobično.",
+        "Možeš zamoliti i nekoga kome vjeruješ da umjesto tebe ostvari prvi kontakt.",
+        "Možeš početi s: „Treba mi savjet u vezi s mojim partnerom.“ Možeš pitati možeš li ostati anonimna."
+      ]
+    },
+    "evidence": {
+      "title": "Tvoji dokazi mogu ostati kod ASTRA-e, a ne na tvom telefonu",
+      "items": [
+        "Čuvanje snimaka ekrana na telefonu koji on provjerava može te dovesti u opasnost.",
+        "ASTRA može sačuvati uvredljive javne objave (na X-u i javnim Telegram kanalima) kao zapečaćene zapise. Svako može provjeriti da zapečaćeni zapis nije promijenjen, čak i ako objava kasnije bude izbrisana.",
+        "Kada ih ASTRA zapečati, možeš ih izbrisati sa svog telefona.",
+        "Privatni razgovori (Viber, WhatsApp, privatni Telegram) ne mogu se zapečatiti na ovaj način. Ako je sigurno, zapiši datum, vrijeme i šta je rečeno, i čuvaj bilješke kod nekoga kome vjeruješ."
+      ]
+    },
+    "steps": {
+      "title": "Mali koraci koji te čuvaju sigurnijom",
+      "items": [
+        "Koristi privatni prozor kada tražiš pomoć na internetu.",
+        "Nemoj iznenada mijenjati njegove lozinke ili postavke svog telefona: nagle promjene ga mogu upozoriti.",
+        "Provjeri ko može vidjeti tvoju lokaciju, samo kada je to sigurno.",
+        "Dogovori s nekim kome vjeruješ šifru koja znači „pozovi pomoć“."
+      ]
+    },
+    "footer": "Ništa što radiš na ovoj stranici se ne čuva niti se igdje šalje."
+  },
+  "errors": {
+    "validation": "Neki podaci nedostaju ili nisu u očekivanom obliku.",
+    "unauthenticated": "Vaša sesija je istekla. Prijavite se ponovo.",
+    "badCredentials": "Korisničko ime ili lozinka nisu tačni.",
+    "notFound": "Ovaj zapis nije pronađen.",
+    "rateLimited": "Previše pokušaja. Sačekajte trenutak i pokušajte ponovo.",
+    "targetUrlInvalid": "Ovaj link nije podržana adresa objave.",
+    "witnessHostBlocked": "Ova adresa se ne može preuzeti.",
+    "witnessFetchFailed": "Javna stranica se nije mogla učitati. Pokušajte ponovo kasnije.",
+    "policyStatus": "Server nije vratio objavu.",
+    "policyMissingField": "Odgovor nije sadržavao sve podatke o objavi.",
+    "policyForbiddenContent": "Sačuvani sadržaj je sadržavao podatke za prijavu, pa je odbačen.",
+    "policyIdMismatch": "Sačuvana objava nije ona koja je tražena.",
+    "policyBodyNotJson": "Odgovor se nije mogao pročitati.",
+    "tsaUnavailable": "Nijedan izdavalac vremenskog pečata nije bio dostupan, pa zapis nije zapečaćen.",
+    "internal": "Nešto je pošlo po zlu. Pokušajte ponovo."
+  },
+  "common": {
+    "yes": "Da",
+    "no": "Ne",
+    "backToCase": "Nazad na slučaj"
+  },
+  "console": {
+    "language": "Jezik",
+    "home": "Registar slučajeva"
+  },
+  "stamp": {
+    "idle": "Još nije zapečaćen",
+    "sealing": "Pečaćenje zapisa {{protocolNo}}",
+    "sealed": "Zapečaćen zapis {{protocolNo}}",
+    "intact": "Netaknut zapis {{protocolNo}}",
+    "broken": "Oštećen zapis {{protocolNo}}"
+  },
+  "login": {
+    "username": "Korisničko ime",
+    "password": "Lozinka",
+    "submit": "Prijavi se"
+  },
+  "register": {
+    "newCase": "Novi slučaj",
+    "empty": "Još nema slučajeva. Svaki slučaj dobija nasumičan kod. Imena se ne čuvaju.",
+    "lastProtocolNo": "Posljednji br. protokola",
+    "code": "Kod slučaja",
+    "records": "Zapisi",
+    "lastSealAt": "Posljednji pečat"
+  },
+  "newCase": {
+    "consent": "Klijentkinja je pristala na ovo čuvanje i zna šta će biti sačuvano.",
+    "questions": {
+      "sharedPassword": "Zna li još neko lozinku njenog naloga?",
+      "hisEmailOrPhone": "Kontroliše li druga osoba njenu e-poštu ili broj telefona?",
+      "safeNow": "Je li ona trenutno na sigurnom mjestu?"
+    },
+    "create": "Kreiraj slučaj",
+    "caution": "Čuvanje sada moglo bi upozoriti drugu osobu. Ako je objava javna, koristite opciju javnog linka ili zapečatite snimak ekrana koji ona donese kao datoteku. U suprotnom, razmislite o čuvanju kasnije, iz sigurnijeg okruženja.",
+    "openCase": "Otvori slučaj"
+  },
+  "caseDetail": {
+    "newCapture": "Novo čuvanje",
+    "empty": "Još nema čuvanja.",
+    "date": "Datum",
+    "mode": "Vrsta",
+    "target": "Objava",
+    "status": "Stanje",
+    "openRecord": "Otvori zapis",
+    "file": "Datoteka",
+    "modes": {
+      "mpc-tls": "Objava uz prijavu (X)",
+      "witness": "Javni link (Telegram)",
+      "intake": "Datoteka od klijentkinje"
+    },
+    "statuses": {
+      "pending": "u toku",
+      "sealed": "zapečaćeno",
+      "rejected": "odbijeno",
+      "expired": "isteklo",
+      "abandoned": "zaustavljeno"
+    }
+  },
+  "capture": {
+    "under18": "Prikazuje li ovaj sadržaj osobu mlađu od 18 godina?",
+    "under18Stop": "Ne čuvajte ovo. Prijavite to policijskoj jedinici za visokotehnološki kriminal i nacionalnoj liniji za prijavu. Dëshmia to neće sačuvati.",
+    "tabs": {
+      "x": "Objava uz prijavu (X)",
+      "telegram": "Javni link (Telegram kanal)",
+      "file": "Datoteka od klijentkinje"
+    },
+    "file": {
+      "choose": "Datoteka",
+      "platform": "Odakle potiče",
+      "note": "Datoteka ostaje na ovom računaru. Šalje se i pečati samo njen otisak. Čuvajte original uz slučaj.",
+      "badType": "Ova vrsta datoteke se ne može zapečatiti. Koristite PNG, JPEG, WebP, PDF, običan tekst ili ZIP.",
+      "badSize": "Datoteka je prazna ili veća od 50 MB.",
+      "seal": "Zapečati datoteku"
+    },
+    "telegramLater": "Javni Telegram linkovi bit će dostupni u kasnijoj verziji.",
+    "understand": "Razumijem rizik",
+    "url": "Adresa objave",
+    "start": "Započni čuvanje",
+    "noBrowser": "Preglednik za čuvanje nije pokrenut. Pokrenite ga pomoću capture.sh.",
+    "notAvailable": "Ova vrsta čuvanja još nije dostupna.",
+    "pluginFailed": "Preglednik za čuvanje je prijavio grešku, pa je čuvanje zaustavljeno.",
+    "timeout": "Nema rezultata nakon 12 minuta, pa je čuvanje zaustavljeno.",
+    "expired": "Link za čuvanje je istekao prije nego što je išta primljeno.",
+    "abandoned": "Čuvanje je zaustavljeno.",
+    "log": {
+      "waiting": "čeka se preglednik za čuvanje",
+      "proving": "dokazivanje",
+      "received": "primljeno",
+      "hashing": "računanje otiska",
+      "timestamp": "čeka se izdavalac vremenskog pečata",
+      "sealed": "zapečaćeno"
+    }
+  },
+  "seal": {
+    "deferCaution": "Ne šaljite ovaj zapis na njen telefon ili e-poštu. Čuvajte ga u ASTRA-i.",
+    "caseCode": "Kod slučaja",
+    "downloadBundle": "Preuzmi paket (.deshmia)",
+    "downloadCertificate": "Preuzmi potvrdu (PDF)",
+    "fields": {
+      "post_id": "ID objave",
+      "author_id": "ID autora",
+      "author_handle": "Autor",
+      "created_at": "Objavljeno",
+      "full_text": "Tekst",
+      "in_reply_to_id": "Odgovor na",
+      "media_urls": "Linkovi na medije",
+      "channel": "Kanal",
+      "author_name": "Autor",
+      "posted_at": "Objavljeno",
+      "post_text": "Tekst",
+      "file_sha256": "Otisak datoteke (SHA-256)",
+      "size_bytes": "Veličina (bajtova)",
+      "media_type": "Vrsta datoteke",
+      "platform": "Sa"
+    },
+    "proves": {
+      "title": "Šta ovaj zapis dokazuje",
+      "items": [
+        "Navedeni server je poslao ovaj sadržaj sesiji čuvanja.",
+        "Sadržaj se nije promijenio od pečaćenja.",
+        "Postojao je najkasnije u vrijeme vremenskog pečata.",
+        "ASTRA-in verifikator je učestvovao kao svjedok."
+      ],
+      "intake": [
+        "ASTRA je primila datoteku s upravo ovim sadržajem najkasnije u vrijeme vremenskog pečata.",
+        "Datoteka se od tada nije promijenila."
+      ]
+    },
+    "notProves": {
+      "title": "Šta ne dokazuje",
+      "items": [
+        "Ko je fizički napisao objavu.",
+        "Da nalog pripada određenoj osobi.",
+        "Bilo šta unutar razgovora na Viberu, WhatsAppu ili privatnom Telegramu.",
+        "Da je objava prekršila određeni zakon."
+      ],
+      "intake": [
+        "Odakle datoteka potiče.",
+        "Da je razgovor ili snimak ekrana autentičan.",
+        "Ko ju je napisao."
+      ]
+    }
+  }
+}
