@@ -41,10 +41,17 @@ export function Component() {
           {t('register.newCase')}
         </button>
       </p>
-      <form className="actions" onSubmit={(e) => void findPack(e)}>
+      <form className="actions find-pack" onSubmit={(e) => void findPack(e)}>
         <label>
           {t('register.packLabel')}
-          <input name="pack" className="mono" required autoComplete="off" placeholder="7Q4K-92PD" />
+          <input
+            name="pack"
+            type="text"
+            className="mono"
+            required
+            autoComplete="off"
+            placeholder="7Q4K-92PD"
+          />
         </label>
         <button type="submit">{t('register.findPack')}</button>
       </form>

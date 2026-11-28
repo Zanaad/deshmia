@@ -2,7 +2,7 @@
 
 Source of truth for **what** to build. CLAUDE.md holds the rules for how. `docs/PLAN.md` holds the per-milestone plans. Where this spec and the upstream TLSNotary source disagree, the source wins: stop and report.
 
-**Terms.** *Caseworker*: ASTRA staff with an account, role `admin` or `caseworker` (§12.4). *Client*: the person whose abuse is documented, never named. *Case*: one client's captures, identified by a code like `PR-7Q4K`. *Capture*: one attempt to record one post or one client file (§5.3). *Seal*: a capture turned into a signed, timestamped, chained record. *Bundle*: the `.deshmia` file a seal produces (§13). *Capture token*: a one-time secret that authorises one mpc-tls capture.
+**Terms.** _Caseworker_: ASTRA staff with an account, role `admin` or `caseworker` (§12.4). _Client_: the person whose abuse is documented, never named. _Case_: one client's captures, identified by a code like `PR-7Q4K`. _Capture_: one attempt to record one post or one client file (§5.3). _Seal_: a capture turned into a signed, timestamped, chained record. _Bundle_: the `.deshmia` file a seal produces (§13). _Capture token_: a one-time secret that authorises one mpc-tls capture.
 
 ## 1. Architecture
 
@@ -35,13 +35,13 @@ X cookies exist only in the capture profile. Revealed content exists only in the
 
 ## 2. Hosts and origins
 
-| Variable | Production | Local | Serves |
-| --- | --- | --- | --- |
-| `APP_ORIGIN` | `https://app.deshmia.org` | `http://app.localhost` | Console |
-| `API_ORIGIN` | `https://api.deshmia.org` | `http://api.localhost` | API (the console uses `<APP_ORIGIN>/api`, §17.1) |
-| `NOTARY_ORIGIN` | `https://notary.deshmia.org` | `http://notary.localhost` | Verifier behind the token gate |
-| `VERIFY_ORIGIN` | `https://verify.deshmia.org` | `http://verify.localhost` | Public verifier (same frontend build) |
-| `SAFE_HOST` | a neutral domain naming neither ASTRA nor Dëshmia (§23) | `http://info.localhost` | The sticker maker (§17.4) |
+| Variable        | Production                                              | Local                     | Serves                                           |
+| --------------- | ------------------------------------------------------- | ------------------------- | ------------------------------------------------ |
+| `APP_ORIGIN`    | `https://app.deshmia.org`                               | `http://app.localhost`    | Console                                          |
+| `API_ORIGIN`    | `https://api.deshmia.org`                               | `http://api.localhost`    | API (the console uses `<APP_ORIGIN>/api`, §17.1) |
+| `NOTARY_ORIGIN` | `https://notary.deshmia.org`                            | `http://notary.localhost` | Verifier behind the token gate                   |
+| `VERIFY_ORIGIN` | `https://verify.deshmia.org`                            | `http://verify.localhost` | Public verifier (same frontend build)            |
+| `SAFE_HOST`     | a neutral domain naming neither ASTRA nor Dëshmia (§23) | `http://info.localhost`   | The sticker maker (§17.4)                        |
 
 `NOTARY_ORIGIN` must be `http(s)://`: the extension turns `https:` into `wss` and anything else into `ws`. Chrome resolves `*.localhost` to 127.0.0.1. Local Caddy serves plain HTTP on port 80.
 
@@ -177,7 +177,7 @@ Speed over detail: she taps, sends and leaves. The caseworker sorts everything l
    - The API seals its fingerprint as `intake` (platform `other`, "Received by ASTRA") in the same request, and stores the bytes in `client_uploads`, AES-256-GCM with the case key (aad = upload id). They are never logged; this is the one exception in invariant 14.
 2. **Her link.** "Paste a link" in the secret mode. `POST /client/uploads/link { url }` accepts http(s) only. It's stored encrypted, with a platform guessed from the host (`guessPlatform`: x, telegram, instagram, facebook, tiktok, other). Links aren't sealed on arrival: the caseworker checks them first (item 4).
 3. **Budget.** Files and links together: 30 a day per pack, so several screenshots at once fit.
-4. **"From her"** on the case page (M10c): the caseworker **checks, seals and organizes**. Each row shows the date, the type with "where it comes from", the status *new → checked → done*, and sealed or not. **Check** opens a panel:
+4. **"From her"** on the case page (M10c): the caseworker **checks, seals and organizes**. Each row shows the date, the type with "where it comes from", the status _new → checked → done_, and sealed or not. **Check** opens a panel:
    - **Content in place:** a photo as an image (`data:` URL, since the console's CSP allows no `blob:`), a `.txt` as text, a PDF or ZIP as a download (never opened in the app). A link shows the hostname alone and plainly, then the full address.
    - **Seal check:** the staff browser computes the SHA-256 of what it shows (the file bytes, or the link text) and compares it with the seal's `fields.file_sha256` (`GET /seals/:id`): "✓ Matches the seal" or "✕ Does not match", plus the protocol no. and time.
    - **Seal a link:** "Capture now" (X, Telegram) opens Capture with `?url=`. "Seal this link" (`POST /cases/:id/uploads/:uid/seal`) seals the exact address and the time as an `intake` record whose file is the link text (`text/plain`). It works once per link; its content still needs Capture or a screenshot sealed as a file.
@@ -208,12 +208,12 @@ Start from the upstream X profile demo (`packages/plugins/src/twitter.plugin.ts`
 
 The extension has no plugin input API: `window.tlsn.execCode(code, { requestId?, sessionData? })` is the whole interface. `verifierUrl` and `proxyUrl` must exactly match the plugin's `config.requests[]`. So the console fetches `/plugin/deshmia-x.template.js` and replaces each placeholder with `JSON.stringify(value)`:
 
-| Placeholder | Value |
-| --- | --- |
-| `__POST_URL__` | The validated post URL |
-| `__VERIFIER_URL__` | `<NOTARY_ORIGIN>/t/<token>` |
-| `__PROXY_URL__` | `<ws(s) of NOTARY_ORIGIN>/t/<token>/proxy?token=<X_API_HOST>` |
-| `__X_HOST__` | `X_API_HOST` |
+| Placeholder        | Value                                                         |
+| ------------------ | ------------------------------------------------------------- |
+| `__POST_URL__`     | The validated post URL                                        |
+| `__VERIFIER_URL__` | `<NOTARY_ORIGIN>/t/<token>`                                   |
+| `__PROXY_URL__`    | `<ws(s) of NOTARY_ORIGIN>/t/<token>/proxy?token=<X_API_HOST>` |
+| `__X_HOST__`       | `X_API_HOST`                                                  |
 
 The API builds both URLs and returns them. The plugin sets `proxyUrl` explicitly in `config.requests[]`, because the extension's derived default drops the path. Then call `window.tlsn.execCode(code, { requestId: captureId, sessionData: { captureToken: token } })`. Mode defaults to MPC. If `window.tlsn` is missing, show the `capture.noBrowser` sentence, which points to the "ASTRA capture" profile (§20.5)
 
@@ -239,11 +239,11 @@ M3 must test that `{query}` survives the rewrite (`/verifier?sessionId=…`, `/p
 
 `GET /auth/capture-token` reads `X-Forwarded-Uri` and returns 200 or 401:
 
-| Endpoint | Allowed when |
-| --- | --- |
-| `session` | Token exists, not expired, not consumed, `session_started_at` null. Sets `session_started_at` |
-| `verifier` | Token exists, not expired, not consumed, `session_started_at` set |
-| `proxy` | As `verifier`, and the query `token` equals `X_API_HOST` (no open relay) |
+| Endpoint   | Allowed when                                                                                  |
+| ---------- | --------------------------------------------------------------------------------------------- |
+| `session`  | Token exists, not expired, not consumed, `session_started_at` null. Sets `session_started_at` |
+| `verifier` | Token exists, not expired, not consumed, `session_started_at` set                             |
+| `proxy`    | As `verifier`, and the query `token` equals `X_API_HOST` (no open relay)                      |
 
 **Tokens:** 32 random bytes, base64url (43 chars), stored as SHA-256, expire 10 minutes after issue. They are consumed when the webhook is processed, whatever the policy result. A consumed or expired token never opens anything again.
 
@@ -251,40 +251,40 @@ M3 must test that `{query}` survives the rewrite (`/verifier?sessionId=…`, `/p
 
 JSON in and out. Bodies are validated by the zod schemas in `shared/src/api-types.ts`. Session auth uses the `deshmia_sid` cookie (§12.4). Errors use the §9 envelope. CORS allows only `APP_ORIGIN`, with credentials. Timestamps are ISO 8601 UTC.
 
-| Method + path | Auth | Request | Response |
-| --- | --- | --- | --- |
-| `GET /health` | none | — | `ok` (text) |
-| `POST /auth/login` | none | `{ username, password }` | `204` + cookie |
-| `POST /auth/logout` | session | — | `204` |
-| `GET /auth/me` | session | — | `{ username, role, createdAt }` |
-| `POST /auth/password` | session | `{ current, next }` (next ≥ 12 chars) | `204`; ends the user's other sessions |
-| `POST /invites` | admin | `{ role }` | `{ token, expiresAt }` |
-| `POST /invites/accept` | none | `{ token, username, password }` | `204` + cookie |
-| `GET /staff` | admin | — | `{ staff: [{ id, username, role, active, createdAt }] }` |
-| `POST /staff/:id/deactivate` | admin | — | `204`; ends their sessions and unused invites |
-| `GET /auth/capture-token` | Caddy only | headers | `200` / `401`, empty |
-| `GET /cases` | session | — | `{ cases: [{ id, code, createdAt, sealCount, lastSealAt, lastProtocolNo, fromPack }] }` |
-| `POST /cases` | session | `{ consent: true, safety: { sharedPassword, hisEmailOrPhone, safeNow } }` (booleans) | `{ id, code, recommendedMode: "mpc-tls" \| "defer" }` |
-| `GET /cases/:id` | session | — | `{ id, code, recommendedMode, captures: [{ id, mode, status, targetUrl, createdAt, rejectReason?, sealId? }], fromPack, under18, country, fromHer }` |
-| `POST /cases/:id/captures` | session | `{ mode, targetUrl }`; intake: `{ mode, fileSha256, sizeBytes, mediaType, platform }` (§5.4) | mpc-tls: `{ captureId, token, verifierUrl, proxyUrl, expiresAt }`. witness and intake: `{ captureId, status, sealId?, rejectReason? }` |
-| `GET /captures/:id` | session | — | `{ status, rejectReason?, sealId? }` |
-| `POST /captures/:id/abandon` | session | `{ reason }` (≤ 200 chars) | `204` |
-| `GET /seals/:id` | session | — | `{ id, protocolNo, caseCode, mode, manifest, tsaGenTime, keyId }` |
-| `GET /seals/:id/bundle` | session | — | `.deshmia` attachment, filename = protocol_no with `/` → `-` |
-| `GET /seals/:id/certificate.pdf?lang=` | session | — | PDF |
-| `POST /packs/find` | session | `{ pack }` | `{ caseId }`, or `PACK_NOT_FOUND` (§5.5) |
-| `POST /client/uploads/file` | pack (`X-Pack`) | raw file, `Content-Type` §5.4 type, ≤ 20 MB | `204`; sealed as intake (§5.6) |
-| `POST /client/uploads/link` | pack (`X-Pack`) | `{ url }` (http/https) | `204` |
-| `POST /client/alert` | pack (`X-Pack`) | `{}` or `{ lat, lng, accuracy }` | `{ id }` |
-| `POST /client/alert/:id/location` | pack (`X-Pack`) | `{ lat, lng, accuracy }` | `204`, within 10 min |
-| `GET /alerts` | session | — | `{ alerts: [{ id, caseId, caseCode, createdAt, seenAt, location }] }`, last 7 days |
-| `POST /alerts/:id/seen` | session | — | `204` |
-| `POST /cases/:id/settings` | session | `{ under18, country }` | `204` |
-| `GET /cases/:id/uploads/:uid/file` | session | — | her file, decrypted |
-| `POST /cases/:id/uploads/:uid` | session | `{ action: "opened" \| "checked" \| "done" \| "delete" }` or `{ action: "source", source }` | `204` |
-| `POST /cases/:id/uploads/:uid/seal` | session | — (links only, once) | `{ sealId, status }` |
-| `GET /keys` | none | — | Same JSON as `keys.json` (§13.2) |
-| `POST /internal/webhook` | `X-Deshmia-Webhook-Secret` | verifier payload | `204` |
+| Method + path                          | Auth                       | Request                                                                                      | Response                                                                                                                                             |
+| -------------------------------------- | -------------------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /health`                          | none                       | —                                                                                            | `ok` (text)                                                                                                                                          |
+| `POST /auth/login`                     | none                       | `{ username, password }`                                                                     | `204` + cookie                                                                                                                                       |
+| `POST /auth/logout`                    | session                    | —                                                                                            | `204`                                                                                                                                                |
+| `GET /auth/me`                         | session                    | —                                                                                            | `{ username, role, createdAt }`                                                                                                                      |
+| `POST /auth/password`                  | session                    | `{ current, next }` (next ≥ 12 chars)                                                        | `204`; ends the user's other sessions                                                                                                                |
+| `POST /invites`                        | admin                      | `{ role }`                                                                                   | `{ token, expiresAt }`                                                                                                                               |
+| `POST /invites/accept`                 | none                       | `{ token, username, password }`                                                              | `204` + cookie                                                                                                                                       |
+| `GET /staff`                           | admin                      | —                                                                                            | `{ staff: [{ id, username, role, active, createdAt }] }`                                                                                             |
+| `POST /staff/:id/deactivate`           | admin                      | —                                                                                            | `204`; ends their sessions and unused invites                                                                                                        |
+| `GET /auth/capture-token`              | Caddy only                 | headers                                                                                      | `200` / `401`, empty                                                                                                                                 |
+| `GET /cases`                           | session                    | —                                                                                            | `{ cases: [{ id, code, createdAt, sealCount, lastSealAt, lastProtocolNo, fromPack }] }`                                                              |
+| `POST /cases`                          | session                    | `{ consent: true, safety: { sharedPassword, hisEmailOrPhone, safeNow } }` (booleans)         | `{ id, code, recommendedMode: "mpc-tls" \| "defer" }`                                                                                                |
+| `GET /cases/:id`                       | session                    | —                                                                                            | `{ id, code, recommendedMode, captures: [{ id, mode, status, targetUrl, createdAt, rejectReason?, sealId? }], fromPack, under18, country, fromHer }` |
+| `POST /cases/:id/captures`             | session                    | `{ mode, targetUrl }`; intake: `{ mode, fileSha256, sizeBytes, mediaType, platform }` (§5.4) | mpc-tls: `{ captureId, token, verifierUrl, proxyUrl, expiresAt }`. witness and intake: `{ captureId, status, sealId?, rejectReason? }`               |
+| `GET /captures/:id`                    | session                    | —                                                                                            | `{ status, rejectReason?, sealId? }`                                                                                                                 |
+| `POST /captures/:id/abandon`           | session                    | `{ reason }` (≤ 200 chars)                                                                   | `204`                                                                                                                                                |
+| `GET /seals/:id`                       | session                    | —                                                                                            | `{ id, protocolNo, caseCode, mode, manifest, tsaGenTime, keyId }`                                                                                    |
+| `GET /seals/:id/bundle`                | session                    | —                                                                                            | `.deshmia` attachment, filename = protocol_no with `/` → `-`                                                                                         |
+| `GET /seals/:id/certificate.pdf?lang=` | session                    | —                                                                                            | PDF                                                                                                                                                  |
+| `POST /packs/find`                     | session                    | `{ pack }`                                                                                   | `{ caseId }`, or `PACK_NOT_FOUND` (§5.5)                                                                                                             |
+| `POST /client/uploads/file`            | pack (`X-Pack`)            | raw file, `Content-Type` §5.4 type, ≤ 20 MB                                                  | `204`; sealed as intake (§5.6)                                                                                                                       |
+| `POST /client/uploads/link`            | pack (`X-Pack`)            | `{ url }` (http/https)                                                                       | `204`                                                                                                                                                |
+| `POST /client/alert`                   | pack (`X-Pack`)            | `{}` or `{ lat, lng, accuracy }`                                                             | `{ id }`                                                                                                                                             |
+| `POST /client/alert/:id/location`      | pack (`X-Pack`)            | `{ lat, lng, accuracy }`                                                                     | `204`, within 10 min                                                                                                                                 |
+| `GET /alerts`                          | session                    | —                                                                                            | `{ alerts: [{ id, caseId, caseCode, createdAt, seenAt, location }] }`, last 7 days                                                                   |
+| `POST /alerts/:id/seen`                | session                    | —                                                                                            | `204`                                                                                                                                                |
+| `POST /cases/:id/settings`             | session                    | `{ under18, country }`                                                                       | `204`                                                                                                                                                |
+| `GET /cases/:id/uploads/:uid/file`     | session                    | —                                                                                            | her file, decrypted                                                                                                                                  |
+| `POST /cases/:id/uploads/:uid`         | session                    | `{ action: "opened" \| "checked" \| "done" \| "delete" }` or `{ action: "source", source }`  | `204`                                                                                                                                                |
+| `POST /cases/:id/uploads/:uid/seal`    | session                    | — (links only, once)                                                                         | `{ sealId, status }`                                                                                                                                 |
+| `GET /keys`                            | none                       | —                                                                                            | Same JSON as `keys.json` (§13.2)                                                                                                                     |
+| `POST /internal/webhook`               | `X-Deshmia-Webhook-Secret` | verifier payload                                                                             | `204`                                                                                                                                                |
 
 `recommendedMode` is `defer` if `sharedPassword` or `hisEmailOrPhone` is true, otherwise `mpc-tls`. Witness mode is offered for public posts either way.
 
@@ -292,29 +292,29 @@ JSON in and out. Bodies are validated by the zod schemas in `shared/src/api-type
 
 Envelope: `{ "error": { "code": "POLICY_MISSING_FIELD", "messageKey": "errors.policyMissingField", "details": {} } }`. `details` never contains revealed content. Every code has an i18n key in each locale.
 
-| Code | HTTP | When |
-| --- | --- | --- |
-| `VALIDATION` | 400 | Body fails its schema |
-| `UNAUTHENTICATED` | 401 | No or expired session |
-| `FORBIDDEN` | 403 | Admin-only endpoint called by a caseworker |
-| `PASSWORD_CHANGE_REQUIRED` | 403 | The first admin hasn't changed the `.env` password yet |
-| `INVITE_INVALID` | 404 | Invite unknown, used or expired |
-| `PACK_NOT_FOUND` | 404 | A typed pack number that doesn't exist (§5.5) |
-| `USERNAME_TAKEN` | 409 | Invite accepted with an existing username |
-| `LAST_ADMIN` | 409 | Deactivating the only active admin |
-| `BAD_CREDENTIALS` | 401 | Login failed |
-| `NOT_FOUND` | 404 | Unknown ID |
-| `RATE_LIMITED` | 429 | §18 limits |
-| `TARGET_URL_INVALID` | 400 | URL doesn't match the mode's pattern |
-| `WITNESS_HOST_BLOCKED` | 400 | Host off the allowlist or resolves to a blocked IP |
-| `WITNESS_FETCH_FAILED` | 502 | Timeout, non-200, or body over 2 MB |
-| `POLICY_STATUS` | reject reason | Status is not 200 |
-| `POLICY_MISSING_FIELD` | reject reason | A required field is missing |
-| `POLICY_FORBIDDEN_CONTENT` | reject reason | A forbidden substring was found |
-| `POLICY_ID_MISMATCH` | reject reason | `post_id` differs from the ID in the request target |
-| `POLICY_BODY_NOT_JSON` | reject reason | Body can't be parsed (compressed or truncated) |
-| `TSA_UNAVAILABLE` | reject reason | Both TSAs failed 10 times (§12.5) |
-| `INTERNAL` | 500 | Anything else, logged with a request ID |
+| Code                       | HTTP          | When                                                   |
+| -------------------------- | ------------- | ------------------------------------------------------ |
+| `VALIDATION`               | 400           | Body fails its schema                                  |
+| `UNAUTHENTICATED`          | 401           | No or expired session                                  |
+| `FORBIDDEN`                | 403           | Admin-only endpoint called by a caseworker             |
+| `PASSWORD_CHANGE_REQUIRED` | 403           | The first admin hasn't changed the `.env` password yet |
+| `INVITE_INVALID`           | 404           | Invite unknown, used or expired                        |
+| `PACK_NOT_FOUND`           | 404           | A typed pack number that doesn't exist (§5.5)          |
+| `USERNAME_TAKEN`           | 409           | Invite accepted with an existing username              |
+| `LAST_ADMIN`               | 409           | Deactivating the only active admin                     |
+| `BAD_CREDENTIALS`          | 401           | Login failed                                           |
+| `NOT_FOUND`                | 404           | Unknown ID                                             |
+| `RATE_LIMITED`             | 429           | §18 limits                                             |
+| `TARGET_URL_INVALID`       | 400           | URL doesn't match the mode's pattern                   |
+| `WITNESS_HOST_BLOCKED`     | 400           | Host off the allowlist or resolves to a blocked IP     |
+| `WITNESS_FETCH_FAILED`     | 502           | Timeout, non-200, or body over 2 MB                    |
+| `POLICY_STATUS`            | reject reason | Status is not 200                                      |
+| `POLICY_MISSING_FIELD`     | reject reason | A required field is missing                            |
+| `POLICY_FORBIDDEN_CONTENT` | reject reason | A forbidden substring was found                        |
+| `POLICY_ID_MISMATCH`       | reject reason | `post_id` differs from the ID in the request target    |
+| `POLICY_BODY_NOT_JSON`     | reject reason | Body can't be parsed (compressed or truncated)         |
+| `TSA_UNAVAILABLE`          | reject reason | Both TSAs failed 10 times (§12.5)                      |
+| `INTERNAL`                 | 500           | Anything else, logged with a request ID                |
 
 ## 10. Data model (SQLite)
 
@@ -423,6 +423,7 @@ Row IDs: 16 random bytes, lowercase hex. Case codes: `PR-` + 4 chars from `23456
 ### 12.3 Encryption at rest
 
 `DESHMIA_MASTER_KEY` is 32 bytes, base64. Each case gets a random 32-byte key.
+
 - `wrapped_key` = `iv(12) || AES-256-GCM(master, caseKey, aad=caseId) || tag(16)`.
 - `revealed_enc` = `iv(12) || AES-256-GCM(caseKey, JSON, aad=captureId) || tag(16)`.
 - `manifest_jcs` = base64 of `iv(12) || AES-256-GCM(caseKey, canonical manifest, aad=sealId) || tag(16)`.
@@ -432,6 +433,7 @@ Row IDs: 16 random bytes, lowercase hex. Case codes: `PR-` + 4 chars from `23456
 Cookie `deshmia_sid` = 32 random bytes base64url: HttpOnly, SameSite=Strict, Secure in production, Path=/, 8-hour absolute expiry. Only its SHA-256 is stored, and logout deletes the row.
 
 **Accounts.** Roles: `admin` (everything, plus the Staff page) and `caseworker`. No public registration.
+
 - **First admin:** at API start, if no admin exists, `ADMIN_USERNAME` / `ADMIN_PASSWORD` from `.env` create one with `must_change_password`; until it's changed, every endpoint except `/auth/me`, `/auth/password` and `/auth/logout` answers `PASSWORD_CHANGE_REQUIRED`. `npm run create-caseworker` remains for local use.
 - **Invites:** an admin picks a role and gets a link `<APP_ORIGIN>/invite#<token>` (32 random bytes base64url, in the fragment so it never reaches a server log). Only its SHA-256 is stored; single use, 24 hours. The new colleague chooses a username and password and is signed in.
 - **Deactivate:** ends the person's sessions and unused invites; they can't sign in again. The last active admin can't be deactivated. A forgotten password is solved with a new invite.
@@ -464,16 +466,27 @@ If both TSAs fail: stay `pending`, increment `tsa_attempts`, retry each minute. 
     "protocol_no": "2026/11/0042",
     "mode": "mpc-tls",
     "server_name": "x.com",
-    "request": { "method": "GET", "target": "/i/api/graphql/.../TweetResultByRestId?variables=..." },
+    "request": {
+      "method": "GET",
+      "target": "/i/api/graphql/.../TweetResultByRestId?variables=..."
+    },
     "response": {
       "status": 200,
-      "headers": { "date": "Sat, 28 Nov 2026 14:03:19 GMT", "content-type": "application/json; charset=utf-8" },
+      "headers": {
+        "date": "Sat, 28 Nov 2026 14:03:19 GMT",
+        "content-type": "application/json; charset=utf-8"
+      },
       "body_b64": "...",
       "body_sha256": "..."
     },
     "fields": {
-      "post_id": "...", "author_id": "...", "author_handle": "...",
-      "created_at": "...", "full_text": "...", "in_reply_to_id": null, "media_urls": []
+      "post_id": "...",
+      "author_id": "...",
+      "author_handle": "...",
+      "created_at": "...",
+      "full_text": "...",
+      "in_reply_to_id": null,
+      "media_urls": []
     },
     "not_revealed": [
       { "dir": "sent", "what": "header", "name": "Cookie" },
@@ -501,9 +514,17 @@ If both TSAs fail: stay `pending`, increment `tsa_attempts`, retry each minute. 
 ### 13.2 keys.json
 
 ```json
-{ "keys": [ { "key_id": "astra-2026-11", "thumbprint": "<RFC 7638, base64url>",
-  "jwk": { "kty": "EC", "crv": "P-256", "x": "...", "y": "..." },
-  "valid_from": "2026-11-26T00:00:00Z", "valid_to": null } ] }
+{
+  "keys": [
+    {
+      "key_id": "astra-2026-11",
+      "thumbprint": "<RFC 7638, base64url>",
+      "jwk": { "kty": "EC", "crv": "P-256", "x": "...", "y": "..." },
+      "valid_from": "2026-11-26T00:00:00Z",
+      "valid_to": null
+    }
+  ]
+}
 ```
 
 Keygen output is committed to `frontend/public/keys.json` (§23). `GET /keys` serves the same data from `signing_keys`.
@@ -584,7 +605,7 @@ Calm, short, procedural. Never "victim"; use "client" or "person".
 6. **Seal:** the record sheet with the stamp, fields, hash and TSA time; "Download certificate (PDF)" with a language picker; "Download bundle (.deshmia)". Then:
    - **What this record proves.** The named server sent this content to the capture session. The content has not changed since sealing. It existed no later than the timestamp time. ASTRA's verifier took part as a witness.
    - **What it does not prove.** Who physically typed the post. That the account belongs to a specific person. Anything inside Viber, WhatsApp or private Telegram chats. That the post broke a specific law.
-   - **Intake records instead:** *proves* ASTRA received a file with exactly this content no later than the timestamp time, and it has not changed since. *Does not prove* where the file came from, that the chat or screenshot is genuine, or who wrote it.
+   - **Intake records instead:** _proves_ ASTRA received a file with exactly this content no later than the timestamp time, and it has not changed since. _Does not prove_ where the file came from, that the chat or screenshot is genuine, or who wrote it.
    - The trust label (§5.4) sits under the mode.
    - On a `defer` case, in `--caution`: "Don't send this record to her phone or email. Keep it at ASTRA."
 7. **Verify:** an in-tray drop zone ("Drop a .deshmia file here"), then the stamp (`intact`/`broken`), the five step lines, the fields (changed ones highlighted), `not_revealed`, the protocol no. and the OpenSSL commands. Sample links when `VITE_SHOW_SAMPLES=true`.
@@ -594,10 +615,10 @@ Calm, short, procedural. Never "victim"; use "client" or "person".
 
 For a woman whose partner checks her phone, history and call log (case 1), and a teen being groomed online (case 2). To anyone looking, it is an ordinary sticker maker; nothing on its main screen mentions ASTRA.
 
-- **Host:** `SAFE_HOST` serves only `safe.html`, a separate Vite entry, so console and verifier code never load there. Tab title "Vibe Stickers" and its own playful look (`--sk-*` tokens), unlike the Protokoll pages.
-- **Normal use sends nothing:** screenshots (several at once) or a link become **vibe stickers**: a blob with a face, drawn on a 512 × 512 canvas from the picture's (or the link's) colours only, so the sticker never shows the content. Styles, a caption, "Download sticker" (WebP, PNG where WebP can't be encoded), the pack with its number (§5.5).
-- **The secret switch:** choosing the **Midnight** style. From then on everything already in the pack and everything she adds is sent (§5.6), after the under-18 question for screenshots. A small ☾ on a sticker means it arrived; sending problems show only in the hidden panel.
-- **Hidden panel:** "More styles" in the secret mode also holds the call button (§5.6), her pack number with what it's for, "Add to an earlier pack", and "Help and advice": contacts (§23), signs of control, signs of grooming for teens, reaching ASTRA without a trace, evidence, safety steps.
+- **Host:** `SAFE_HOST` serves only `safe.html`, a separate Vite entry, so console and verifier code never load there. Tab title "Vibe Stickers" and its own playful look (`--sk-*` tokens), unlike the Protokoll pages: a web layout on wide screens (hero, preview beside the controls, live style previews) and one column on phones. Screenshots can also be dropped onto the preview or pasted.
+- **Normal use sends nothing:** a photo or screenshot (several at once) becomes a sticker: the picture cut into a shape (blob, circle, heart, star) with a white edge, and the style as a filter and decorations, on a 512 × 512 canvas. A link has no picture, so it gets a face in its colours. Styles, shapes, a caption, "Download sticker" (WebP, PNG where WebP can't be encoded), the pack with its number (§5.5).
+- **The code word:** "Make sticker" with the caption **lavender** (also _livando_, _лаванда_, _lavanda_; any capitals). ASTRA gives her the word with the address. The word never stays on the sticker; any other caption sends nothing.
+- **Her help page** opens at once: the under-18 question for screenshots, then everything in her pack is sent (§5.6) with a clear "Sent to ASTRA ✓". It shows her pack number as her case number, the call button (§5.6), "Send more" (screenshots and links go straight to ASTRA), and advice: contacts (§23), signs of control, signs of grooming for teens, reaching ASTRA without a trace, evidence, safety steps. "Back to stickers" or Esc twice resets the page.
 - **Leaves nothing:** no cookies, no local or session storage. Esc twice or "New pack" reloads an empty sticker maker. The language switch is in-page (`?lang=`, `history.replaceState`). Caddy sends `Cache-Control: no-store`.
 - **Contacts:** phone numbers and ASTRA's contact text come only from §23. Until then they render as "to be confirmed"; none are invented.
 - **Separate layer:** the pack API knows nothing about stickers, so another disguise can be added later.
@@ -615,32 +636,32 @@ The never-break rules are in CLAUDE.md. Concrete settings:
 
 ## 19. Configuration (`.env.example`)
 
-| Name | Example |
-| --- | --- |
-| `NODE_ENV` | `production` |
-| `APP_ORIGIN` `API_ORIGIN` `NOTARY_ORIGIN` `VERIFY_ORIGIN` | §2 |
+| Name                                                          | Example                                                                    |
+| ------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `NODE_ENV`                                                    | `production`                                                               |
+| `APP_ORIGIN` `API_ORIGIN` `NOTARY_ORIGIN` `VERIFY_ORIGIN`     | §2                                                                         |
 | `APP_HOST` `API_HOST` `NOTARY_HOST` `VERIFY_HOST` `SAFE_HOST` | Caddy site addresses: `app.deshmia.org`, or `http://app.localhost` locally |
-| `DB_PATH` | `/data/deshmia.db` |
-| `DESHMIA_MASTER_KEY` | base64 of 32 bytes |
-| `WEBHOOK_SECRET` | random hex |
-| `SIGNING_KEY_PATH` | `/data/keys/signing.pem` |
-| `TSA_PRIMARY_URL` / `TSA_FALLBACK_URL` | `https://freetsa.org/tsr` / `http://timestamp.digicert.com` |
-| `TSA_CA_DIR` | `/app/infra/tsa` |
-| `X_API_HOST` | from `x-post-notes.md` |
-| `ALLOWED_WITNESS_HOSTS` | `t.me` |
-| `ADMIN_USERNAME` / `ADMIN_PASSWORD` | the first admin (§12.4); password ≥ 12 chars, changed at first sign-in |
-| `VITE_*` | §17.1, baked into the frontend build |
+| `DB_PATH`                                                     | `/data/deshmia.db`                                                         |
+| `DESHMIA_MASTER_KEY`                                          | base64 of 32 bytes                                                         |
+| `WEBHOOK_SECRET`                                              | random hex                                                                 |
+| `SIGNING_KEY_PATH`                                            | `/data/keys/signing.pem`                                                   |
+| `TSA_PRIMARY_URL` / `TSA_FALLBACK_URL`                        | `https://freetsa.org/tsr` / `http://timestamp.digicert.com`                |
+| `TSA_CA_DIR`                                                  | `/app/infra/tsa`                                                           |
+| `X_API_HOST`                                                  | from `x-post-notes.md`                                                     |
+| `ALLOWED_WITNESS_HOSTS`                                       | `t.me`                                                                     |
+| `ADMIN_USERNAME` / `ADMIN_PASSWORD`                           | the first admin (§12.4); password ≥ 12 chars, changed at first sign-in     |
+| `VITE_*`                                                      | §17.1, baked into the frontend build                                       |
 
 ## 20. Deployment and local runs
 
 ### 20.1 Compose (`docker-compose.yml`)
 
-| Service | Build / image | Notes |
-| --- | --- | --- |
-| `caddy` | `caddy:2` | Publishes 80/443. Mounts the Caddyfile, the frontend build volume, `/data` and `/config` |
-| `verifier` | context `vendor/tlsn-extension/servers`, dockerfile `verifier/Dockerfile` | Port 7047, internal. Entrypoint writes `/app/config.yaml` (§20.2) |
-| `api` | `backend/Dockerfile` (`node:22-bookworm-slim` + `openssl`) | Port 3000, internal. Volume `/data` for the DB and key |
-| `frontend-build` | `frontend/Dockerfile` | One-shot: builds `frontend/` into a volume Caddy serves |
+| Service          | Build / image                                                             | Notes                                                                                    |
+| ---------------- | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `caddy`          | `caddy:2`                                                                 | Publishes 80/443. Mounts the Caddyfile, the frontend build volume, `/data` and `/config` |
+| `verifier`       | context `vendor/tlsn-extension/servers`, dockerfile `verifier/Dockerfile` | Port 7047, internal. Entrypoint writes `/app/config.yaml` (§20.2)                        |
+| `api`            | `backend/Dockerfile` (`node:22-bookworm-slim` + `openssl`)                | Port 3000, internal. Volume `/data` for the DB and key                                   |
+| `frontend-build` | `frontend/Dockerfile`                                                     | One-shot: builds `frontend/` into a volume Caddy serves                                  |
 
 All services are on one plain bridge network, `deshmia`. It is not `internal: true`, because the verifier and api need outbound access.
 
@@ -650,10 +671,10 @@ The verifier reads `config.yaml` from its working directory (`/app`) and does no
 
 ```yaml
 webhooks:
-  "*":
-    url: "http://api:3000/internal/webhook"
+  '*':
+    url: 'http://api:3000/internal/webhook'
     headers:
-      X-Deshmia-Webhook-Secret: "<WEBHOOK_SECRET>"
+      X-Deshmia-Webhook-Secret: '<WEBHOOK_SECRET>'
 ```
 
 ### 20.3 Caddyfile
@@ -670,6 +691,7 @@ Docker builds the verifier straight from `vendor/tlsn-extension/servers`. A buil
 ### 20.5 Capture extension
 
 Staff use TLSNotary's own Chrome Web Store listing (`gnoglgpcamodhflknhmafmjdahcejcgg`). Its version must match the pinned commit: `0.1.0.1501` ↔ `661a733`. When the store moves ahead, bump the submodule to that release and rebuild the verifier. Setup, once per computer:
+
 1. In Chrome, create a profile "ASTRA capture" (no Google account needed).
 2. In that profile, add the extension from the store.
 3. Capture only from that profile: sign in to the console and to X there, nowhere else.
@@ -680,51 +702,52 @@ EC2 `t3.medium`, Ubuntu 24.04, `eu-central-1`. Port 22 open to team IPs only; 80
 
 ## 21. Required tests
 
-| Module | Tests |
-| --- | --- |
-| `shared/canonical` | RFC 8785 key order and number examples |
-| `shared/tsa` | Real FreeTSA response: imprint and genTime |
-| `shared/jwk` | RFC 7638 example thumbprint |
-| `webhook/transcript` | Parses `webhook.json`; chunked bodies; zeroed header runs |
-| `policy/*` | One test per rule and error code (fixtures + targeted mutations) |
-| `seal/*` | Sign/verify round-trip; chain links; monthly protocol reset; TSA fallback (mock HTTP) |
-| `crypto/case-keys` | Wrap/unwrap round-trip; wrong AAD fails |
-| `captures/tokens` + `/auth/capture-token` | Each §7 row, plus expiry and consumption |
-| `witness/fetch` | Blocks `127.0.0.1`, `169.254.169.254`, `10.0.0.1` and off-list redirects; size and timeout limits |
-| `verifyBundle` | Intact passes; one changed byte in `full_text` fails step 2; foreign key fails 3; bad signature fails 4; wrong TSA token fails 5; an intake manifest passes step 1 and one with a file name fails it; the File check matches the original and not a one-byte change |
-| intake captures | Validation (hash, type, size, unknown keys such as a file name); `revealed_enc` holds only the four fields; the sweep retry seals a `pending` capture |
-| Stamp | Each state renders; reduced motion has no animation |
+| Module                                    | Tests                                                                                                                                                                                                                                                               |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `shared/canonical`                        | RFC 8785 key order and number examples                                                                                                                                                                                                                              |
+| `shared/tsa`                              | Real FreeTSA response: imprint and genTime                                                                                                                                                                                                                          |
+| `shared/jwk`                              | RFC 7638 example thumbprint                                                                                                                                                                                                                                         |
+| `webhook/transcript`                      | Parses `webhook.json`; chunked bodies; zeroed header runs                                                                                                                                                                                                           |
+| `policy/*`                                | One test per rule and error code (fixtures + targeted mutations)                                                                                                                                                                                                    |
+| `seal/*`                                  | Sign/verify round-trip; chain links; monthly protocol reset; TSA fallback (mock HTTP)                                                                                                                                                                               |
+| `crypto/case-keys`                        | Wrap/unwrap round-trip; wrong AAD fails                                                                                                                                                                                                                             |
+| `captures/tokens` + `/auth/capture-token` | Each §7 row, plus expiry and consumption                                                                                                                                                                                                                            |
+| `witness/fetch`                           | Blocks `127.0.0.1`, `169.254.169.254`, `10.0.0.1` and off-list redirects; size and timeout limits                                                                                                                                                                   |
+| `verifyBundle`                            | Intact passes; one changed byte in `full_text` fails step 2; foreign key fails 3; bad signature fails 4; wrong TSA token fails 5; an intake manifest passes step 1 and one with a file name fails it; the File check matches the original and not a one-byte change |
+| intake captures                           | Validation (hash, type, size, unknown keys such as a file name); `revealed_enc` holds only the four fields; the sweep retry seals a `pending` capture                                                                                                               |
+| Stamp                                     | Each state renders; reduced motion has no animation                                                                                                                                                                                                                 |
 
 ## 22. Milestones
 
 **Done** means `npm run typecheck` and `npm test` pass, the check passes, and the CLAUDE.md commands are current.
 
 - **M0 Scaffold (full skeleton).** Every folder and file in §4 exists with a one-line purpose comment. Every §8 endpoint is registered and returns 501, except `/health` and the deny-all `/auth/capture-token` stub. Every route renders as an empty page. Also: Compose, Caddyfile with all four hosts, `.env.example`, `tokens.css`, fonts. _Check:_ compose up locally; `http://api.localhost/health` is ok; a stubbed endpoint returns 501; every route renders.
-- **M1 Seal core.** `shared/` (bundle, canonical, tsa, jwk), keygen and create-caseworker, case keys, `seal/*`, bundle endpoint, driven from a `manifest.json` fixture written from §13.1. *Check:* the §21 tests for these modules pass, including the tamper test.
-- **M2 Verifier page v0 and safe first step (Case 1).** `verifyBundle` (steps 1–5, without field re-derivation) and a plain `/verify`; §17.4 and `QuickExit` (without auto-lock). *Check:* an M1 bundle is INTACT; an edited one is BROKEN at step 2; on `info.localhost` the title is neutral, nothing is stored or requested after load, Esc twice leaves and Back does not return, both languages render, and Caddy sends `Cache-Control: no-store`.
-- **M3 Auth, cases, captures, token gate, webhook, policy, sealed intake.** Needs `webhook.json`. Includes §5.4, the intake manifest, the third capture tab, the trust label, the verifier's File check and the TSA retry (§12.5, every mode). *Check:* the §21 tests pass; with a local verifier, each §7 row behaves as specified; a PNG seals in the browser, the request carries only the four fields, and the downloaded bundle is INTACT with ✓ MATCH for the original.
-- **M4 Plugin.** Needs `x-post-response.json` + notes. Adds field re-derivation to step 2. *Check:* a real X post seals end to end locally.
-- **M5 Witness mode.** Needs `telegram-post.html`. *Check:* a real public `t.me/s/...` post seals; the blocked-IP tests pass.
-- **M6 Console UI.** Screens 1–6, stamp, i18n (`en` and `sq` complete), quick exit, auto-lock. *Check:* the full mpc-tls flow in the browser with the stamp animation.
-- **M7 PDF, verifier polish, Macedonian and BCMS.** The certificate; verify screen with stamp states and the field diff; `mk` and `bcms` everywhere `sq` and `en` are: console, verify page, safe page, PDF. One `LANGS` list; the full Plex TTFs in the PDF. *Check:* the PDF renders ë, ç and Cyrillic; the QR opens the verifier; all four locale files have the same keys; every screen and the PDF render in all four with no missing glyphs.
-- **M8 Demo assets.** `make-samples.ts` writes three bundles to `frontend/public/samples/`: one intact, one with "I know where you work" changed to "I know you work hard" in `full_text`, and one signed with a throwaway key. Plus `intake.deshmia` with its original `intake.txt`. *Check:* INTACT, BROKEN at step 2, BROKEN at step 3; the intake sample is INTACT and ✓ MATCH with `intake.txt`.
-- **M10 What she sends, under-18 cases, the call button.** §5.6. *Check:* a file sealed at once and stored encrypted, a link with its platform guess, both on the case page; the intimate-content question stops a file; alerts reach every staff screen and are deleted after 7 days.
-- **M11 The sticker maker.** §5.5, §17.4. *Check:* used normally it sends nothing; Midnight sends screenshots and links to a new case "from the sticker page"; a typed pack number adds to its case and shows nothing; Esc twice resets.
+- **M1 Seal core.** `shared/` (bundle, canonical, tsa, jwk), keygen and create-caseworker, case keys, `seal/*`, bundle endpoint, driven from a `manifest.json` fixture written from §13.1. _Check:_ the §21 tests for these modules pass, including the tamper test.
+- **M2 Verifier page v0 and safe first step (Case 1).** `verifyBundle` (steps 1–5, without field re-derivation) and a plain `/verify`; §17.4 and `QuickExit` (without auto-lock). _Check:_ an M1 bundle is INTACT; an edited one is BROKEN at step 2; on `info.localhost` the title is neutral, nothing is stored or requested after load, Esc twice leaves and Back does not return, both languages render, and Caddy sends `Cache-Control: no-store`.
+- **M3 Auth, cases, captures, token gate, webhook, policy, sealed intake.** Needs `webhook.json`. Includes §5.4, the intake manifest, the third capture tab, the trust label, the verifier's File check and the TSA retry (§12.5, every mode). _Check:_ the §21 tests pass; with a local verifier, each §7 row behaves as specified; a PNG seals in the browser, the request carries only the four fields, and the downloaded bundle is INTACT with ✓ MATCH for the original.
+- **M4 Plugin.** Needs `x-post-response.json` + notes. Adds field re-derivation to step 2. _Check:_ a real X post seals end to end locally.
+- **M5 Witness mode.** Needs `telegram-post.html`. _Check:_ a real public `t.me/s/...` post seals; the blocked-IP tests pass.
+- **M6 Console UI.** Screens 1–6, stamp, i18n (`en` and `sq` complete), quick exit, auto-lock. _Check:_ the full mpc-tls flow in the browser with the stamp animation.
+- **M7 PDF, verifier polish, Macedonian and BCMS.** The certificate; verify screen with stamp states and the field diff; `mk` and `bcms` everywhere `sq` and `en` are: console, verify page, safe page, PDF. One `LANGS` list; the full Plex TTFs in the PDF. _Check:_ the PDF renders ë, ç and Cyrillic; the QR opens the verifier; all four locale files have the same keys; every screen and the PDF render in all four with no missing glyphs.
+- **M8 Demo assets.** `make-samples.ts` writes three bundles to `frontend/public/samples/`: one intact, one with "I know where you work" changed to "I know you work hard" in `full_text`, and one signed with a throwaway key. Plus `intake.deshmia` with its original `intake.txt`. _Check:_ INTACT, BROKEN at step 2, BROKEN at step 3; the intake sample is INTACT and ✓ MATCH with `intake.txt`.
+- **M10 What she sends, under-18 cases, the call button.** §5.6. _Check:_ a file sealed at once and stored encrypted, a link with its platform guess, both on the case page; the intimate-content question stops a file; alerts reach every staff screen and are deleted after 7 days.
+- **M11 The sticker maker.** §5.5, §17.4. _Check:_ used normally it sends nothing; Esc twice resets.
+- **M12 The code word.** §17.4. _Check:_ any other caption sends nothing; "lavender" opens her help page and, after the under-18 question, her screenshots and links reach a new case "from the sticker page".
 
 Polish, only on request: a public chain-head page, a Discord DM plugin.
 
 ## 23. Human tasks (Claude Code asks, never does)
 
-| Task | Needed by | How |
-| --- | --- | --- |
-| Pin the submodule | M0 | `git submodule add https://github.com/tlsnotary/tlsn-extension vendor/tlsn-extension`, then `git -C vendor/tlsn-extension checkout 661a733`, then commit |
-| TSA certificates | M1 | FreeTSA `cacert.pem` + `tsa.crt` → `infra/tsa/freetsa/`; the DigiCert timestamp root → `infra/tsa/digicert/`. Check each with one `openssl ts -verify` |
-| `webhook.json` | M3 | Point the local verifier's webhook at a logging server, run the upstream X profile demo once, save the raw body |
-| `x-post-response.json` + `x-post-notes.md` | M4 | In DevTools → Network on a post page, find the GraphQL request that loads it. Save the response. In the notes, record the operation name, full URL, host, and uncompressed request and response sizes |
-| `telegram-post.html` | M5 | Save the HTML of `https://t.me/s/<test channel>/<id>` |
-| Production signing key | Deploy | `docker compose run --rm api npm run keygen`; commit the output to `frontend/public/keys.json`; rebuild the frontend |
-| First admin | Demo | Set `ADMIN_USERNAME` and `ADMIN_PASSWORD` in `.env` before the first start (§12.4) |
-| DNS | Deploy | A records for `app.`, `api.`, `notary.`, `verify.` → the EC2 IP |
-| Neutral domain | Deploy | Register a domain for `SAFE_HOST` that names neither ASTRA nor Dëshmia; point it at the EC2 IP |
-| Safe-page contacts | M2 demo | Verified emergency, police and helpline numbers per country (incl. North Macedonia, Serbia, Bosnia and Herzegovina, Croatia, Montenegro), and ASTRA's SOS line and contact text → `CONTACTS` in `frontend/src/safe/SafeStep.tsx` |
-| Language review | M2 demo / M7 | Native speakers check the `sq`, `mk` and `bcms` strings, first the safe page and the proves / does-not-prove text |
+| Task                                       | Needed by    | How                                                                                                                                                                                                                              |
+| ------------------------------------------ | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pin the submodule                          | M0           | `git submodule add https://github.com/tlsnotary/tlsn-extension vendor/tlsn-extension`, then `git -C vendor/tlsn-extension checkout 661a733`, then commit                                                                         |
+| TSA certificates                           | M1           | FreeTSA `cacert.pem` + `tsa.crt` → `infra/tsa/freetsa/`; the DigiCert timestamp root → `infra/tsa/digicert/`. Check each with one `openssl ts -verify`                                                                           |
+| `webhook.json`                             | M3           | Point the local verifier's webhook at a logging server, run the upstream X profile demo once, save the raw body                                                                                                                  |
+| `x-post-response.json` + `x-post-notes.md` | M4           | In DevTools → Network on a post page, find the GraphQL request that loads it. Save the response. In the notes, record the operation name, full URL, host, and uncompressed request and response sizes                            |
+| `telegram-post.html`                       | M5           | Save the HTML of `https://t.me/s/<test channel>/<id>`                                                                                                                                                                            |
+| Production signing key                     | Deploy       | `docker compose run --rm api npm run keygen`; commit the output to `frontend/public/keys.json`; rebuild the frontend                                                                                                             |
+| First admin                                | Demo         | Set `ADMIN_USERNAME` and `ADMIN_PASSWORD` in `.env` before the first start (§12.4)                                                                                                                                               |
+| DNS                                        | Deploy       | A records for `app.`, `api.`, `notary.`, `verify.` → the EC2 IP                                                                                                                                                                  |
+| Neutral domain                             | Deploy       | Register a domain for `SAFE_HOST` that names neither ASTRA nor Dëshmia; point it at the EC2 IP                                                                                                                                   |
+| Safe-page contacts                         | M2 demo      | Verified emergency, police and helpline numbers per country (incl. North Macedonia, Serbia, Bosnia and Herzegovina, Croatia, Montenegro), and ASTRA's SOS line and contact text → `CONTACTS` in `frontend/src/safe/SafeStep.tsx` |
+| Language review                            | M2 demo / M7 | Native speakers check the `sq`, `mk` and `bcms` strings, first the safe page and the proves / does-not-prove text                                                                                                                |

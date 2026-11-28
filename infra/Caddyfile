@@ -9,8 +9,9 @@
 		X-Content-Type-Options nosniff
 		Referrer-Policy no-referrer
 		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
-		-Server
 	}
+	# Apart: a deletion defers its block to the end, where it would override the sticker page's location rule
+	header -Server
 }
 
 (frontend) {

@@ -1,19 +1,42 @@
-// Vibe stickers (SPEC §17.4): drawn from a picture's colours only, so the sticker never shows its content
+// Stickers (SPEC §17.4): a photo cut into a shape with a style's filter; a link gets a face in its colours
 export type Rgb = [number, number, number];
 export const STYLES = ['bubble', 'pastel', 'sunset', 'retro', 'midnight'] as const;
 export const MORE_STYLES = ['neon', 'comic', 'glitter'] as const;
 export type Style = (typeof STYLES)[number] | (typeof MORE_STYLES)[number];
+export const SHAPES = ['blob', 'circle', 'heart', 'star'] as const;
+export type Shape = (typeof SHAPES)[number];
 
 const SIZE = 512; // WhatsApp, Viber and Telegram sticker size
+const [CX, CY, R] = [256, 232, 176]; // the shape's centre and radius
+// Each style's look on a photo: a CSS filter, then a tint blended over it
+const LOOKS: Record<Style, { filter: string; tint?: [string, GlobalCompositeOperation] }> = {
+  bubble: { filter: 'saturate(1.15)' },
+  pastel: { filter: 'saturate(0.75) brightness(1.1)', tint: ['rgba(255,214,232,0.35)', 'screen'] },
+  sunset: { filter: 'saturate(1.2)', tint: ['rgba(255,120,70,0.45)', 'soft-light'] },
+  retro: { filter: 'sepia(0.55) contrast(1.1)', tint: ['rgba(255,196,120,0.2)', 'multiply'] },
+  midnight: { filter: 'saturate(0.85)', tint: ['rgba(40,36,110,0.55)', 'multiply'] },
+  neon: { filter: 'contrast(1.35) saturate(1.8)' },
+  comic: { filter: 'contrast(1.5) saturate(1.4)' },
+  glitter: { filter: 'saturate(1.2) brightness(1.05)' },
+};
 const FALLBACK: Rgb[] = [
   [255, 122, 162],
   [255, 196, 87],
   [120, 196, 255],
 ];
 
-// Three lively colours from a 32×32 thumbnail; chat screenshots are mostly white and grey
-export async function coloursOfImage(file: Blob): Promise<Rgb[]> {
-  const bitmap = await createImageBitmap(file, { resizeWidth: 32, resizeHeight: 32 });
+// Decoded once, at most 768 px wide, so redrawing on every caption key stays quick
+export async function loadPicture(file: Blob): Promise<ImageBitmap> {
+  const full = await createImageBitmap(file);
+  if (full.width <= 768) return full;
+  const small = await createImageBitmap(full, { resizeWidth: 768, resizeQuality: 'high' });
+  full.close();
+  return small;
+}
+
+// Three lively colours from a 32×32 thumbnail, for the decorations
+export async function coloursOfImage(picture: ImageBitmap): Promise<Rgb[]> {
+  const bitmap = await createImageBitmap(picture, { resizeWidth: 32, resizeHeight: 32 });
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 32;
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
@@ -103,13 +126,13 @@ function palette(style: Style, [a, b, c]: [Rgb, Rgb, Rgb]): { fill: [Rgb, Rgb]; 
 }
 
 // A soft, wobbly blob; the seed picks how it wobbles
-function blob(ctx: CanvasRenderingContext2D, seed: number, cx: number, cy: number, r: number) {
+function blob(ctx: CanvasRenderingContext2D, seed: number) {
   const lobes = 3 + (seed % 4);
   const phase = (seed % 628) / 100;
   const points = Array.from({ length: 48 }, (_, i) => {
     const angle = (i / 48) * Math.PI * 2;
-    const radius = r * (1 + 0.06 * Math.sin(lobes * angle + phase));
-    return [cx + Math.cos(angle) * radius, cy + Math.sin(angle) * radius] as const;
+    const radius = R * (1 + 0.06 * Math.sin(lobes * angle + phase));
+    return [CX + Math.cos(angle) * radius, CY + Math.sin(angle) * radius] as const;
   });
   ctx.beginPath();
   points.forEach(([x, y], i) => {
@@ -123,13 +146,36 @@ function blob(ctx: CanvasRenderingContext2D, seed: number, cx: number, cy: numbe
   ctx.closePath();
 }
 
-function speech(ctx: CanvasRenderingContext2D) {
+function outline(ctx: CanvasRenderingContext2D, shape: Shape, seed: number) {
+  if (shape === 'blob') return blob(ctx, seed);
   ctx.beginPath();
-  ctx.roundRect(56, 70, 400, 300, 120);
-  ctx.moveTo(150, 350);
-  ctx.lineTo(110, 450);
-  ctx.lineTo(230, 362);
+  if (shape === 'circle') ctx.arc(CX, CY, R, 0, Math.PI * 2);
+  else if (shape === 'heart') {
+    ctx.moveTo(CX, CY + R);
+    ctx.bezierCurveTo(CX - R * 1.6, CY + R * 0.05, CX - R * 0.9, CY - R * 1.25, CX, CY - R * 0.5);
+    ctx.bezierCurveTo(CX + R * 0.9, CY - R * 1.25, CX + R * 1.6, CY + R * 0.05, CX, CY + R);
+  } else
+    for (let i = 0; i < 10; i++) {
+      const radius = i % 2 ? R * 0.62 : R * 1.08;
+      const angle = (i / 10) * Math.PI * 2 - Math.PI / 2;
+      ctx.lineTo(CX + Math.cos(angle) * radius, CY + 14 + Math.sin(angle) * radius);
+    }
   ctx.closePath();
+}
+
+// The photo fills the shape like a cover image, centred
+function photo(ctx: CanvasRenderingContext2D, picture: ImageBitmap, style: Style) {
+  const scale = Math.max((2 * R) / picture.width, (2 * R) / picture.height) * 1.1;
+  const [w, h] = [picture.width * scale, picture.height * scale];
+  const look = LOOKS[style];
+  ctx.filter = look.filter;
+  ctx.drawImage(picture, CX - w / 2, CY - h / 2, w, h);
+  ctx.filter = 'none';
+  if (!look.tint) return;
+  ctx.globalCompositeOperation = look.tint[1];
+  ctx.fillStyle = look.tint[0];
+  ctx.fillRect(0, 0, SIZE, SIZE);
+  ctx.globalCompositeOperation = 'source-over';
 }
 
 function star(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
@@ -205,67 +251,96 @@ function caption(ctx: CanvasRenderingContext2D, text: string, ink: string) {
   ctx.fillText(text, 256, 404 + (size + 36) / 2 + 2, 400);
 }
 
-// Transparent 512×512 with the white sticker edge messaging apps use
-export function drawSticker(style: Style, colours: Rgb[], text: string): HTMLCanvasElement {
+// Transparent 512×512 with the white sticker edge messaging apps use; size scales it for previews
+export function drawSticker(
+  style: Style,
+  shape: Shape,
+  colours: Rgb[],
+  text: string,
+  picture?: ImageBitmap,
+  size = SIZE,
+): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = SIZE;
+  canvas.width = canvas.height = size;
   const ctx = canvas.getContext('2d')!;
+  ctx.scale(size / SIZE, size / SIZE);
   const seed = seedOf(colours);
   const { fill, accent } = palette(style, colours as [Rgb, Rgb, Rgb]);
-  const dark = isDark(fill[0]);
+  const dark = picture ? style === 'midnight' : isDark(fill[0]);
   const ink = dark ? 'white' : '#2a2233';
   const comic = style === 'comic';
-  const shape = () => (comic ? speech(ctx) : blob(ctx, seed, 256, 230, 178));
+  const path = () => outline(ctx, shape, seed);
 
   ctx.lineJoin = 'round';
   ctx.shadowColor = 'rgba(0,0,0,0.22)';
   ctx.shadowBlur = 18;
   ctx.shadowOffsetY = 6;
-  shape();
+  path();
   ctx.strokeStyle = 'white';
   ctx.lineWidth = 34;
   ctx.stroke();
   ctx.shadowColor = 'transparent';
 
-  const gradient = ctx.createLinearGradient(80, 60, 430, 420);
-  gradient.addColorStop(0, css(comic ? [255, 255, 255] : fill[0]));
-  gradient.addColorStop(1, css(comic ? [255, 250, 235] : fill[1]));
-  shape();
-  ctx.fillStyle = gradient;
+  path();
+  ctx.fillStyle = 'white';
   ctx.fill();
   ctx.save();
   ctx.clip();
-  if (comic || style === 'glitter') {
-    for (let i = 0; i < 160; i++) {
+  if (picture) photo(ctx, picture, style);
+  else {
+    const gradient = ctx.createLinearGradient(80, 60, 430, 420);
+    gradient.addColorStop(0, css(comic ? [255, 255, 255] : fill[0]));
+    gradient.addColorStop(1, css(comic ? [255, 250, 235] : fill[1]));
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, SIZE, SIZE);
+  }
+  if (comic) {
+    ctx.fillStyle = picture ? 'rgba(20,16,30,0.16)' : css(colours[0]!, 0.35);
+    for (let x = 40; x < 480; x += 18)
+      for (let y = 40; y < 440; y += 18) {
+        ctx.beginPath();
+        ctx.arc(x + ((y / 18) % 2) * 9, y, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+  }
+  if (style === 'glitter') {
+    for (let i = 0; i < (picture ? 40 : 160); i++) {
       const s = hash(`${seed}:${i}`);
-      ctx.fillStyle = css(colours[s % 3]!, comic ? 0.35 : 0.8);
-      ctx.beginPath();
-      ctx.arc(60 + (s % 400), 50 + ((s >> 9) % 380), comic ? 7 : 2 + (s % 5), 0, Math.PI * 2);
-      ctx.fill();
+      ctx.fillStyle = picture
+        ? css(mix(colours[s % 3]!, [255, 255, 255], 0.5), 0.9)
+        : css(colours[s % 3]!, 0.8);
+      if (picture && i % 4 === 0) star(ctx, 70 + (s % 380), 60 + ((s >> 9) % 360), 6 + (s % 8));
+      else {
+        ctx.beginPath();
+        ctx.arc(60 + (s % 400), 50 + ((s >> 9) % 380), 2 + (s % 5), 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
   }
   if (style === 'midnight') {
     for (let i = 0; i < 14; i++) {
       const s = hash(`${seed}*${i}`);
-      ctx.fillStyle = css(colours[i % 3]!, 0.9);
+      ctx.fillStyle = css(mix(colours[i % 3]!, [255, 255, 255], 0.5), 0.9);
       star(ctx, 90 + (s % 330), 70 + ((s >> 9) % 120), 5 + (s % 8));
     }
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, SIZE, SIZE);
+    ctx.arc(388, 98, 30, 0, Math.PI * 2, true); // the moon's bite, left out of the clip
+    ctx.clip();
     ctx.fillStyle = css(accent);
     ctx.beginPath();
     ctx.arc(372, 110, 34, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = css(fill[0]);
-    ctx.beginPath();
-    ctx.arc(388, 98, 30, 0, Math.PI * 2); // the moon's bite
-    ctx.fill();
+    ctx.restore();
   }
-  if (style === 'sunset') {
+  if (style === 'sunset' && !picture) {
     ctx.fillStyle = 'rgba(255,255,255,0.25)';
     for (let i = 0; i < 4; i++) ctx.fillRect(60, 300 + i * 26, 400, 10);
   }
   ctx.restore();
 
-  shape();
+  path();
   if (style === 'retro' || comic) {
     ctx.strokeStyle = '#2a2233';
     ctx.lineWidth = 9;
@@ -279,7 +354,7 @@ export function drawSticker(style: Style, colours: Rgb[], text: string): HTMLCan
     ctx.shadowColor = 'transparent';
   }
 
-  face(ctx, seed, comic ? '#2a2233' : ink, css(accent, dark ? 0.75 : 0.55), comic ? 190 : 225);
+  if (!picture) face(ctx, seed, comic ? '#2a2233' : ink, css(accent, dark ? 0.75 : 0.55), 225);
   if (text.trim()) caption(ctx, text.trim(), '#2a2233');
   return canvas;
 }

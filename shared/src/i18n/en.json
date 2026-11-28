@@ -109,12 +109,15 @@
   },
   "sticker": {
     "name": "Vibe Stickers",
-    "tagline": "Turn screenshots and links into stickers in their colours.",
+    "heroTitle": "Your photos, but make them stickers",
+    "tagline": "Turn any photo or screenshot into a sticker for WhatsApp, Viber and Telegram.",
     "preview": "Your sticker",
     "empty": "Add screenshots or a link to start your pack.",
+    "drop": "Drop screenshots here, tap to choose, or paste with Ctrl+V",
     "add": "Add screenshots",
     "link": "Paste a link",
     "linkAdd": "Make sticker",
+    "ready": "Your sticker is ready",
     "badFile": "Only photos and screenshots (PNG, JPG, WebP) up to 20 MB.",
     "badLink": "That doesn't look like a link. It should start with https://",
     "caption": "Caption",
@@ -130,6 +133,13 @@
       "comic": "Comic",
       "glitter": "Glitter"
     },
+    "shape": "Shape",
+    "shapes": {
+      "blob": "Blob",
+      "circle": "Circle",
+      "heart": "Heart",
+      "star": "Star"
+    },
     "more": "More styles",
     "close": "Done",
     "download": "Download sticker",
@@ -138,21 +148,27 @@
     "newPack": "New pack",
     "footer": "Stickers are made right here, in your browser.",
     "secret": {
-      "title": "Just for you",
-      "sending": "Midnight is on: every screenshot and link you add goes to ASTRA, sealed. On screen it stays a sticker maker. A small ☾ on a sticker means it arrived.",
+      "title": "Help for you",
+      "intro": "Your screenshots and links go to ASTRA, sealed as evidence. Nobody can see them on this phone.",
+      "sending": "Sending to ASTRA…",
+      "sent": "Sent to ASTRA ✓ ({{count}})",
+      "caseNo": "Your case number:",
+      "caseNote": "Tell it to ASTRA when you call, so they find what you sent. It can't open anything.",
       "call": "Call for help: {{number}}",
       "callNote": "Opens your phone's call to {{number}} and alerts ASTRA, with your location if you allow it.",
-      "packNo": "Your pack number is",
-      "packNote": "Tell it to ASTRA when you get in touch, so they find what you sent. It only adds: nobody can open the pack with it.",
       "failed": "Some couldn't be sent.",
       "retry": "Try again",
-      "addTo": "Add to an earlier pack",
-      "addToButton": "Use it",
-      "unknownPack": "No pack with that number. Check it, or keep the new one.",
-      "help": "Help and advice",
-      "under18": "Before Midnight saves your screenshots: does any of them show anyone under 18 in a sexual or intimate way?",
-      "under18Stop": "Then don't send it here. Report it to the police cybercrime unit or the national hotline: they can handle it lawfully. Your other stickers stay as they are."
-    }
+      "more": "Send more",
+      "advice": "Advice and contacts",
+      "back": "Back to stickers",
+      "under18": "Before we send your screenshots: does any of them show anyone under 18 in a sexual or intimate way?",
+      "under18Stop": "Then nothing is sent. Report it to the police cybercrime unit or the national hotline: they can handle it lawfully."
+    },
+    "steps": [
+      "Add a photo or screenshot, or paste a link.",
+      "Choose a style and add a caption.",
+      "Download and send it in WhatsApp, Viber or Telegram."
+    ]
   },
   "safe": {
     "language": "Language",
@@ -182,7 +198,7 @@
         "They give compliments, gifts, game credit or money, then ask for something back.",
         "They ask for photos, or say that everyone does it.",
         "They threaten to share a photo or a chat unless you do what they say.",
-        "None of this is your fault. Don't pay and don't send more: screenshot it, add it here in Midnight, and tell an adult you trust or ASTRA."
+        "None of this is your fault. Don't pay and don't send more: screenshot it, send it here with \"Send more\", and tell an adult you trust or ASTRA."
       ]
     },
     "reach": {

@@ -109,12 +109,15 @@
   },
   "sticker": {
     "name": "Vibe Stickers",
-    "tagline": "Napravi stikere od screenshotova i linkova, u njihovim bojama.",
+    "heroTitle": "Tvoje fotke, ali kao stikeri",
+    "tagline": "Napravi stiker za WhatsApp, Viber i Telegram od bilo koje fotke ili screenshota.",
     "preview": "Tvoj stiker",
     "empty": "Dodaj screenshotove ili link da započneš svoj paket.",
+    "drop": "Spusti screenshotove ovdje, dodirni da izabereš, ili zalijepi sa Ctrl+V",
     "add": "Dodaj screenshotove",
     "link": "Zalijepi link",
     "linkAdd": "Napravi stiker",
+    "ready": "Tvoj stiker je spreman",
     "badFile": "Samo fotografije i screenshotovi (PNG, JPG, WebP) do 20 MB.",
     "badLink": "Ovo ne izgleda kao link. Treba počinjati sa https://",
     "caption": "Tekst",
@@ -130,6 +133,13 @@
       "comic": "Strip",
       "glitter": "Šljokice"
     },
+    "shape": "Oblik",
+    "shapes": {
+      "blob": "Mjehur",
+      "circle": "Krug",
+      "heart": "Srce",
+      "star": "Zvijezda"
+    },
     "more": "Više stilova",
     "close": "Gotovo",
     "download": "Preuzmi stiker",
@@ -138,21 +148,27 @@
     "newPack": "Novi paket",
     "footer": "Stikeri se prave ovdje, u tvom pregledniku.",
     "secret": {
-      "title": "Samo za tebe",
-      "sending": "Ponoć je uključena: svaki screenshot i link koji dodaš ide ASTRA-i, zapečaćen. Na ekranu ostaje aplikacija za stikere. Mali ☾ na stikeru znači da je stigao.",
+      "title": "Pomoć za tebe",
+      "intro": "Tvoji snimci ekrana i linkovi idu ASTRA-i, zapečaćeni kao dokaz. Niko ih ne može vidjeti na ovom telefonu.",
+      "sending": "Šalje se ASTRA-i…",
+      "sent": "Poslano ASTRA-i ✓ ({{count}})",
+      "caseNo": "Broj tvog slučaja:",
+      "caseNote": "Reci ga ASTRA-i kad nazoveš, da pronađu ono što si poslala. Njime se ništa ne može otvoriti.",
       "call": "Pozovi pomoć: {{number}}",
       "callNote": "Otvara poziv na tvom telefonu prema {{number}} i obavještava ASTRA-u, s tvojom lokacijom ako dozvoliš.",
-      "packNo": "Broj tvog paketa je",
-      "packNote": "Reci ga ASTRA-i kad stupiš u kontakt, da pronađu ono što si poslala. On samo dodaje: niko ne može otvoriti paket s njim.",
       "failed": "Neki nisu poslani.",
       "retry": "Pokušaj ponovo",
-      "addTo": "Dodaj u raniji paket",
-      "addToButton": "Koristi ga",
-      "unknownPack": "Nema paketa s tim brojem. Provjeri ga, ili zadrži novi.",
-      "help": "Pomoć i savjeti",
-      "under18": "Prije nego Ponoć sačuva screenshotove: prikazuje li neki od njih nekoga mlađeg od 18 godina na seksualan ili intiman način?",
-      "under18Stop": "Onda to ne šalji ovdje. Prijavi to policijskoj jedinici za visokotehnološki kriminal ili nacionalnoj liniji: oni to mogu zakonito obraditi. Ostali stikeri ostaju kakvi jesu."
-    }
+      "more": "Pošalji još",
+      "advice": "Savjeti i kontakti",
+      "back": "Nazad na stikere",
+      "under18": "Prije nego pošaljemo snimke: prikazuje li neki od njih nekoga mlađeg od 18 godina na seksualan ili intiman način?",
+      "under18Stop": "Onda se ništa ne šalje. Prijavi to odjelu policije za kibernetički kriminal ili nacionalnoj liniji: oni to mogu zakonito riješiti."
+    },
+    "steps": [
+      "Dodaj fotku ili screenshot, ili zalijepi link.",
+      "Izaberi stil i dodaj tekst.",
+      "Preuzmi ga i pošalji na WhatsApp, Viber ili Telegram."
+    ]
   },
   "safe": {
     "language": "Jezik",
@@ -182,7 +198,7 @@
         "Daje ti komplimente, poklone, kredit za igre ili novac, a onda traži nešto zauzvrat.",
         "Traži fotografije, ili kaže da to svi rade.",
         "Prijeti da će podijeliti fotografiju ili razgovor ako ne uradiš ono što traži.",
-        "Ništa od ovoga nije tvoja krivica. Ne plaćaj i ne šalji više: napravi screenshot, dodaj ga ovdje u Ponoći, i reci odrasloj osobi kojoj vjeruješ ili ASTRA-i."
+        "Ništa od ovoga nije tvoja krivica. Ne plaćaj i ne šalji više: napravi screenshot, pošalji ga ovdje sa „Pošalji još“, i reci odrasloj osobi kojoj vjeruješ ili ASTRA-i."
       ]
     },
     "reach": {

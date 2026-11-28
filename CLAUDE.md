@@ -41,7 +41,7 @@ docker compose up --build -d
 12. Content showing anyone under 18 in a sexual or intimate way is never captured, uploaded or stored; the app points to the police or the hotline. Under-18 clients are allowed (SPEC §17.3, §5.6).
 13. The backend never generates a signing key itself and won't start without one (SPEC §12.2).
 14. Intake: the file's bytes never leave the browser. The API receives only its hash, size, type and platform (SPEC §5.4). One exception: a file she sends herself is stored, encrypted with the case key, never logged (SPEC §5.6).
-15. Her pack only adds: no account, no code from ASTRA, no contact data, nothing kept in her browser, and no route reads a case with a pack number. The sticker maker sends nothing until she picks Midnight, and its main screen never names ASTRA (SPEC §5.5, §17.4).
+15. Her pack only adds: no account, no code from ASTRA, no contact data, nothing kept in her browser, and no route reads a case with a pack number. The sticker maker sends nothing until she makes a sticker with the code word, and its main screen never names ASTRA (SPEC §5.5, §17.4).
 
 ## Out of scope
 

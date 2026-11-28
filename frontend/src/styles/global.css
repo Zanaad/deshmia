@@ -530,6 +530,15 @@ h1.mono {
   margin: var(--space-3) 0;
 }
 
+/* Case register: her pack number and Find case on one line */
+.find-pack {
+  align-items: end;
+}
+.find-pack label {
+  flex: 0 1 260px;
+  margin: 0;
+}
+
 .actions select {
   min-width: 0;
   margin: 0;

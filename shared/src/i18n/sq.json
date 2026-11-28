@@ -109,12 +109,15 @@
   },
   "sticker": {
     "name": "Vibe Stickers",
-    "tagline": "Bëj nga screenshot-et dhe linket stikerë me ngjyrat e tyre.",
+    "heroTitle": "Fotot e tua, por si stikera",
+    "tagline": "Bëje çdo foto ose screenshot stiker për WhatsApp, Viber dhe Telegram.",
     "preview": "Stikeri yt",
     "empty": "Shto screenshot-e ose një link për të nisur paketën tënde.",
+    "drop": "Lëshoji screenshot-et këtu, prek për të zgjedhur, ose ngjiti me Ctrl+V",
     "add": "Shto screenshot-e",
     "link": "Ngjit një link",
     "linkAdd": "Bëje stiker",
+    "ready": "Stikeri yt është gati",
     "badFile": "Vetëm foto dhe screenshot-e (PNG, JPG, WebP) deri në 20 MB.",
     "badLink": "Ky nuk duket si link. Duhet të fillojë me https://",
     "caption": "Teksti",
@@ -130,6 +133,13 @@
       "comic": "Komik",
       "glitter": "Shkëlqim"
     },
+    "shape": "Forma",
+    "shapes": {
+      "blob": "Flluskë",
+      "circle": "Rreth",
+      "heart": "Zemër",
+      "star": "Yll"
+    },
     "more": "Më shumë stile",
     "close": "Gati",
     "download": "Shkarko stikerin",
@@ -138,21 +148,27 @@
     "newPack": "Paketë e re",
     "footer": "Stikerët bëhen këtu, në shfletuesin tënd.",
     "secret": {
-      "title": "Vetëm për ty",
-      "sending": "Mesnata është e ndezur: çdo screenshot dhe link që shton shkon te ASTRA, i vulosur. Në ekran mbetet një aplikacion stikerësh. Një ☾ e vogël mbi stiker do të thotë që arriti.",
+      "title": "Ndihmë për ty",
+      "intro": "Pamjet dhe lidhjet e tua shkojnë te ASTRA, të vulosura si prova. Askush nuk i sheh në këtë telefon.",
+      "sending": "Po dërgohet te ASTRA…",
+      "sent": "U dërgua te ASTRA ✓ ({{count}})",
+      "caseNo": "Numri i rastit tënd:",
+      "caseNote": "Thuaja ASTRA-s kur të telefonosh, që ta gjejnë atë që dërgove. Me të nuk hapet asgjë.",
       "call": "Thirr për ndihmë: {{number}}",
       "callNote": "Hap thirrjen e telefonit tënd te {{number}} dhe njofton ASTRA-n, me vendndodhjen tënde nëse e lejon.",
-      "packNo": "Numri i paketës tënde është",
-      "packNote": "Thuaja ASTRA-s kur të lidhesh me ta, që të gjejnë çfarë dërgove. Ai vetëm shton: askush nuk mund ta hapë paketën me të.",
       "failed": "Disa nuk u dërguan.",
       "retry": "Provo përsëri",
-      "addTo": "Shto në një paketë të mëparshme",
-      "addToButton": "Përdore",
-      "unknownPack": "Nuk ka paketë me këtë numër. Kontrolloje, ose mbaj paketën e re.",
-      "help": "Ndihmë dhe këshilla",
-      "under18": "Para se Mesnata të ruajë screenshot-et: a tregon ndonjëri prej tyre dikë nën 18 vjeç në mënyrë seksuale ose intime?",
-      "under18Stop": "Atëherë mos e dërgo këtu. Raportoje te njësia e policisë për krimin kibernetik ose te linja kombëtare: ata mund ta trajtojnë sipas ligjit. Stikerët e tjerë mbeten siç janë."
-    }
+      "more": "Dërgo më shumë",
+      "advice": "Këshilla dhe kontakte",
+      "back": "Kthehu te stikerat",
+      "under18": "Para se të dërgojmë pamjet: a tregon ndonjëra prej tyre dikë nën 18 vjeç në mënyrë seksuale ose intime?",
+      "under18Stop": "Atëherë nuk dërgohet asgjë. Raportoje te njësia e krimit kibernetik e policisë ose te linja kombëtare: ata mund ta trajtojnë ligjërisht."
+    },
+    "steps": [
+      "Shto një foto ose screenshot, ose ngjit një lidhje.",
+      "Zgjidh një stil dhe shto një tekst.",
+      "Shkarkoje dhe dërgoje në WhatsApp, Viber ose Telegram."
+    ]
   },
   "safe": {
     "language": "Gjuha",
@@ -182,7 +198,7 @@
         "Të bën komplimente, dhurata, kredi për lojëra ose para, pastaj kërkon diçka në këmbim.",
         "Të kërkon foto, ose thotë se të gjithë e bëjnë.",
         "Kërcënon se do të shpërndajë një foto ose bisedë nëse nuk bën atë që thotë.",
-        "Asgjë nga këto nuk është faji yt. Mos paguaj dhe mos dërgo më: bëj screenshot, shtoje këtu në Mesnatë, dhe tregoji një të rrituri që i beson ose ASTRA-s."
+        "Asgjë nga këto nuk është faji yt. Mos paguaj dhe mos dërgo më: bëj screenshot, dërgoje këtu me \"Dërgo më shumë\", dhe tregoji një të rrituri që i beson ose ASTRA-s."
       ]
     },
     "reach": {
