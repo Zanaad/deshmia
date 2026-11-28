@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -446,4 +446,206 @@ it('admin from .env, forced password change, invites, roles and deactivation', a
   cookie = miraCookie;
   expect((await call('GET', '/cases')).status).toBe(401); // her session ended
   expect(await signIn('mira', 'new colleague')).toBe(401);
+});
+
+it('her access: a code, a lock after 5 wrong tries, a browser-only session, her own case only (SPEC §5.5)', async () => {
+  // A staff session made directly: the staff sign-in limit is spent by the tests above
+  const sid = randomBytes(32).toString('base64url');
+  db.prepare(
+    "INSERT INTO sessions (id_hash, caseworker_id, created_at, expires_at) VALUES (?, 'cw1', ?, '2999-01-01T00:00:00.000Z')",
+  ).run(createHash('sha256').update(sid).digest('hex'), new Date().toISOString());
+  cookie = `deshmia_sid=${sid}`;
+  const newCase = async () =>
+    (
+      await call('POST', '/cases', {
+        consent: true,
+        safety: { sharedPassword: false, hisEmailOrPhone: false, safeNow: true },
+      })
+    ).json as { id: string; code: string };
+  const mine = await newCase();
+  const other = await newCase();
+  const access = async () => (await call('GET', `/cases/${mine.id}`)).json.clientAccess;
+  expect(await access()).toEqual({ status: 'none', createdAt: null, downloadsAllowed: false });
+
+  const issue = async () => (await call('POST', `/cases/${mine.id}/client-code`, {})).json.code;
+  const first: string = await issue();
+  expect(first).toMatch(new RegExp(`^${mine.code}-[2-9A-Z]{4}-[2-9A-Z]{4}$`));
+  expect((await access()).status).toBe('active');
+  // Her requests carry only her own cookie (at most 5 sign-ins a minute per IP)
+  const signIn = (code: string) => call('POST', '/client/login', { code }, { Cookie: '' });
+  const as = (c: string, method: string, path: string, body?: unknown) =>
+    call(method, path, body, { Cookie: c });
+
+  expect((await signIn(`${mine.code}-2222-2222`)).json.error.code).toBe('CLIENT_CODE_INVALID');
+  db.prepare('UPDATE client_codes SET failed = 4 WHERE case_id = ?').run(mine.id);
+  expect((await signIn(`${mine.code}-2222-2222`)).status).toBe(401); // the 5th wrong try locks it
+  expect((await access()).status).toBe('locked');
+  expect((await signIn(first)).json.error.code).toBe('CLIENT_CODE_INVALID'); // even the right code
+
+  // A new code unlocks; typed in lower case with spaces, it still works
+  const code: string = await issue();
+  const ok = await signIn(` ${code.toLowerCase()} `);
+  expect(ok.status).toBe(204);
+  expect(ok.setCookie).toMatch(/^deshmia_cid=[A-Za-z0-9_-]{43};.*HttpOnly.*SameSite=Strict/);
+  expect(ok.setCookie).not.toMatch(/Max-Age|Expires/); // ends with the browser
+  const her = ok.setCookie.split(';')[0]!;
+
+  // One sealed record in each case; she sees and reaches only hers
+  db.prepare(
+    "INSERT INTO signing_keys (key_id, public_jwk, thumbprint, created_at) VALUES ('k-test', '{}', 't', ?)",
+  ).run(new Date().toISOString());
+  const sealIn = (caseId: string, n: number) => {
+    const now = new Date().toISOString();
+    db.prepare(
+      "INSERT INTO captures (id, case_id, mode, target_url, status, created_at) VALUES (?, ?, 'intake', 'urn:sha256:x', 'sealed', ?)",
+    ).run(`cap-${n}`, caseId, now);
+    db.prepare(
+      `INSERT INTO seals (id, capture_id, protocol_no, manifest_jcs, manifest_sha256, signature_b64,
+         key_id, tsa_name, tsa_response_b64, tsa_gen_time, created_at)
+       VALUES (?, ?, ?, 'x', 'h', 's', 'k-test', 'tsa', 'r', ?, ?)`,
+    ).run(`seal-${n}`, `cap-${n}`, `2026/11/900${n}`, now, now);
+  };
+  sealIn(mine.id, 1);
+  sealIn(other.id, 2);
+  const herCase = (await as(her, 'GET', '/client/case')).json;
+  expect(herCase).toMatchObject({ downloadsAllowed: false, records: [{ sealId: 'seal-1' }] });
+  expect(herCase.records).toHaveLength(1);
+  expect((await as(her, 'GET', '/client/seals/seal-2')).status).toBe(404);
+  expect((await as(her, 'GET', '/client/seals/seal-1/bundle')).status).toBe(403); // downloads off
+  expect((await call('POST', `/cases/${mine.id}/client-downloads`, { allowed: true })).status).toBe(
+    204,
+  );
+  expect((await as(her, 'GET', '/client/seals/seal-2/bundle')).status).toBe(404);
+  expect((await access()).downloadsAllowed).toBe(true);
+
+  // Her cookie opens nothing of the staff's, and the staff cookie nothing of hers
+  expect((await as(her, 'GET', '/cases')).status).toBe(401);
+  expect((await call('GET', '/client/case')).status).toBe(401);
+
+  // 15 idle minutes end her session
+  db.prepare("UPDATE client_sessions SET seen_at = '2000-01-01T00:00:00.000Z'").run();
+  expect((await as(her, 'GET', '/client/case')).status).toBe(401);
+
+  // Cancelling the code ends her session at once
+  const again = (await signIn(code)).setCookie.split(';')[0]!;
+  expect((await as(again, 'GET', '/client/case')).status).toBe(200);
+  expect((await call('POST', `/cases/${mine.id}/client-code/cancel`, {})).status).toBe(204);
+  expect((await as(again, 'GET', '/client/case')).status).toBe(401);
+  expect((await access()).status).toBe('none');
+
+  // The audit log holds IDs only, never her code (invariant 4)
+  const log = JSON.stringify(db.prepare('SELECT * FROM audit_log').all());
+  expect(log).not.toContain(code.slice(8));
+  expect(log).toContain('client.code.locked');
+});
+
+it('her file and link reach the case, her danger alert reaches every staff screen (SPEC §5.6)', async () => {
+  const caseId = (
+    await call('POST', '/cases', {
+      consent: true,
+      safety: { sharedPassword: false, hisEmailOrPhone: false, safeNow: true },
+    })
+  ).json.id as string;
+  expect(
+    (await call('POST', `/cases/${caseId}/settings`, { under18: true, country: 'MK' })).status,
+  ).toBe(204);
+  const detail = async () => (await call('GET', `/cases/${caseId}`)).json;
+  expect(await detail()).toMatchObject({ under18: true, country: 'MK', fromHer: [] });
+
+  // Her session, made directly: the client sign-in limit is spent by the test above
+  const sid = randomBytes(32).toString('base64url');
+  const now = new Date().toISOString();
+  db.prepare(
+    "INSERT INTO client_sessions (id_hash, case_id, created_at, seen_at, expires_at) VALUES (?, ?, ?, ?, '2999-01-01T00:00:00.000Z')",
+  ).run(createHash('sha256').update(sid).digest('hex'), caseId, now, now);
+  const her = `deshmia_cid=${sid}`;
+  const as = (method: string, path: string, body?: unknown) =>
+    call(method, path, body, { Cookie: her });
+  // No verified number for North Macedonia yet: the button falls back to 112 (SPEC §23)
+  expect((await as('GET', '/client/case')).json.emergencyNumber).toBe('112');
+
+  // A screenshot: sealed at once, stored encrypted, opened by the caseworker
+  const png = Buffer.from('89504e470d0a1a0a-not-really-a-png', 'utf8');
+  const send = (type: string, body: Buffer) =>
+    fetch(`${base}/client/uploads/file`, {
+      method: 'POST',
+      headers: { 'Content-Type': type, Cookie: her },
+      body,
+    });
+  expect((await send('image/gif', png)).status).toBe(400);
+  const before = sealed.length;
+  expect((await send('image/png', png)).status).toBe(204);
+  expect(sealed.length).toBe(before + 1); // it reached the sealer
+  const [file] = (await detail()).fromHer;
+  expect(file).toMatchObject({
+    kind: 'file',
+    mediaType: 'image/png',
+    sizeBytes: png.length,
+    url: null,
+    openedAt: null,
+  });
+  const stored = db.prepare('SELECT body_enc FROM client_uploads WHERE id = ?').get(file.id) as {
+    body_enc: Buffer;
+  };
+  expect(stored.body_enc.includes(png)).toBe(false);
+  const opened = await fetch(`${base}/cases/${caseId}/uploads/${file.id}/file`, {
+    headers: { Cookie: cookie },
+  });
+  expect(opened.headers.get('content-security-policy')).toContain('sandbox');
+  expect(Buffer.from(await opened.arrayBuffer()).equals(png)).toBe(true);
+  expect((await as('GET', `/cases/${caseId}/uploads/${file.id}/file`)).status).toBe(401); // not with her cookie
+
+  // A link: stored with a platform guess; only http(s)
+  expect((await as('POST', '/client/uploads/link', { url: 'javascript:alert(1)' })).status).toBe(
+    400,
+  );
+  expect(
+    (await as('POST', '/client/uploads/link', { url: 'https://mobile.x.com/a/status/1' })).status,
+  ).toBe(204);
+  const link = (await detail()).fromHer.find((u: { kind: string }) => u.kind === 'link');
+  expect(link).toMatchObject({ url: 'https://mobile.x.com/a/status/1', platform: 'x' });
+  // The caseworker organizes and seals the link: its exact address, once (M10c)
+  const act = (id: string, body: unknown) => call('POST', `/cases/${caseId}/uploads/${id}`, body);
+  expect((await act(link.id, { action: 'source', source: 'whatsapp' })).status).toBe(204);
+  expect((await act(link.id, { action: 'source', source: 'myspace' })).status).toBe(400);
+  expect((await act(link.id, { action: 'checked' })).status).toBe(204);
+  const linkSeal = await call('POST', `/cases/${caseId}/uploads/${link.id}/seal`, {});
+  expect(linkSeal.json.status).toBe('sealed');
+  expect((await call('POST', `/cases/${caseId}/uploads/${link.id}/seal`, {})).status).toBe(400);
+  expect((await call('POST', `/cases/${caseId}/uploads/${file.id}/seal`, {})).status).toBe(404); // files are sealed on arrival
+  const linkHash = createHash('sha256').update('https://mobile.x.com/a/status/1').digest('hex');
+  const linkCapture = db
+    .prepare(
+      'SELECT p.mode, p.target_url FROM client_uploads u JOIN captures p ON p.id = u.capture_id WHERE u.id = ?',
+    )
+    .get(link.id);
+  expect(linkCapture).toEqual({ mode: 'intake', target_url: `urn:sha256:${linkHash}` });
+  expect((await detail()).fromHer.find((u: { id: string }) => u.id === link.id)).toMatchObject({
+    source: 'whatsapp',
+    checkedAt: expect.any(String),
+  });
+  expect(
+    (await call('POST', `/cases/${caseId}/uploads/${link.id}`, { action: 'done' })).status,
+  ).toBe(204);
+  expect(
+    (await call('POST', `/cases/${caseId}/uploads/${file.id}`, { action: 'delete' })).status,
+  ).toBe(204);
+  expect((await detail()).fromHer).toMatchObject([{ id: link.id, doneAt: expect.any(String) }]);
+
+  // Danger: the alert at once, her location right after; staff see it, she can't read alerts
+  const { id } = (await as('POST', '/client/alert', {})).json;
+  const where = { lat: 41.9981, lng: 21.4254, accuracy: 30 };
+  expect((await as('POST', `/client/alert/${id}/location`, where)).status).toBe(204);
+  expect((await as('GET', '/alerts')).status).toBe(401);
+  const alert = (await call('GET', '/alerts')).json.alerts.find((a: { id: string }) => a.id === id);
+  expect(alert).toMatchObject({ caseId, location: where, seenAt: null });
+  expect((await call('POST', `/alerts/${id}/seen`, {})).status).toBe(204);
+  // Kept 7 days, then the sweep deletes it
+  db.prepare("UPDATE danger_alerts SET created_at = '2000-01-01T00:00:00.000Z' WHERE id = ?").run(
+    id,
+  );
+  await sweep();
+  expect((await call('GET', '/alerts')).json.alerts.some((a: { id: string }) => a.id === id)).toBe(
+    false,
+  );
 });

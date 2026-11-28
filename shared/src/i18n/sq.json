@@ -102,7 +102,8 @@
     "facebook": "Facebook",
     "tiktok": "TikTok",
     "telegram": "Telegram",
-    "other": "Tjetër"
+    "other": "Tjetër",
+    "x": "X"
   },
   "quickExit": {
     "close": "Mbyll"
@@ -181,7 +182,8 @@
     "inviteInvalid": "Kjo lidhje ftese nuk është e vlefshme. Mund të ketë skaduar ose të jetë përdorur tashmë.",
     "usernameTaken": "Ky emër përdoruesi është i zënë.",
     "lastAdmin": "Administratori i fundit nuk mund të çaktivizohet.",
-    "internal": "Diçka shkoi keq. Provo përsëri."
+    "internal": "Diçka shkoi keq. Provo përsëri.",
+    "clientCodeInvalid": "Ky kod nuk funksionon. Kërkoji ASTRA-s një kod të ri."
   },
   "common": {
     "yes": "Po",
@@ -247,10 +249,58 @@
       "rejected": "i refuzuar",
       "expired": "i skaduar",
       "abandoned": "i ndalur"
+    },
+    "client": {
+      "title": "Qasja e saj",
+      "none": "Nuk ka kod hyrjeje.",
+      "active": "Kodi i hyrjes aktiv që nga {{date}} UTC.",
+      "locked": "U bllokua pas 5 përpjekjeve të gabuara. Krijo një kod të ri ose anuloje.",
+      "shown": "Jepja këtë kod personalisht. Shfaqet vetëm një herë:",
+      "where": "Ajo e hap te {{url}}",
+      "create": "Krijo kod hyrjeje",
+      "replace": "Krijo një kod të ri",
+      "cancel": "Anulo kodin",
+      "downloads": "Ajo mund t'i shkarkojë certifikatat e saj",
+      "deferNote": "Dikush mund t'ia kontrollojë telefonin: lejo shkarkimet vetëm nëse ajo ka një pajisje të sigurt."
+    },
+    "settings": {
+      "title": "Cilësimet e rastit",
+      "under18": "Klientja është nën 18 vjeç",
+      "under18Note": "Ajo është fëmijë: përfshi një kujdestar ose shërbimin për mbrojtjen e fëmijëve sipas politikës së ASTRA-s dhe ligjit. Imazhet seksuale ose intime të saj nuk ruhen kurrë këtu; ato shkojnë te policia ose linja kombëtare.",
+      "country": "Shteti i saj (për numrin e butonit të rrezikut)",
+      "numberToConfirm": "Ende nuk ka numër emergjence të verifikuar për këtë shtet: butoni i saj i rrezikut thërret 112."
+    },
+    "fromHer": {
+      "title": "Nga ajo",
+      "new": "e re",
+      "done": "e kryer",
+      "file": "Skedar",
+      "link": "Lidhje",
+      "capture": "Regjistro tani",
+      "markDone": "Shëno si të kryer",
+      "delete": "Fshi",
+      "confirmDelete": "Ta fshij këtë? Vula e skedarit mbetet në regjistër.",
+      "check": "Kontrollo",
+      "close": "Mbyll",
+      "checked": "e kontrolluar",
+      "website": "Faqja",
+      "address": "Adresa e plotë",
+      "download": "Shkarkoje për ta hapur",
+      "loading": "Duke u ngarkuar…",
+      "matches": "Përputhet me vulën: kjo është pikërisht ajo që u vulos",
+      "mismatch": "Nuk përputhet me vulën",
+      "sealedAs": "U vulos si {{protocolNo}} më",
+      "sealed": "e vulosur",
+      "notSealed": "Kjo lidhje ende nuk është vulosur.",
+      "notSealedShort": "e pavulosur",
+      "linkSealNote": "Vulos këtë lidhje vulos adresën e saktë dhe kohën. Përmbajtja e saj kërkon Regjistro tani (X, Telegram) ose një pamje ekrani të vulosur si skedar.",
+      "sealLink": "Vulos këtë lidhje",
+      "source": "Nga vjen",
+      "markChecked": "Shëno si të kontrolluar"
     }
   },
   "capture": {
-    "under18": "A tregon kjo përmbajtje një person nën 18 vjeç?",
+    "under18": "A tregon kjo përmbajtje dikë nën 18 vjeç në mënyrë seksuale ose intime?",
     "under18Stop": "Mos e regjistro këtë. Raportoje te njësia e policisë për krimin kibernetik dhe te linja kombëtare. Dëshmia nuk do ta ruajë.",
     "tabs": {
       "x": "Postim me hyrje (X)",
@@ -378,5 +428,59 @@
     "en": "English",
     "mk": "Македонски",
     "bcms": "BCMS"
+  },
+  "client": {
+    "title": "Regjistrimet e tua",
+    "privacy": "Asgjë nuk ruhet në këtë pajisje. Mbyllja e shfletuesit, shtypja e Esc dy herë ose Mbyll, ose 15 minuta pa përdorim të nxjerrin jashtë.",
+    "codeLabel": "Kodi i hyrjes",
+    "codeHint": "Kodi që të dha ASTRA, për shembull PR-7Q4K-H3XM-92PD.",
+    "signIn": "Hap",
+    "records": "Regjistrime të vulosura",
+    "empty": "Ende nuk ka regjistrime të vulosura.",
+    "back": "Kthehu te lista",
+    "downloadWarning": "Shkarkimi ruan një skedar në këtë pajisje. Nëse dikush e kontrollon këtë pajisje, lëre te ASTRA.",
+    "downloadsOff": "ASTRA i ruan certifikatat për ty. Pyet ASTRA-n nëse të duhet një kopje.",
+    "danger": {
+      "button": "Jam në rrezik: thirr ndihmë",
+      "note": "Hap thirrjen emergjente të telefonit tënd te {{number}}. Shtyp thirr për t'u lidhur.",
+      "noteSignedIn": "Hap thirrjen emergjente të telefonit tënd te {{number}} dhe njofton ASTRA-n me vendndodhjen tënde, nëse e lejon."
+    },
+    "send": {
+      "title": "Dërgoja ASTRA-s",
+      "file": "Dërgo një foto ose skedar",
+      "link": "Dërgo një lidhje",
+      "under18": "A tregon dikë nën 18 vjeç në mënyrë seksuale ose intime?",
+      "under18Stop": "Mos e dërgo këtu. Raportoje te njësia e policisë për krimin kibernetik ose te linja kombëtare: ata mund ta trajtojnë sipas ligjit.",
+      "linkLabel": "Ngjit lidhjen",
+      "submit": "Dërgo",
+      "sending": "Duke dërguar…",
+      "sent": "U dërgua te ASTRA. Tani mund ta mbyllësh këtë faqe.",
+      "badType": "Ky lloj skedari nuk mund të dërgohet. Dërgo një foto, pamje ekrani, PDF, tekst ose ZIP.",
+      "badSize": "Skedari është bosh ose më i madh se 20 MB.",
+      "badLink": "Kjo nuk duket si lidhje interneti. Duhet të fillojë me https://",
+      "failed": "Nuk u dërgua dot. Provo përsëri ose njofto ASTRA-n."
+    }
+  },
+  "countries": {
+    "AL": "Shqipëria",
+    "XK": "Kosova",
+    "MK": "Maqedonia e Veriut",
+    "RS": "Serbia",
+    "BA": "Bosnja dhe Hercegovina",
+    "ME": "Mali i Zi",
+    "HR": "Kroacia"
+  },
+  "linkPlatforms": {
+    "x": "X",
+    "telegram": "Telegram",
+    "instagram": "Instagram",
+    "facebook": "Facebook",
+    "tiktok": "TikTok",
+    "other": "Tjetër"
+  },
+  "alerts": {
+    "title": "RREZIK: një kliente shtypi butonin e rrezikut",
+    "noLocation": "pa vendndodhje",
+    "seen": "U pa"
   }
 }

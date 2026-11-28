@@ -1,18 +1,23 @@
-// Case register, case creation with safety intake, case detail (SPEC §8)
+// Case register, case creation with safety intake, case detail, case settings (SPEC §8)
 import { randomBytes, randomInt } from 'node:crypto';
 import { Router, type RequestHandler } from 'express';
 import {
+  caseSettingsRequest,
   createCaseRequest,
   type CaseDetailResponse,
   type CaseListResponse,
+  type Country,
   type CreateCaseResponse,
+  type FromHerItem,
+  type LinkPlatform,
   type RecommendedMode,
+  type Source,
 } from '@deshmia/shared/api-types';
-import { encrypt } from '../crypto/case-keys.ts';
+import { decrypt, encrypt } from '../crypto/case-keys.ts';
 import { auditor, type Db } from '../db/index.ts';
 import { AppError, parse } from '../errors.ts';
 
-const CODE_CHARS = '23456789ABCDEFGHJKMNPQRSTVWXYZ'; // SPEC §12.1
+export const CODE_CHARS = '23456789ABCDEFGHJKMNPQRSTVWXYZ'; // SPEC §12.1; also her access code (§5.5)
 const newCode = () =>
   `PR-${Array.from({ length: 4 }, () => CODE_CHARS[randomInt(CODE_CHARS.length)]).join('')}`;
 
@@ -31,7 +36,9 @@ export function casesRouter(db: Db, masterKey: Buffer, requireSession: RequestHa
      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   const one = db.prepare(
-    'SELECT id, code, recommended_mode AS recommendedMode FROM cases WHERE id = ?',
+    `SELECT c.id, c.code, c.recommended_mode AS recommendedMode, c.client_downloads,
+       c.client_under18, c.country, c.wrapped_key, k.created_at AS code_created_at, k.locked_at
+     FROM cases c LEFT JOIN client_codes k ON k.case_id = c.id WHERE c.id = ?`,
   );
   const captures = db.prepare(
     `SELECT p.id, p.mode, p.status, p.target_url AS targetUrl, p.created_at AS createdAt,
@@ -39,6 +46,15 @@ export function casesRouter(db: Db, masterKey: Buffer, requireSession: RequestHa
      FROM captures p LEFT JOIN seals s ON s.capture_id = p.id
      WHERE p.case_id = ? ORDER BY p.created_at DESC`,
   );
+  // What she sent (SPEC §5.6). File bodies stay out of the list; only links are read
+  const fromHer = db.prepare(
+    `SELECT u.id, u.kind, CASE WHEN u.kind = 'link' THEN u.body_enc END AS link_enc,
+       u.media_type, u.size_bytes, u.platform, u.created_at, u.opened_at, u.done_at, u.source, u.checked_at,
+       s.id AS seal_id
+     FROM client_uploads u LEFT JOIN seals s ON s.capture_id = u.capture_id
+     WHERE u.case_id = ? ORDER BY u.created_at DESC`,
+  );
+  const saveSettings = db.prepare('UPDATE cases SET client_under18 = ?, country = ? WHERE id = ?');
   const audit = auditor(db);
   const router = Router();
 
@@ -72,9 +88,72 @@ export function casesRouter(db: Db, masterKey: Buffer, requireSession: RequestHa
 
   router.get('/cases/:id', requireSession, (req, res) => {
     const found = one.get(String(req.params.id)) as
-      Omit<CaseDetailResponse, 'captures'> | undefined;
+      | (Pick<CaseDetailResponse, 'id' | 'code' | 'recommendedMode'> & {
+          client_downloads: number;
+          client_under18: number;
+          country: Country | null;
+          wrapped_key: Buffer;
+          code_created_at: string | null;
+          locked_at: string | null;
+        })
+      | undefined;
     if (!found) throw new AppError('NOT_FOUND');
-    res.json({ ...found, captures: captures.all(found.id) } as CaseDetailResponse);
+    const { client_downloads, client_under18, country, wrapped_key, code_created_at, locked_at } =
+      found;
+    type Upload = {
+      id: string;
+      kind: 'file' | 'link';
+      link_enc: Buffer | null;
+      media_type: string | null;
+      size_bytes: number | null;
+      platform: LinkPlatform | null;
+      created_at: string;
+      opened_at: string | null;
+      source: Source | null;
+      checked_at: string | null;
+      done_at: string | null;
+      seal_id: string | null;
+    };
+    const uploads = fromHer.all(found.id) as Upload[];
+    const caseKey = uploads.some((u) => u.link_enc)
+      ? decrypt(masterKey, wrapped_key, found.id)
+      : undefined;
+    res.json({
+      id: found.id,
+      code: found.code,
+      recommendedMode: found.recommendedMode,
+      captures: captures.all(found.id) as CaseDetailResponse['captures'],
+      clientAccess: {
+        status: locked_at ? 'locked' : code_created_at ? 'active' : 'none',
+        createdAt: code_created_at,
+        downloadsAllowed: client_downloads === 1,
+      },
+      under18: client_under18 === 1,
+      country,
+      fromHer: uploads.map((u): FromHerItem => ({
+        id: u.id,
+        kind: u.kind,
+        mediaType: u.media_type,
+        sizeBytes: u.size_bytes,
+        url: u.link_enc ? decrypt(caseKey!, u.link_enc, u.id).toString() : null,
+        platform: u.platform,
+        sealId: u.seal_id,
+        createdAt: u.created_at,
+        openedAt: u.opened_at,
+        source: u.source,
+        checkedAt: u.checked_at,
+        doneAt: u.done_at,
+      })),
+    } satisfies CaseDetailResponse);
+  });
+
+  // Under 18 (invariant 12) and her country, for the danger button's number (SPEC §5.6)
+  router.post('/cases/:id/settings', requireSession, (req, res) => {
+    const { under18, country } = parse(caseSettingsRequest, req.body);
+    const id = String(req.params.id);
+    if (!saveSettings.run(under18 ? 1 : 0, country, id).changes) throw new AppError('NOT_FOUND');
+    audit(req.caseworkerId!, 'case.settings', id);
+    res.sendStatus(204);
   });
 
   return router;

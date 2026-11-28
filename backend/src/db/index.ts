@@ -26,6 +26,48 @@ const ROLES = `
   );
   CREATE INDEX sessions_caseworker ON sessions(caseworker_id);
 `;
+// user_version 4: her access code and her sessions (SPEC §5.5); no name, no contact data
+const CLIENT_ACCESS = `
+  ALTER TABLE cases ADD COLUMN client_downloads INTEGER NOT NULL DEFAULT 0;
+  CREATE TABLE client_codes (
+    case_id TEXT PRIMARY KEY REFERENCES cases(id),
+    code_hash TEXT NOT NULL,             -- Argon2id of the secret part
+    failed INTEGER NOT NULL DEFAULT 0, locked_at TEXT,
+    created_by TEXT NOT NULL REFERENCES caseworkers(id), created_at TEXT NOT NULL
+  );
+  CREATE TABLE client_sessions (
+    id_hash TEXT PRIMARY KEY,            -- SHA-256 of the cookie value
+    case_id TEXT NOT NULL REFERENCES cases(id),
+    created_at TEXT NOT NULL, seen_at TEXT NOT NULL, expires_at TEXT NOT NULL
+  );
+  CREATE INDEX client_sessions_case ON client_sessions(case_id);
+  CREATE INDEX client_sessions_expires ON client_sessions(expires_at);
+`;
+// user_version 5: what she sends, her danger alerts, under-18 cases and her country (SPEC §5.6)
+const CLIENT_UPLOADS = `
+  ALTER TABLE cases ADD COLUMN client_under18 INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE cases ADD COLUMN country TEXT;
+  CREATE TABLE client_uploads (
+    id TEXT PRIMARY KEY, case_id TEXT NOT NULL REFERENCES cases(id),
+    kind TEXT NOT NULL CHECK (kind IN ('file','link')),
+    body_enc BLOB NOT NULL,              -- the file or the link, AES-256-GCM with the case key (aad = id)
+    media_type TEXT, size_bytes INTEGER, platform TEXT,
+    capture_id TEXT REFERENCES captures(id),
+    created_at TEXT NOT NULL, opened_at TEXT, done_at TEXT
+  );
+  CREATE INDEX client_uploads_case ON client_uploads(case_id, created_at);
+  CREATE TABLE danger_alerts (
+    id TEXT PRIMARY KEY, case_id TEXT NOT NULL REFERENCES cases(id),
+    location_enc BLOB,                   -- {lat,lng,accuracy}, case key (aad = id); null if she declined
+    created_at TEXT NOT NULL, seen_at TEXT, seen_by TEXT
+  );
+  CREATE INDEX danger_alerts_created ON danger_alerts(created_at);
+`;
+// user_version 6: the caseworker organizes what she sent: where it comes from, and checked
+const CLIENT_UPLOADS_ORGANIZED = `
+  ALTER TABLE client_uploads ADD COLUMN source TEXT;
+  ALTER TABLE client_uploads ADD COLUMN checked_at TEXT;
+`;
 
 export function openDb(path: string): Db {
   mkdirSync(dirname(path), { recursive: true });
@@ -40,6 +82,18 @@ export function openDb(path: string): Db {
   if (Number(version) < 3) {
     db.transaction(() => db.exec(ROLES))();
     db.pragma('user_version = 3');
+  }
+  if (Number(version) < 4) {
+    db.transaction(() => db.exec(CLIENT_ACCESS))();
+    db.pragma('user_version = 4');
+  }
+  if (Number(version) < 5) {
+    db.transaction(() => db.exec(CLIENT_UPLOADS))();
+    db.pragma('user_version = 5');
+  }
+  if (Number(version) < 6) {
+    db.transaction(() => db.exec(CLIENT_UPLOADS_ORGANIZED))();
+    db.pragma('user_version = 6');
   }
   return db;
 }

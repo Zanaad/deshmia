@@ -11,6 +11,7 @@ import { capturesRouter } from './captures/routes.ts';
 import { captureStatus } from './captures/status.ts';
 import { captureTokens } from './captures/tokens.ts';
 import { casesRouter } from './cases/routes.ts';
+import { clientAccess } from './client/routes.ts';
 import type { Db } from './db/index.ts';
 import { errorHandler } from './errors.ts';
 import { keysRouter } from './keys/routes.ts';
@@ -85,6 +86,14 @@ export function createApp(deps: AppDeps) {
     secret: deps.webhookSecret,
     xApiHost,
   });
+  const client = clientAccess({
+    db,
+    masterKey,
+    seal,
+    requireSession: auth.require,
+    verifyOrigin: deps.verifyOrigin,
+    secure: deps.production,
+  });
   app.use(
     authRouter(db, auth, tokens),
     staffRouter(db, auth),
@@ -102,6 +111,7 @@ export function createApp(deps: AppDeps) {
     }),
     bundlesRouter(db, masterKey, auth.require, deps.verifyOrigin),
     keysRouter(db),
+    client.router,
     hook.router,
   );
   app.use(errorHandler);
@@ -109,6 +119,7 @@ export function createApp(deps: AppDeps) {
   // It returns the retry, so tests can await it
   const sweep = () => {
     status.sweep();
+    client.sweep();
     return hook.retry();
   };
   return { app, sweep };

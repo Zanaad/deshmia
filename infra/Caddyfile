@@ -39,15 +39,34 @@
 	import frontend
 }
 
-# Safe first step (SPEC §17.4): only safe.html, no requests allowed, never cached
+# Safe first step (SPEC §17.4): only safe.html, no requests allowed, never cached.
+# Her access (§5.5): /k and the client API only; every other /api path is 404
 {$SAFE_HOST} {
 	import headers
-	header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
 	header Cache-Control no-store
-	root * /srv
-	@page not path /assets/*
-	rewrite @page /safe.html
-	file_server
+	handle /api/client/* {
+		uri strip_prefix /api
+		reverse_proxy api:3000
+	}
+	handle /api/* {
+		respond 404
+	}
+	@access path /k /k/*
+	handle @access {
+		# Her danger button may ask for her location, on this page only (SPEC §5.6)
+		header Permissions-Policy "camera=(), microphone=(), geolocation=(self), payment=(), usb=(), interest-cohort=()"
+		header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+		root * /srv
+		rewrite * /access.html
+		file_server
+	}
+	handle {
+		header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+		root * /srv
+		@page not path /assets/*
+		rewrite @page /safe.html
+		file_server
+	}
 }
 
 {$API_HOST} {

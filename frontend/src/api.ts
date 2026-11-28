@@ -21,15 +21,20 @@ export async function api<T = void>(path: string, body?: unknown): Promise<T> {
     headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  // replace(): Back must not return to a page whose session ended
-  if (res.status === 401 && path !== '/auth/login') location.replace('/login');
+  // replace(): Back must not return to a page whose session ended. Her pages handle 401 themselves
+  if (res.status === 401 && path !== '/auth/login' && !path.startsWith('/client/')) {
+    location.replace('/login');
+  }
   if (!res.ok) {
     const envelope = (await res.json().catch(() => undefined)) as ErrorEnvelope | undefined;
     const { code, messageKey } = envelope?.error ?? {
       code: 'INTERNAL',
       messageKey: 'errors.internal',
     };
-    if (code === 'PASSWORD_CHANGE_REQUIRED') location.replace('/password');
+    // Already on /password: no reload, or a background request would loop the page
+    if (code === 'PASSWORD_CHANGE_REQUIRED' && location.pathname !== '/password') {
+      location.replace('/password');
+    }
     throw new ApiError(code, messageKey, res.status);
   }
   return (res.status === 204 ? undefined : await res.json()) as T;

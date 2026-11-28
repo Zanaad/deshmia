@@ -627,3 +627,53 @@ details.note ol {
   margin: var(--space-2) 0;
   padding-left: 20px;
 }
+
+/* Her danger alert on staff screens (SPEC §5.6): red band under the header, word plus glyph */
+.danger-alerts {
+  max-width: 760px;
+  margin: var(--space-2) auto 0;
+  padding: var(--space-1) var(--space-2);
+  border: 2px solid var(--broken);
+  color: var(--broken);
+  background: var(--sheet);
+}
+
+.danger-alerts p {
+  margin: 4px 0;
+}
+
+/* Her danger button (SPEC §5.6): large, red, always at the top of her page */
+.danger-button {
+  display: block;
+  width: 100%;
+  padding: var(--space-2);
+  border: 2px solid var(--broken);
+  background: var(--broken);
+  color: var(--sheet);
+  font-size: 20px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
+/* Her two send buttons: big targets, one tap each */
+.send-buttons {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.send-buttons > label,
+.send-buttons > button {
+  padding: var(--space-2);
+  font-size: 18px;
+  text-align: center;
+  cursor: pointer;
+}
+
+/* The caseworker's check of one item she sent (SPEC §5.6) */
+.check-panel {
+  margin-top: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--edge);
+  background: var(--sheet);
+}

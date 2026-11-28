@@ -31,7 +31,9 @@ db.prepare(
 db.prepare(
   'INSERT INTO caseworkers (id, username, password_hash, created_at) VALUES (?, ?, ?, ?)',
 ).run('samples', 'samples', 'x', now);
-db.prepare('INSERT INTO cases VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(
+db.prepare(
+  'INSERT INTO cases (id, code, created_by, consent_at, safety_flags, recommended_mode, wrapped_key, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+).run(
   'case',
   'PR-DEMO',
   'samples',
