@@ -243,3 +243,33 @@ Status: built (2026-11-28). Awaiting review and commit.
   - New assertions: the edited X post names `full_text` with the sealed text; an edited Telegram post names `post_text`; an edited response is reported as altered; an unreadable record doesn't stop another from being sealed.
   - The "Edited sample" names `full_text` with "I know where you work…"; the other samples have no changes.
 - **Not done here:** Prettier can't parse `backend/test/fixtures/telegram-post.html` (a captured Telegram page with a stray quote). `npm run format` reports it as an error but formats everything else. Adding the fixture to a `.prettierignore` would quiet it.
+
+---
+
+# Gaps for real users
+
+Status: in progress (see the last column). Items marked *outside SPEC* need the team to agree and SPEC to change first.
+
+**Who uses what:** victims never use the app (only the safe page). Police, courts and lawyers only use the verify page and the PDF. ASTRA caseworkers use the staff app and the capture browser.
+
+| # | Who | Gap | Why it matters | Recommendation | When | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | Everyone | The app runs only on a developer's laptop | Nobody at ASTRA can reach it | Deploy as SPEC §20 says: one server, real domains with HTTPS, the neutral domain for the safe page, ASTRA's real signing key | Before real use | Open |
+| 2 | Caseworkers | New staff accounts need a command on the server | ASTRA has several staff and they change; nobody there runs commands | **Built:** two roles, admin and caseworker. The first admin is created at start from `ADMIN_USERNAME` / `ADMIN_PASSWORD` in `.env` and must change the password at first sign-in. Admins create one-time invite links (24 h) with a role; the new colleague sets their own password. No public registration. _Outside SPEC_: SPEC still to be updated | Before real use | Done |
+| 3 | Caseworkers | No way to change a password, or to block someone who left | A former employee could still open victims' cases | **Built:** "Change password" in the account menu (signs out other sessions); admins deactivate a colleague on the Staff page, which ends their sessions. The last admin can't be deactivated. A forgotten password is solved by a new invite | Before real use | Done |
+| 4 | Caseworkers | The extension must be built from the code | Staff can't get it | **Built:** staff install TLSNotary's own Chrome Web Store extension (same version as our verifier) once, in a Chrome profile "ASTRA capture". The Capture page shows the three steps and the link. The build script and launcher are gone | Before the pitch | Done |
+| 5 | Caseworkers | Normal Chrome won't load an extension from a launcher | The launcher needed Chromium | Solved by #4: the Web Store extension works in normal Chrome. If TLSNotary's store version moves ahead of ours, update our copy of TLSNotary | With #4 | Done |
+| 6 | Caseworkers | No written rule on which X account captures | Using the client's own account can alert the abuser | ASTRA uses its own X account, logged in only inside the throwaway capture browser. The Capture page now says to sign in to X only in the "ASTRA capture" profile; still to agree which account and put it in the guide (#7) | Before real use | Open |
+| 7 | Caseworkers | No step-by-step guide | Staff aren't technical | A one-page guide in all four languages: install, open a case, capture X / Telegram / a file, download, give to police | Before real use | Open |
+| 8 | Caseworkers | If X changes its site, X captures stop with a vague error | Staff don't know it's not their fault | A clear message ("X changed something, tell your tech contact") and a short fix note for the developer (`x-post-notes.md` already explains the fix) | Before real use | Open |
+| 9 | Clients | A client can't withdraw and have her data removed | Privacy law (GDPR) and trust | **Close case**, *outside SPEC*: deletes the stored content and keys of that case, keeps only the seal numbers so the register has no gaps. Needs a lawyer's view on how long ASTRA must keep evidence | Before real use | Open |
+| 10 | ASTRA | No backups | A broken server loses every case for good | A daily encrypted backup of the database to a second place; the master key and signing key kept offline by two people | Before real use | Open |
+| 11 | Police, courts | One PDF per seal, not per case | A case with 20 posts means 20 files | Case dossier PDF (PROPOSAL P3) | After the pitch | Open |
+| 12 | Police, courts | FreeTSA timestamps carry no legal presumption | A defence lawyer can question the time | Qualified timestamp service (PROPOSAL P2) | Before real use | Open |
+| 13 | Police, courts | For Telegram posts, "what this proves" uses the X wording | Slightly inaccurate in court | A Telegram version of the text, like client files have | Small, any time | Open |
+| 14 | Victims | The safe page shows "to be confirmed" phone numbers | She can't call anyone | Verified numbers per country and ASTRA's contact text (SPEC §23) | Before the pitch | Open |
+| 15 | Everyone | Macedonian, BCMS and Albanian are machine-checked only | A wrong word misleads a victim or a court | Native-speaker review, first the safe page and the proves text (SPEC §23) | Before real use | Open |
+| 16 | Caseworkers | The design looked dated and the header was crowded | Staff use it every day; it should feel trustworthy | **Built:** language and account menus in the header (no flags), one Sign out button that also hides the case, ruled record rows, cleaner forms and tables on every page, the verify page translated | Before the pitch | Done |
+| 17 | Victims | The safe page loads the Cyrillic font only when she switches to Macedonian | Strictly breaks "sends nothing after load" (the request goes only to our own server and carries nothing about her) | Load all font files up front on the safe page | Small, any time | Open |
+
+**Recommended order:** for the pitch #14. Before ASTRA uses it for real: #1, #6, #7, #9, #10, then the rest.

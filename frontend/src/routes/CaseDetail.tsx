@@ -53,21 +53,18 @@ export function Component() {
             cells: [
               <UtcTime iso={p.createdAt} />,
               t(`caseDetail.modes.${p.mode}`),
-              <span className="mono" style={{ overflowWrap: 'anywhere' }}>
+              <span className="mono clip" title={p.targetUrl}>
                 {/* intake: urn:sha256:<hex> -> "File · " + the first 16 hex */}
                 {p.mode === 'intake'
                   ? `${t('caseDetail.file')} · ${p.targetUrl.slice(11, 27)}`
                   : p.targetUrl}
               </span>,
-              <span className={LOOK[p.status].className}>
-                {LOOK[p.status].glyph} {t(`caseDetail.statuses.${p.status}`)}
-                {p.rejectReason && <> · {t(messageKey(p.rejectReason))}</>}
-                {p.sealId && (
-                  <>
-                    {' · '}
-                    <Link to={`/seals/${p.sealId}`}>{t('caseDetail.openRecord')}</Link>
-                  </>
-                )}
+              <span className={`stack ${LOOK[p.status].className ?? ''}`}>
+                <span className="tag">
+                  {LOOK[p.status].glyph} {t(`caseDetail.statuses.${p.status}`)}
+                </span>
+                {p.rejectReason && <span>{t(messageKey(p.rejectReason))}</span>}
+                {p.sealId && <Link to={`/seals/${p.sealId}`}>{t('caseDetail.openRecord')}</Link>}
               </span>,
             ],
           }))}

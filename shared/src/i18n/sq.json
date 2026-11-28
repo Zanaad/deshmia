@@ -6,7 +6,10 @@
     "caseDetail": "Rasti",
     "capture": "Regjistro një postim",
     "seal": "Regjistrim i vulosur",
-    "verify": "Verifiko një regjistrim"
+    "verify": "Verifiko një regjistrim",
+    "password": "Ndrysho fjalëkalimin",
+    "staff": "Stafi",
+    "invite": "Bashkohu me Dëshmia"
   },
   "verify": {
     "intro": "Zgjidh një skedar .deshmia. Ai kontrollohet në këtë shfletues dhe nuk ngarkohet askund.",
@@ -173,6 +176,11 @@
     "policyIdMismatch": "Postimi i regjistruar nuk është ai që u kërkua.",
     "policyBodyNotJson": "Përgjigjja nuk mund të lexohej.",
     "tsaUnavailable": "Asnjë autoritet i vulës kohore nuk u arrit, prandaj regjistrimi nuk u vulos.",
+    "forbidden": "Këtë mund ta bëjë vetëm një administrator.",
+    "passwordChangeRequired": "Ju lutemi, zgjidhni fillimisht një fjalëkalim të ri.",
+    "inviteInvalid": "Kjo lidhje ftese nuk është e vlefshme. Mund të ketë skaduar ose të jetë përdorur tashmë.",
+    "usernameTaken": "Ky emër përdoruesi është i zënë.",
+    "lastAdmin": "Administratori i fundit nuk mund të çaktivizohet.",
     "internal": "Diçka shkoi keq. Provo përsëri."
   },
   "common": {
@@ -182,7 +190,10 @@
   },
   "console": {
     "language": "Gjuha",
-    "home": "Regjistri i rasteve"
+    "home": "Regjistri i rasteve",
+    "account": "Llogaria",
+    "signOut": "Dil",
+    "signedInAs": "Jeni brenda si {{username}}"
   },
   "stamp": {
     "idle": "Ende i pavulosur",
@@ -194,7 +205,8 @@
   "login": {
     "username": "Emri i përdoruesit",
     "password": "Fjalëkalimi",
-    "submit": "Hyr"
+    "submit": "Hyr",
+    "subtitle": "Regjistri i provave i ASTRA-s"
   },
   "register": {
     "newCase": "Rast i ri",
@@ -256,7 +268,7 @@
     "understand": "E kuptoj rrezikun",
     "url": "Adresa e postimit",
     "start": "Fillo regjistrimin",
-    "noBrowser": "Shfletuesi i regjistrimit nuk po punon. Nise me capture.sh.",
+    "noBrowser": "Shtesa e regjistrimit nuk është aktive në këtë shfletues. Hape këtë aplikacion te profili ASTRA capture në Chrome, si më lart.",
     "notAvailable": "Ky lloj regjistrimi nuk është ende i disponueshëm.",
     "pluginFailed": "Shfletuesi i regjistrimit raportoi një gabim, prandaj regjistrimi u ndal.",
     "timeout": "Asnjë rezultat pas 12 minutash, prandaj regjistrimi u ndal.",
@@ -270,6 +282,15 @@
       "timestamp": "në pritje të autoritetit të vulës kohore",
       "sealed": "u vulos",
       "fetching": "duke marrë faqen publike"
+    },
+    "kit": {
+      "title": "Shtesa e regjistrimit për X",
+      "download": "Hap shtesën në Chrome Web Store",
+      "steps": [
+        "Një herë për çdo kompjuter: në Chrome, kliko foton e profilit lart djathtas, pastaj Add, dhe krijo një profil me emrin ASTRA capture. Nuk nevojitet llogari Google.",
+        "Në atë profil, hap lidhjen më poshtë dhe kliko Add to Chrome.",
+        "Regjistro gjithmonë nga ai profil: hyr në këtë aplikacion dhe në X vetëm aty."
+      ]
     }
   },
   "seal": {
@@ -321,5 +342,41 @@
         "Kush e shkroi."
       ]
     }
+  },
+  "account": {
+    "passwordNote": "Të paktën 12 karaktere. Pas ndryshimit, pajisjet e tjera dalin nga llogaria.",
+    "current": "Fjalëkalimi aktual",
+    "new": "Fjalëkalimi i ri",
+    "repeat": "Përsëritni fjalëkalimin e ri",
+    "save": "Ruaj fjalëkalimin",
+    "tooShort": "Fjalëkalimi duhet të ketë të paktën 12 karaktere.",
+    "differ": "Dy fjalëkalimet nuk janë të njëjta.",
+    "inviteNote": "Një koleg nga ASTRA ju ftoi. Zgjidhni një emër përdoruesi dhe një fjalëkalim.",
+    "usernameRule": "3 deri në 32 karaktere: shkronja të vogla, shifra, pikë, vizë ose nënvizë.",
+    "join": "Krijo llogarinë"
+  },
+  "staff": {
+    "invite": "Fto një koleg",
+    "inviteNote": "Lidhja funksionon një herë dhe për 24 orë. Jepjani kolegut personalisht ose përmes një kanali që e lexon vetëm ai ose ajo.",
+    "createInvite": "Krijo lidhjen e ftesës",
+    "link": "Lidhja e ftesës",
+    "colleagues": "Kolegët",
+    "role": "Roli",
+    "since": "Që nga",
+    "status": "Gjendja",
+    "active": "aktiv",
+    "inactive": "i çaktivizuar",
+    "deactivate": "Çaktivizo",
+    "confirmDeactivate": "Konfirmo: çaktivizo",
+    "roles": {
+      "admin": "Administrator",
+      "caseworker": "Punonjës rasti"
+    }
+  },
+  "languages": {
+    "sq": "Shqip",
+    "en": "English",
+    "mk": "Македонски",
+    "bcms": "BCMS"
   }
 }

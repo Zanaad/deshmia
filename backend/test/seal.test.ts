@@ -132,7 +132,9 @@ async function setup(urls: string[]) {
   db.prepare(
     'INSERT INTO signing_keys (key_id, public_jwk, thumbprint, created_at) VALUES (?, ?, ?, ?)',
   ).run('astra-2026-11', JSON.stringify(jwk), await rfc7638Thumbprint(jwk), now);
-  db.prepare('INSERT INTO caseworkers VALUES (?, ?, ?, ?)').run('cw', 'tester', 'x', now);
+  db.prepare(
+    'INSERT INTO caseworkers (id, username, password_hash, created_at) VALUES (?, ?, ?, ?)',
+  ).run('cw', 'tester', 'x', now);
   db.prepare('INSERT INTO cases VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(
     'case1',
     'PR-TEST',

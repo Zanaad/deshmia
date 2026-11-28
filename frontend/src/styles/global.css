@@ -9,8 +9,9 @@ body {
   background: var(--paper);
   color: var(--ink);
   font-family: var(--font-sans);
-  font-size: 15px;
-  line-height: 1.5;
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
 }
 
 h1,
@@ -18,55 +19,180 @@ h2,
 h3 {
   font-family: var(--font-serif);
   font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
   margin: 0;
 }
 
 h1 {
   font-size: 32px;
+  margin-bottom: var(--space-1);
 }
 
+/* Sections are ruled off like pages of a register */
 h2 {
-  font-size: 24px;
-  margin: var(--space-4) 0 var(--space-1);
+  font-size: 22px;
+  margin: var(--space-4) 0 var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--rule);
 }
 
 h3 {
   font-size: 18px;
 }
 
+p {
+  margin: 0 0 var(--space-2);
+}
+
+a {
+  color: var(--stamp);
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  color: var(--stamp-dark);
+}
+
+:focus-visible {
+  outline: 2px solid var(--stamp);
+  outline-offset: 2px;
+}
+
+/* Field labels: small, set like the column heads of a register */
 label {
+  display: block;
   font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--ink-muted);
+}
+
+label:has(input[type='checkbox'], input[type='radio']) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: 16px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--stamp);
 }
 
 input[type='text'],
 input[type='password'],
-input[type='url'] {
+input[type='url'],
+select {
   display: block;
   width: 100%;
-  margin-top: 4px;
-  padding: var(--space-1);
-  font: inherit;
+  min-height: 44px;
+  margin-top: 6px;
+  padding: 10px 12px;
+  /* Not inherited: the label around a field is small and bold */
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 400;
+  letter-spacing: 0;
   color: var(--ink);
-  background: var(--sheet);
+  background: var(--field);
   border: 1px solid var(--edge);
   border-radius: 2px;
+  transition: border-color 120ms;
 }
 
-button {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-1) var(--space-2);
+input:hover,
+select:hover {
+  border-color: var(--ink-muted);
+}
+
+input:focus,
+select:focus {
+  border-color: var(--stamp);
+}
+
+select {
+  width: auto;
+  min-width: 240px;
+  padding-right: 36px;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%235B6169' stroke-width='1.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  cursor: pointer;
+}
+
+input[type='file'] {
+  display: block;
+  margin-top: 6px;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--ink-muted);
+}
+
+input[type='file']::file-selector-button {
+  min-height: 40px;
+  margin-right: 12px;
+  padding: 0 16px;
   font: inherit;
+  font-weight: 600;
   color: var(--ink);
-  background: var(--sheet);
+  background: var(--field);
   border: 1px solid var(--edge);
   border-radius: 2px;
   cursor: pointer;
 }
 
+input[type='file']::file-selector-button:hover {
+  background: var(--paper);
+}
+
+/* One rhythm between stacked fields and the action under them */
+label:where(:not(:has(input[type='checkbox'], input[type='radio']))) {
+  margin-bottom: var(--space-3);
+}
+
+.form label {
+  margin-bottom: 0;
+}
+
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: 44px;
+  padding: 0 20px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--field);
+  border: 1px solid var(--edge);
+  border-radius: 2px;
+  cursor: pointer;
+  transition:
+    background 120ms,
+    border-color 120ms;
+}
+
+button:hover {
+  background: var(--paper);
+  border-color: var(--ink-muted);
+}
+
 button:disabled {
   color: var(--ink-muted);
+  background: var(--sheet);
   border-color: var(--rule);
   cursor: default;
 }
@@ -78,18 +204,65 @@ button.primary {
   border-color: var(--stamp);
 }
 
-:focus-visible {
-  outline: 2px solid var(--stamp);
-  outline-offset: 2px;
+button.primary:hover {
+  background: var(--stamp-dark);
+  border-color: var(--stamp-dark);
 }
 
-a {
-  color: var(--stamp);
+button.primary:disabled {
+  opacity: 0.5;
+}
+
+button.broken {
+  color: var(--broken);
+  border-color: var(--broken);
+}
+
+/* Yes / No choices */
+button[aria-pressed='true'] {
+  color: var(--sheet);
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
+fieldset {
+  border: 0;
+  border-top: 1px solid var(--rule);
+  margin: var(--space-3) 0;
+  padding: var(--space-3) 0 0;
+}
+
+legend {
+  float: left;
+  width: 100%;
+  margin-bottom: var(--space-2);
+  padding: 0;
+  font-weight: 600;
+}
+
+legend + * {
+  clear: left;
+}
+
+/* Login and account forms */
+.form {
+  display: grid;
+  gap: 20px;
+  max-width: 400px;
+  margin-top: var(--space-3);
 }
 
 .mono {
   font-family: var(--font-mono);
   font-size: 13px;
+}
+
+pre.mono {
+  margin: var(--space-3) 0;
+  padding: var(--space-2);
+  background: var(--paper);
+  border-left: 2px solid var(--stamp);
+  white-space: pre-wrap;
 }
 
 .caution {
@@ -108,9 +281,349 @@ a {
   color: var(--ink-muted);
 }
 
-fieldset {
+ul {
+  margin: 0 0 var(--space-2);
+  padding-left: 20px;
+}
+
+li {
+  margin-bottom: var(--space-1);
+}
+
+li::marker {
+  color: var(--stamp);
+}
+
+.lead {
+  font-size: 18px;
+}
+
+/* An aside in the margin of the page */
+.note {
+  padding: 12px var(--space-2);
+  color: var(--ink-muted);
+  background: var(--paper);
+  border-left: 2px solid var(--edge);
+}
+
+/* Safe page phone numbers: one ruled row each */
+.contacts {
+  margin: 0;
+}
+
+.contacts div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 12px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.contacts dd {
+  margin: 0;
+}
+
+.contacts .mono {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+/* A status, set like a small rubber stamp: word plus glyph, never color alone */
+.tag {
+  display: inline-block;
+  padding: 1px 8px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+}
+
+/* The verify page's in-tray */
+.dropzone {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+  padding: var(--space-4) var(--space-3);
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--ink-muted);
+  text-align: center;
+  background: var(--paper);
+  border: 1px dashed var(--edge);
+  border-radius: 2px;
+}
+
+.dropzone:hover {
+  border-color: var(--stamp);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Console header: a ruled bar the width of the page, content aligned with the sheet */
+.header {
+  background: var(--sheet);
+  border-bottom: 1px solid var(--rule);
+}
+
+.header-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  max-width: 840px;
+  min-height: 64px;
+  margin: 0 auto;
+  padding: var(--space-1) var(--space-2);
+}
+
+.brand {
+  font-family: var(--font-serif);
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.header-nav {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.header-nav a {
+  padding: 4px 0;
+  color: var(--ink-muted);
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+}
+
+.header-nav a:hover,
+.header-nav a.active {
+  color: var(--ink);
+  border-bottom-color: var(--stamp);
+}
+
+.header-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-left: auto;
+}
+
+/* Account menu: a native <details>, no shadow, 1 px rule */
+.menu {
+  position: relative;
+}
+
+.menu summary {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px var(--space-1);
+  list-style: none;
+  cursor: pointer;
+  border: 1px solid transparent;
+  border-radius: 2px;
+}
+
+.menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.menu[open] summary,
+.menu summary:hover {
+  border-color: var(--rule);
+}
+
+.menu-panel {
+  position: absolute;
+  right: 0;
+  z-index: 10;
+  display: grid;
+  min-width: 200px;
+  margin-top: 4px;
+  background: var(--sheet);
+  border: 1px solid var(--edge);
+  border-radius: 2px;
+}
+
+.menu-panel a,
+.menu-panel button {
+  justify-content: flex-start;
+  min-height: 0;
+  font-weight: 400;
+  padding: var(--space-1) var(--space-2);
+  color: var(--ink);
+  text-align: left;
+  text-decoration: none;
+  background: none;
   border: 0;
+  border-radius: 0;
+}
+
+.menu-panel > * + * {
   border-top: 1px solid var(--rule);
+}
+
+.menu-panel a:hover,
+.menu-panel button:hover {
+  background: var(--paper);
+}
+.menu summary {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.menu-panel button {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+}
+
+.menu-panel button[aria-current='true'] {
+  font-weight: 600;
+}
+
+.menu-code {
+  width: 40px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.menu-check {
+  margin-left: auto;
+  color: var(--stamp);
+}
+
+.menu-note {
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+h1.mono {
+  font-size: 28px;
+  letter-spacing: 0.02em;
+}
+
+/* One row of buttons or links, with any select beside them */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: var(--space-3) 0;
+}
+
+.actions select {
+  min-width: 0;
+  margin: 0;
+}
+
+/* A download link drawn as a button */
+a.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px var(--space-2);
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--ink);
+  border: 1px solid var(--edge);
+  border-radius: 2px;
+  background: var(--sheet);
+}
+
+a.button:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+/* Long addresses end in "…"; the full one is in the tooltip */
+.clip {
+  display: inline-block;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+/* A record's fields: label left, value right, one ruled row each */
+dl.record {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  margin: var(--space-3) 0;
+  border-top: 1px solid var(--rule);
+}
+
+dl.record > div {
+  display: contents;
+}
+
+dl.record dt,
+dl.record dd {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+dl.record dt {
+  padding-right: var(--space-2);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+dl.record dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  dl.record {
+    grid-template-columns: 1fr;
+  }
+
+  dl.record dt {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+}
+
+details.note {
+  margin-bottom: var(--space-3);
+}
+
+details.note summary {
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+details.note ol {
   margin: var(--space-2) 0;
-  padding: var(--space-2) 0 0;
+  padding-left: 20px;
 }

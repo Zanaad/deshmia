@@ -27,7 +27,7 @@ services:
 
   verifier:
     build:
-      context: .build/tlsn-extension/servers
+      context: vendor/tlsn-extension/servers
       dockerfile: verifier/Dockerfile
     environment:
       WEBHOOK_SECRET: ${WEBHOOK_SECRET:?}

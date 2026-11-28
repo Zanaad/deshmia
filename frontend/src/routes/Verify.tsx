@@ -1,5 +1,5 @@
 // Public verifier: checks a .deshmia file in this browser and uploads nothing (SPEC §15, §17.3 screen 7)
-import { DownloadSimpleIcon } from '@phosphor-icons/react';
+import { DownloadSimpleIcon, FileArrowUpIcon } from '@phosphor-icons/react';
 import { useState, type ChangeEvent, type DragEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { keysJsonSchema, opensslVerifyCommand, type Bundle } from '@deshmia/shared/bundle';
@@ -91,18 +91,9 @@ export function Verify() {
       <h1>{t('pages.verify')}</h1>
       <p>{t('verify.intro')}</p>
       {/* The in-tray: drop a file here or choose one (SPEC §17.3 screen 7) */}
-      <label
-        onDragOver={(e) => e.preventDefault()}
-        onDrop={onDrop}
-        style={{
-          display: 'block',
-          border: '1px dashed var(--edge)',
-          padding: 'var(--space-3)',
-          textAlign: 'center',
-        }}
-      >
+      <label onDragOver={(e) => e.preventDefault()} onDrop={onDrop} className="dropzone">
+        <FileArrowUpIcon size={32} weight="light" aria-hidden />
         {t('verify.drop')}
-        <br />
         <input type="file" accept=".deshmia,application/json" onChange={onFile} />
       </label>
       {showSamples && (
@@ -153,7 +144,7 @@ export function Verify() {
           )}
           {bundle && manifest && (
             <>
-              <dl>
+              <dl className="record">
                 <dt>{t('caseDetail.mode')}</dt>
                 <dd>{t(`trust.${manifest.mode}`)}</dd>
                 <dt>{t('verify.protocolNo')}</dt>

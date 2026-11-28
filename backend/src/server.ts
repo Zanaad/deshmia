@@ -1,5 +1,6 @@
 // Starts the API: env, DB, signing key check, the sealer, the 1-minute sweep, port 3000
 import { createApp } from './app.ts';
+import { seedAdmin } from './auth/staff.ts';
 import { config } from './config.ts';
 import { openDb } from './db/index.ts';
 import { createSealer } from './seal/index.ts';
@@ -7,6 +8,9 @@ import { loadSigningKey } from './seal/sign.ts';
 import { witnessFetcher } from './witness/fetch.ts';
 
 const db = openDb(config.DB_PATH);
+if (await seedAdmin(db, config.ADMIN_USERNAME, config.ADMIN_PASSWORD)) {
+  console.log('created the first admin from ADMIN_USERNAME'); // the name and password are never logged
+}
 // Refuses to start without the signing key (SPEC §12.2)
 const signingKey = await loadSigningKey(db, config.SIGNING_KEY_PATH);
 const seal = createSealer({

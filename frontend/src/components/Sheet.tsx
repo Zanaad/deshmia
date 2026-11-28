@@ -3,8 +3,18 @@ import type { ReactNode } from 'react';
 import { MarginColumn } from './MarginColumn.tsx';
 import styles from './Sheet.module.css';
 
-export function Sheet({ children, margin }: { children?: ReactNode; margin?: ReactNode }) {
-  if (margin === undefined) return <main className={styles.sheet}>{children}</main>;
+export function Sheet({
+  children,
+  margin,
+  narrow = false,
+}: {
+  children?: ReactNode;
+  margin?: ReactNode;
+  narrow?: boolean;
+}) {
+  if (margin === undefined) {
+    return <main className={`${styles.sheet} ${narrow ? styles.narrow : ''}`}>{children}</main>;
+  }
   return (
     <main className={`${styles.sheet} ${styles.withMargin}`}>
       <MarginColumn>{margin}</MarginColumn>

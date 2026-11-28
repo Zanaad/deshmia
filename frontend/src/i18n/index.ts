@@ -25,6 +25,16 @@ export function applyLang(code: Lang) {
   document.documentElement.lang = HTML_LANG[code];
 }
 
+// A visitor's choice, remembered in this browser only
+export function chooseLang(code: Lang) {
+  applyLang(code);
+  try {
+    localStorage.setItem('lang', code);
+  } catch {
+    // storage blocked: the choice lasts for this page only
+  }
+}
+
 void i18n.use(initReactI18next).init({
   resources: {
     sq: { translation: sq },

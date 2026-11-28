@@ -6,6 +6,7 @@ import { hash } from 'argon2';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import type { CreateMpcTlsCaptureResponse } from '@deshmia/shared/api-types';
 import { createApp } from '../src/app.ts';
+import { seedAdmin } from '../src/auth/staff.ts';
 import { decrypt } from '../src/crypto/case-keys.ts';
 import { openDb } from '../src/db/index.ts';
 import { AppError } from '../src/errors.ts';
@@ -78,12 +79,9 @@ const expireToken = (captureId: string) =>
     .run(captureId);
 
 beforeAll(async () => {
-  db.prepare('INSERT INTO caseworkers VALUES (?, ?, ?, ?)').run(
-    'cw1',
-    'ana',
-    await hash('correct horse battery'),
-    new Date().toISOString(),
-  );
+  db.prepare(
+    'INSERT INTO caseworkers (id, username, password_hash, created_at) VALUES (?, ?, ?, ?)',
+  ).run('cw1', 'ana', await hash('correct horse battery'), new Date().toISOString());
   server = app.listen(0);
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 });
@@ -390,4 +388,62 @@ it('seals a public Telegram post in the request, and rejects a missing one (SPEC
       ['witness', 'rejected', true],
     ]),
   );
+});
+
+it('admin from .env, forced password change, invites, roles and deactivation', async () => {
+  const signIn = async (username: string, password: string) => {
+    cookie = '';
+    // Its own client IP, so the earlier tests' logins don't hit the 5/min limit
+    const res = await call(
+      'POST',
+      '/auth/login',
+      { username, password },
+      { 'X-Forwarded-For': '203.0.113.9' },
+    );
+    cookie = res.setCookie.split(';')[0]!;
+    return res.status;
+  };
+  expect(await seedAdmin(db, 'boss', 'first password!')).toBe(true);
+  expect(await seedAdmin(db, 'other', 'first password!')).toBe(false); // once, while no admin exists
+
+  expect(await signIn('boss', 'first password!')).toBe(204);
+  expect((await call('GET', '/cases')).json.error.code).toBe('PASSWORD_CHANGE_REQUIRED');
+  expect(
+    (await call('POST', '/auth/password', { current: 'wrong', next: 'a'.repeat(12) })).json.error
+      .code,
+  ).toBe('BAD_CREDENTIALS');
+  expect(
+    (await call('POST', '/auth/password', { current: 'first password!', next: 'boss password 2' }))
+      .status,
+  ).toBe(204);
+  expect((await call('GET', '/auth/me')).json).toEqual({ username: 'boss', role: 'admin' });
+  const bossCookie = cookie;
+
+  const { token } = (await call('POST', '/invites', { role: 'caseworker' })).json;
+  cookie = '';
+  const join = (username: string) =>
+    call('POST', '/invites/accept', { token, username, password: 'new colleague' });
+  expect((await join('ana')).json.error.code).toBe('USERNAME_TAKEN');
+  const joined = await join('mira');
+  expect(joined.status).toBe(204);
+  expect((await join('mira2')).json.error.code).toBe('INVITE_INVALID'); // single use
+
+  cookie = joined.setCookie.split(';')[0]!;
+  expect((await call('GET', '/auth/me')).json.role).toBe('caseworker');
+  expect((await call('GET', '/staff')).json.error.code).toBe('FORBIDDEN');
+  expect((await call('POST', '/invites', { role: 'admin' })).json.error.code).toBe('FORBIDDEN');
+  const miraCookie = cookie;
+
+  cookie = bossCookie;
+  const { staff } = (await call('GET', '/staff')).json as {
+    staff: { id: string; username: string }[];
+  };
+  const id = (name: string) => staff.find((s) => s.username === name)!.id;
+  expect((await call('POST', `/staff/${id('boss')}/deactivate`, {})).json.error.code).toBe(
+    'LAST_ADMIN',
+  );
+  expect((await call('POST', `/staff/${id('mira')}/deactivate`, {})).status).toBe(204);
+  cookie = miraCookie;
+  expect((await call('GET', '/cases')).status).toBe(401); // her session ended
+  expect(await signIn('mira', 'new colleague')).toBe(401);
 });

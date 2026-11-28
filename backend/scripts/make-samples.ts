@@ -28,7 +28,9 @@ const thumbprint = await rfc7638Thumbprint(jwk);
 db.prepare(
   'INSERT INTO signing_keys (key_id, public_jwk, thumbprint, created_at) VALUES (?, ?, ?, ?)',
 ).run(keyId, JSON.stringify(jwk), thumbprint, now);
-db.prepare('INSERT INTO caseworkers VALUES (?, ?, ?, ?)').run('samples', 'samples', 'x', now);
+db.prepare(
+  'INSERT INTO caseworkers (id, username, password_hash, created_at) VALUES (?, ?, ?, ?)',
+).run('samples', 'samples', 'x', now);
 db.prepare('INSERT INTO cases VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(
   'case',
   'PR-DEMO',

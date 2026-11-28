@@ -6,7 +6,10 @@
     "caseDetail": "Case",
     "capture": "Capture a post",
     "seal": "Sealed record",
-    "verify": "Verify a record"
+    "verify": "Verify a record",
+    "password": "Change password",
+    "staff": "Staff",
+    "invite": "Join Dëshmia"
   },
   "verify": {
     "intro": "Choose a .deshmia file. It is checked in this browser and is not uploaded anywhere.",
@@ -173,6 +176,11 @@
     "policyIdMismatch": "The captured post is not the one that was requested.",
     "policyBodyNotJson": "The response could not be read.",
     "tsaUnavailable": "No timestamp authority could be reached, so the capture was not sealed.",
+    "forbidden": "Only an admin can do this.",
+    "passwordChangeRequired": "Please choose a new password first.",
+    "inviteInvalid": "This invite link is not valid. It may have expired or been used already.",
+    "usernameTaken": "This username is already taken.",
+    "lastAdmin": "The last admin cannot be deactivated.",
     "internal": "Something went wrong. Please try again."
   },
   "common": {
@@ -182,7 +190,10 @@
   },
   "console": {
     "language": "Language",
-    "home": "Case register"
+    "home": "Case register",
+    "account": "Account",
+    "signOut": "Sign out",
+    "signedInAs": "Signed in as {{username}}"
   },
   "stamp": {
     "idle": "Not sealed yet",
@@ -194,7 +205,8 @@
   "login": {
     "username": "Username",
     "password": "Password",
-    "submit": "Sign in"
+    "submit": "Sign in",
+    "subtitle": "ASTRA evidence register"
   },
   "register": {
     "newCase": "New case",
@@ -256,7 +268,7 @@
     "understand": "I understand the risk",
     "url": "Post address",
     "start": "Start capture",
-    "noBrowser": "The capture browser is not running. Start it with capture.sh.",
+    "noBrowser": "The capture extension is not active in this browser. Open this app in the ASTRA capture Chrome profile, as shown above.",
     "notAvailable": "This capture type is not available yet.",
     "pluginFailed": "The capture browser reported an error, so the capture was stopped.",
     "timeout": "No result after 12 minutes, so the capture was stopped.",
@@ -270,6 +282,15 @@
       "timestamp": "waiting for the timestamp authority",
       "sealed": "sealed",
       "fetching": "fetching the public page"
+    },
+    "kit": {
+      "title": "Capture extension for X",
+      "download": "Open the extension in the Chrome Web Store",
+      "steps": [
+        "Once per computer: in Chrome, click the profile picture at the top right, then Add, and create a profile named ASTRA capture. No Google account is needed.",
+        "In that profile, open the link below and click Add to Chrome.",
+        "Always capture from that profile: sign in to this app and to X there, and nowhere else."
+      ]
     }
   },
   "seal": {
@@ -321,5 +342,41 @@
         "Who wrote it."
       ]
     }
+  },
+  "account": {
+    "passwordNote": "At least 12 characters. Other devices are signed out after the change.",
+    "current": "Current password",
+    "new": "New password",
+    "repeat": "Repeat the new password",
+    "save": "Save password",
+    "tooShort": "The password must have at least 12 characters.",
+    "differ": "The two passwords are not the same.",
+    "inviteNote": "A colleague at ASTRA invited you. Choose a username and a password.",
+    "usernameRule": "3 to 32 characters: lowercase letters, digits, dot, dash or underscore.",
+    "join": "Create account"
+  },
+  "staff": {
+    "invite": "Invite a colleague",
+    "inviteNote": "The link works once and for 24 hours. Give it to your colleague in person or through a channel only they can read.",
+    "createInvite": "Create invite link",
+    "link": "Invite link",
+    "colleagues": "Colleagues",
+    "role": "Role",
+    "since": "Since",
+    "status": "Status",
+    "active": "active",
+    "inactive": "deactivated",
+    "deactivate": "Deactivate",
+    "confirmDeactivate": "Confirm: deactivate",
+    "roles": {
+      "admin": "Admin",
+      "caseworker": "Caseworker"
+    }
+  },
+  "languages": {
+    "sq": "Shqip",
+    "en": "English",
+    "mk": "Македонски",
+    "bcms": "BCMS"
   }
 }

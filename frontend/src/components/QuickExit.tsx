@@ -1,4 +1,4 @@
-// Double-Esc / Close quick exit, and the 5-minute idle auto-lock on console routes (SPEC §17.2)
+// Double-Esc quick exit: Close on the safe page, Sign out in the console, plus its 5-minute idle lock (SPEC §17.2)
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api.ts';
@@ -11,30 +11,35 @@ function leave() {
   location.replace(String(import.meta.env.VITE_QUICK_EXIT_URL));
 }
 
-export function QuickExit({ autoLock = false }: { autoLock?: boolean }) {
+// Staff: the case is hidden and protected at once; the sign-in page shows no case data
+function signOut() {
+  sessionStorage.clear();
+  void api('/auth/logout', {})
+    .catch(() => undefined)
+    .finally(() => location.replace('/login'));
+}
+
+export function QuickExit({ console = false }: { console?: boolean }) {
   const { t } = useTranslation();
+  const exit = console ? signOut : leave;
 
   useEffect(() => {
     let lastEsc = 0;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
-      if (e.timeStamp - lastEsc < 1000) leave();
+      if (e.timeStamp - lastEsc < 1000) exit();
       lastEsc = e.timeStamp;
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [exit]);
 
   useEffect(() => {
-    if (!autoLock) return;
+    if (!console) return;
     let timer = 0;
-    const lock = () =>
-      void api('/auth/logout', {})
-        .catch(() => undefined)
-        .finally(() => location.replace('/login'));
     const reset = () => {
       clearTimeout(timer);
-      timer = window.setTimeout(lock, IDLE_MS);
+      timer = window.setTimeout(signOut, IDLE_MS);
     };
     const events = ['pointerdown', 'pointermove', 'keydown', 'scroll'];
     events.forEach((e) => window.addEventListener(e, reset, { passive: true }));
@@ -43,11 +48,11 @@ export function QuickExit({ autoLock = false }: { autoLock?: boolean }) {
       clearTimeout(timer);
       events.forEach((e) => window.removeEventListener(e, reset));
     };
-  }, [autoLock]);
+  }, [console]);
 
   return (
-    <button type="button" onClick={leave} style={{ float: 'right' }}>
-      {t('quickExit.close')}
+    <button type="button" onClick={exit}>
+      {t(console ? 'console.signOut' : 'quickExit.close')}
     </button>
   );
 }

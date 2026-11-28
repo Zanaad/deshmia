@@ -9,7 +9,7 @@ Seals abusive X and Telegram posts into tamper-evident `.deshmia` bundles for th
 - SPEC vs. `vendor/tlsn-extension/` conflict: the source wins. Stop and report; don't redesign.
 - Need a SPEC §23 human output (fixture, key, certificate)? Stop and ask.
 - **Never commit, push, stage, branch, stash or otherwise change git state.** The devs commit and push themselves.
-- Never edit or build inside `vendor/`; use `infra/build-extension.sh`. Never print or expose secrets.
+- Never edit or build inside `vendor/` (Docker only reads it). Never print or expose secrets.
 - Packages only from SPEC §3 unless a human agrees.
 
 ## Commands
@@ -21,7 +21,6 @@ npm run dev -w backend                              # :3000
 npm run dev -w frontend                             # :5173
 npm run keygen -w backend
 npm run create-caseworker -w backend -- <username>
-infra/build-extension.sh                            # into .build/
 docker compose up --build -d
 ```
 
@@ -44,4 +43,4 @@ docker compose up --build -d
 
 ## Out of scope
 
-Other platforms as capture sources (Instagram, Facebook, TikTok, Viber, WhatsApp, private Telegram; a client's file from any of them can be sealed with intake), mobile apps, media downloads, blockchain/IPFS, multiple NGOs/roles/registration/SSO, AI features, takedown requests, anything not in SPEC.
+Other platforms as capture sources (Instagram, Facebook, TikTok, Viber, WhatsApp, private Telegram; a client's file from any of them can be sealed with intake), mobile apps, media downloads, blockchain/IPFS, multiple NGOs, roles beyond admin and caseworker, public registration, SSO, AI features, takedown requests, anything not in SPEC.
