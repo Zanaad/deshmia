@@ -31,7 +31,10 @@ export async function api<T = void>(path: string, body?: unknown): Promise<T> {
       code: 'INTERNAL',
       messageKey: 'errors.internal',
     };
-    if (code === 'PASSWORD_CHANGE_REQUIRED') location.replace('/password');
+    // Already on /password: no reload, or a background request would loop the page
+    if (code === 'PASSWORD_CHANGE_REQUIRED' && location.pathname !== '/password') {
+      location.replace('/password');
+    }
     throw new ApiError(code, messageKey, res.status);
   }
   return (res.status === 204 ? undefined : await res.json()) as T;

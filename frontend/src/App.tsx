@@ -110,7 +110,8 @@ function ConsoleLayout() {
           </div>
         </div>
       </header>
-      {me && !signedOut && <DangerAlerts />}
+      {/* Not before the first password change: every staff request is refused until then */}
+      {me && !signedOut && pathname !== '/password' && <DangerAlerts />}
       <Outlet />
     </>
   );
