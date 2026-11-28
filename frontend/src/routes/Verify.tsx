@@ -146,6 +146,11 @@ export function Verify() {
               </li>
             ))}
           </ol>
+          {result.bodyAltered && (
+            <p role="alert" className="broken">
+              ✕ {t('verify.bodyChanged')}
+            </p>
+          )}
           {bundle && manifest && (
             <>
               <dl>
@@ -153,7 +158,7 @@ export function Verify() {
                 <dd>{t(`trust.${manifest.mode}`)}</dd>
                 <dt>{t('verify.protocolNo')}</dt>
                 <dd className="mono">{manifest.protocol_no}</dd>
-                <FieldRows fields={manifest.fields} />
+                <FieldRows fields={manifest.fields} changed={result.changed} />
                 <dt>{t('verify.notRevealed')}</dt>
                 <dd>
                   {manifest.not_revealed.length === 0

@@ -341,8 +341,11 @@ it('seals intake from four fields only, and the sweep retries the TSA (SPEC §5.
     captured_at: row.received_at,
   });
 
-  // Both TSAs down: pending, never expired; the next sweep seals it
+  // Both TSAs down: pending, never expired; the next sweep seals it.
+  // An unreadable row, retried first, neither blocks it nor stops later sweeps
   tsaUp = false;
+  const broken = (await post({ ...file, fileSha256: 'c'.repeat(64) })).json;
+  db.prepare("UPDATE captures SET revealed_enc = x'00' WHERE id = ?").run(broken.captureId);
   const held = (await post({ ...file, fileSha256: 'b'.repeat(64) })).json;
   expect(held.status).toBe('pending');
   await sweep();
@@ -350,6 +353,7 @@ it('seals intake from four fields only, and the sweep retries the TSA (SPEC §5.
   tsaUp = true;
   await sweep();
   expect((await call('GET', `/captures/${held.captureId}`)).json.status).toBe('sealed');
+  expect((await call('GET', `/captures/${broken.captureId}`)).json.status).toBe('pending');
 });
 
 it('seals a public Telegram post in the request, and rejects a missing one (SPEC §5.2, §11.3)', async () => {

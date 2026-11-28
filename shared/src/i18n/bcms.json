@@ -56,6 +56,9 @@
     "drop": "Ispustite .deshmia datoteku ovdje ili je odaberite.",
     "notRevealed": "Nije otkriveno",
     "notRevealedNone": "Ništa nije zadržano.",
+    "changedField": "promijenjeno nakon pečaćenja",
+    "sealedValue": "Zapečaćeni odgovor kaže:",
+    "bodyChanged": "Sam zapečaćeni odgovor je promijenjen, pa se podaci ne mogu uporediti s njim.",
     "dirs": {
       "sent": "poslano",
       "recv": "primljeno"

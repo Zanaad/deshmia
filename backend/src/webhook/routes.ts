@@ -81,17 +81,24 @@ export function webhook({ db, masterKey, tokens, seal, secret, xApiHost }: Webho
   async function retry() {
     if (retrying) return;
     retrying = true;
-    const rows = waiting.all() as {
-      id: string;
-      revealed_enc: Buffer;
-      case_id: string;
-      wrapped_key: Buffer;
-    }[];
-    for (const row of rows) {
-      const content = JSON.parse(decrypt(caseKey(row), row.revealed_enc, row.id).toString());
-      await sealAndAudit(row.id, content as ManifestContent).catch(() => undefined);
+    try {
+      const rows = waiting.all() as {
+        id: string;
+        revealed_enc: Buffer;
+        case_id: string;
+        wrapped_key: Buffer;
+      }[];
+      for (const row of rows) {
+        try {
+          const content = JSON.parse(decrypt(caseKey(row), row.revealed_enc, row.id).toString());
+          await sealAndAudit(row.id, content as ManifestContent);
+        } catch {
+          // This row stays pending; the rest are still sealed. Nothing is logged: content never is
+        }
+      }
+    } finally {
+      retrying = false;
     }
-    retrying = false;
   }
   return { router, retry };
 }

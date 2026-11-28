@@ -9,6 +9,12 @@ import { xPostFields } from '@deshmia/shared/x-post';
 export const STEPS = ['format', 'integrity', 'signer', 'signature', 'time'] as const;
 export type StepName = (typeof STEPS)[number];
 
+// A field whose value differs from what the sealed response says (SPEC §15 step 2)
+export interface FieldChange {
+  field: string;
+  sealed: unknown;
+}
+
 export interface Verification {
   intact: boolean;
   failed?: StepName;
@@ -16,6 +22,8 @@ export interface Verification {
   bundle?: Bundle;
   time?: TsaInfo;
   keyId?: string; // the keys.json entry that matched step 3
+  changed?: FieldChange[];
+  bodyAltered?: boolean; // the sealed response no longer matches its own hash
 }
 
 export const fromB64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
@@ -32,12 +40,19 @@ export function readHtml(html: string): HtmlNode {
   return wrap(doc);
 }
 
-// Step 2 also re-derives: the body matches its hash, and the post's fields match the body (SPEC §13.1)
-async function bodyConsistent(bundle: Bundle): Promise<boolean> {
+// Step 2 also re-derives: the body matches its hash, and the post's fields match the body (SPEC §13.1).
+// It names each field that differs, so the page can mark it
+async function rederive(
+  bundle: Bundle,
+): Promise<{ ok: boolean; changed: FieldChange[]; bodyAltered: boolean }> {
   const { manifest } = bundle;
-  if (manifest.mode === 'intake') return true; // no response: only the file's hash is sealed (SPEC §5.4)
+  const unchanged = { changed: [], bodyAltered: false };
+  if (manifest.mode === 'intake') return { ok: true, ...unchanged }; // only the file's hash is sealed (SPEC §5.4)
   const body = fromB64(manifest.response.body_b64);
-  if ((await sha256Hex(body)) !== manifest.response.body_sha256) return false;
+  if ((await sha256Hex(body)) !== manifest.response.body_sha256) {
+    return { ok: false, changed: [], bodyAltered: true };
+  }
+  let derived: Record<string, unknown>;
   try {
     const fields =
       manifest.mode === 'witness'
@@ -46,10 +61,19 @@ async function bodyConsistent(bundle: Bundle): Promise<boolean> {
             manifest.request.url,
           )
         : xPostFields(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(body)));
-    return canonicalJson(fields) === canonicalJson(manifest.fields);
+    if (!fields || typeof fields === 'string') return { ok: false, ...unchanged }; // unreadable
+    derived = fields;
   } catch {
-    return false;
+    return { ok: false, ...unchanged };
   }
+  const changed = Object.entries(manifest.fields)
+    .filter(([field, value]) => canonicalJson(value) !== canonicalJson(derived[field] ?? null))
+    .map(([field]) => ({ field, sealed: derived[field] }));
+  return {
+    ok: canonicalJson(derived) === canonicalJson(manifest.fields),
+    changed,
+    bodyAltered: false,
+  };
 }
 const canonicalJson = (v: unknown) => new TextDecoder().decode(canonicalBytes(v));
 
@@ -115,10 +139,10 @@ export async function verifyBundle(text: string, keys: KeysJson): Promise<Verifi
       (k.valid_to === null || at <= Date.parse(k.valid_to)),
   );
 
+  const body = await rederive(bundle);
   const results: Record<StepName, boolean> = {
     format: true,
-    integrity:
-      (await sha256Hex(bytes)) === bundle.manifest_sha256 && (await bodyConsistent(bundle)),
+    integrity: (await sha256Hex(bytes)) === bundle.manifest_sha256 && body.ok,
     signer: signer !== undefined,
     signature: await signatureValid(bundle, bytes),
     time:
@@ -134,5 +158,7 @@ export async function verifyBundle(text: string, keys: KeysJson): Promise<Verifi
     bundle,
     time: token,
     keyId: signer?.key_id,
+    changed: body.changed,
+    bodyAltered: body.bodyAltered,
   };
 }

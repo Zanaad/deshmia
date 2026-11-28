@@ -56,6 +56,9 @@
     "drop": "Drop a .deshmia file here, or choose one.",
     "notRevealed": "Not revealed",
     "notRevealedNone": "Nothing was withheld.",
+    "changedField": "changed after sealing",
+    "sealedValue": "The sealed response says:",
+    "bodyChanged": "The sealed response itself was changed, so its details cannot be checked against it.",
     "dirs": {
       "sent": "sent",
       "recv": "received"

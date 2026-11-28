@@ -51,6 +51,20 @@ it('passes an intact bundle and names the first failing step of a broken one', a
   ) as Bundle;
   rehashed.manifest_sha256 = await sha256Hex(canonicalBytes(rehashed.manifest));
   expect(await failedStep(JSON.stringify(rehashed))).toBe('integrity');
+  // The page can name the changed field and show what the sealed response says (SPEC ยง15 step 2)
+  const sealedText = (
+    JSON.parse(intact) as Bundle & { manifest: { fields: { full_text: string } } }
+  ).manifest.fields.full_text;
+  expect(result.changed).toEqual([]);
+  expect((await verifyBundle(JSON.stringify(rehashed), keys)).changed).toEqual([
+    { field: 'full_text', sealed: sealedText },
+  ]);
+  // An edited response no longer matches its own hash: it is reported as such, not field by field
+  const bodyEdit = await verifyBundle(
+    edit((b) => ((b.manifest as { response: { body_b64: string } }).response.body_b64 = 'e30=')),
+    keys,
+  );
+  expect(bodyEdit).toMatchObject({ failed: 'integrity', bodyAltered: true, changed: [] });
 
   // A foreign key, and ASTRA's key outside its validity window
   const foreign = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, [
@@ -150,5 +164,7 @@ it('re-derives a Telegram post from the sealed page, as the API reads it (SPEC ย
   // Integrity passes; the signature fails only because this manifest was never sealed
   expect(await failedStep(await rehash(witness))).toBe('signature');
   const edited = { ...witness, fields: { ...witness.fields, post_text: 'I know you work hard' } };
-  expect(await failedStep(await rehash(edited))).toBe('integrity');
+  const editedResult = await verifyBundle(await rehash(edited), keys);
+  expect(editedResult.failed).toBe('integrity');
+  expect(editedResult.changed).toEqual([{ field: 'post_text', sealed: witness.fields.post_text }]);
 });
