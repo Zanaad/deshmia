@@ -158,6 +158,33 @@ Limits: `mediaType` is `image/png`, `image/jpeg`, `image/webp`, `application/pdf
 
 **Trust ladder**, shown on the seal sheet and the verifier: `mpc-tls` "Proven at source", `witness` "Fetched from a public page", `intake` "Received by ASTRA".
 
+### 5.5 Her access (M10a)
+
+The client can see her case's records and, if allowed, download her certificates. **She has no account**: no username, email, phone or recovery (CLAUDE.md invariant 15).
+
+1. **Code.** On the case page a caseworker creates an access code: the case code plus two groups of 4 from the case-code alphabet, e.g. `PR-7Q4K-H3XM-92PD`. It's shown once, given to her in person, and stored as an Argon2id hash. One code per case; creating a new one replaces it. Cancelling deletes it. Either way her open sessions end.
+2. **Lock.** 5 wrong codes for a case lock it (`locked_at`); only a new code unlocks it. The answer to a wrong, locked or unknown code is the same: `CLIENT_CODE_INVALID`.
+3. **Where.** `<SAFE_HOST>/k`, a separate Vite entry (`access.html`) with the safe page's neutral title and icon. The safe page itself is unchanged. Only `/api/client/*` reaches the API from that host.
+4. **Session.** Cookie `deshmia_cid`: HttpOnly, SameSite=Strict, Secure in production, and **no Max-Age**, so it ends with the browser. Stored as SHA-256 in `client_sessions`; ends after 15 minutes idle or 2 hours at most. Quick exit (Esc twice / Close) and 15 idle minutes sign her out and leave to `VITE_QUICK_EXIT_URL`. Nothing is written to her browser's storage, and the code field doesn't invite the browser to save it.
+5. **What she sees.** Her sealed records (protocol no., sealed time, type); a record's fields open only on tap. Downloads (bundle, PDF) only when the caseworker allowed them for the case (`cases.client_downloads`, off by default), each with a warning that it saves a file on the device.
+
+### 5.6 What she sends, under-18 cases, the danger button (M10b)
+
+Speed over detail: she taps, sends and leaves. The caseworker sorts everything later.
+
+1. **Her file.** "Send a photo or file" asks one question first: "Does it show anyone under 18 in a sexual or intimate way?" Yes → nothing is sent, and she's told to report it to the police or the hotline (invariant 12). No → her photos or files open; picking one sends it at once.
+   - `POST /client/uploads/file`: the raw body, with `Content-Type` one of the §5.4 types, 1 B–20 MB.
+   - The API seals its fingerprint as `intake` (platform `other`, "Received by ASTRA") in the same request, and stores the bytes in `client_uploads`, AES-256-GCM with the case key (aad = upload id). They are never logged; this is the one exception in invariant 14.
+2. **Her link.** "Send a link": she pastes it and taps Send. `POST /client/uploads/link { url }` accepts http(s) only. It's stored encrypted, with a platform guessed from the host (`guessPlatform`: x, telegram, instagram, facebook, tiktok, other). Links aren't sealed; the caseworker captures them.
+3. **Budget.** Files and links together: 10 a day per case.
+4. **"From her"** on the case page: date, new/done, type, and the file (opened in the staff browser; images inline, others as a download, with a `sandbox` CSP) or the link. A link to X or Telegram has "Capture now", which opens Capture with `?url=`. Mark done, or delete.
+5. **Under 18.** A case can be marked `client_under18`. It shows a child-protection note to the caseworker (guardian or child-protection service, per ASTRA's policy and the law). Nothing else changes.
+6. **Her country.** `cases.country` (AL, XK, MK, RS, BA, ME, HR) picks the danger button's number from `EMERGENCY_NUMBERS`. Those are filled only from §23 verified numbers; until then the button uses 112 and the case page shows "to be confirmed".
+7. **Danger button.** Always at the top of her page, before and after the code. It is a `tel:` link, so one tap opens the dialer with the number; she taps call. **A web page cannot call or send a location to the police itself.** The phone may share her location with the emergency service during the call (Advanced Mobile Location, where supported). Signed in, the same tap also does `POST /client/alert`, an urgent alert for ASTRA's 24/7 duty line. Her location (`POST /client/alert/:id/location { lat, lng, accuracy }`) follows if the browser gets her permission, within 10 minutes of the alert.
+   - Alerts are stored in `danger_alerts`, the location encrypted with the case key, and deleted after 7 days.
+   - Every staff screen checks `GET /alerts` every 15 s and shows unseen ones as a red band: case code, time, and coordinates as text plus a `geo:` link. The location is never sent to a map website. "Seen" is logged with who.
+   - On her page `/k`, `Permissions-Policy` allows `geolocation=(self)`.
+
 ## 6. The deshmia-x plugin
 
 ### 6.1 Behaviour
@@ -234,13 +261,30 @@ JSON in and out. Bodies are validated by the zod schemas in `shared/src/api-type
 | `GET /auth/capture-token` | Caddy only | headers | `200` / `401`, empty |
 | `GET /cases` | session | — | `{ cases: [{ id, code, createdAt, sealCount, lastSealAt, lastProtocolNo }] }` |
 | `POST /cases` | session | `{ consent: true, safety: { sharedPassword, hisEmailOrPhone, safeNow } }` (booleans) | `{ id, code, recommendedMode: "mpc-tls" \| "defer" }` |
-| `GET /cases/:id` | session | — | `{ id, code, recommendedMode, captures: [{ id, mode, status, targetUrl, createdAt, rejectReason?, sealId? }] }` |
+| `GET /cases/:id` | session | — | `{ id, code, recommendedMode, captures: [{ id, mode, status, targetUrl, createdAt, rejectReason?, sealId? }], clientAccess: { status: "none" \| "active" \| "locked", createdAt, downloadsAllowed } }` |
 | `POST /cases/:id/captures` | session | `{ mode, targetUrl }`; intake: `{ mode, fileSha256, sizeBytes, mediaType, platform }` (§5.4) | mpc-tls: `{ captureId, token, verifierUrl, proxyUrl, expiresAt }`. witness and intake: `{ captureId, status, sealId?, rejectReason? }` |
 | `GET /captures/:id` | session | — | `{ status, rejectReason?, sealId? }` |
 | `POST /captures/:id/abandon` | session | `{ reason }` (≤ 200 chars) | `204` |
 | `GET /seals/:id` | session | — | `{ id, protocolNo, caseCode, mode, manifest, tsaGenTime, keyId }` |
 | `GET /seals/:id/bundle` | session | — | `.deshmia` attachment, filename = protocol_no with `/` → `-` |
 | `GET /seals/:id/certificate.pdf?lang=` | session | — | PDF |
+| `POST /cases/:id/client-code` | session | — | `{ code }`, shown once (§5.5); replaces any code |
+| `POST /cases/:id/client-code/cancel` | session | — | `204` |
+| `POST /cases/:id/client-downloads` | session | `{ allowed }` | `204` |
+| `POST /client/login` | none | `{ code }` | `204` + `deshmia_cid` cookie |
+| `POST /client/logout` | client | — | `204` |
+| `GET /client/case` | client | — | `{ downloadsAllowed, records: [{ sealId, protocolNo, mode, sealedAt }] }` |
+| `GET /client/seals/:id` | client | — | `{ protocolNo, mode, fields }`, her case only |
+| `GET /client/seals/:id/bundle`, `/certificate.pdf?lang=` | client, downloads allowed | — | as the staff routes |
+| `POST /client/uploads/file` | client | raw file, `Content-Type` §5.4 type, ≤ 20 MB | `204`; sealed as intake (§5.6) |
+| `POST /client/uploads/link` | client | `{ url }` (http/https) | `204` |
+| `POST /client/alert` | client | `{}` or `{ lat, lng, accuracy }` | `{ id }` |
+| `POST /client/alert/:id/location` | client | `{ lat, lng, accuracy }` | `204`, within 10 min |
+| `GET /alerts` | session | — | `{ alerts: [{ id, caseId, caseCode, createdAt, seenAt, location }] }`, last 7 days |
+| `POST /alerts/:id/seen` | session | — | `204` |
+| `POST /cases/:id/settings` | session | `{ under18, country }` | `204` |
+| `GET /cases/:id/uploads/:uid/file` | session | — | her file, decrypted |
+| `POST /cases/:id/uploads/:uid` | session | `{ action: "opened" \| "done" \| "delete" }` | `204` |
 | `GET /keys` | none | — | Same JSON as `keys.json` (§13.2) |
 | `POST /internal/webhook` | `X-Deshmia-Webhook-Secret` | verifier payload | `204` |
 
@@ -534,7 +578,7 @@ Calm, short, procedural. Never "victim"; use "client" or "person".
    - On `defer`, show in `--caution`: "Capturing now may alert the other person. If the post is public, use the public link option, or seal a screenshot she brings as a file. Otherwise, consider capturing later from a safer setup."
 4. **Case detail:** capture rows with status words, and "New capture".
 5. **Capture:**
-   - First "Does this content show a person under 18?". On yes: "Do not capture this. Report it to the police cybercrime unit and the national hotline. Dëshmia will not store it."
+   - First "Does this content show anyone under 18 in a sexual or intimate way?". On yes: "Do not capture this. Report it to the police cybercrime unit and the national hotline. Dëshmia will not store it." Under-18 clients are allowed (§5.6); only this content is refused.
    - Then the tabs "Logged-in post (X)" and "Public link (Telegram channel)": URL field, Start, and a live mono log (`waiting for capture browser … proving … received … sealed`). A third tab, "File from the client", per §5.4.
    - The X tab has a "Capture extension for X" box (open while `window.tlsn` is missing): the three steps of §20.5 and a link to the Web Store listing.
    - Rejections show the error's sentence.
@@ -565,7 +609,7 @@ The never-break rules are in CLAUDE.md. Concrete settings:
 - **CSP** (production frontend build): `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' <API_ORIGIN>; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`.
 - **Safe host:** the same headers, `Cache-Control: no-store`, and the CSP above with `connect-src 'none'` and `form-action 'none'`.
 - **CORS:** only `APP_ORIGIN`, with credentials.
-- **Rate limits:** login, password change and invite acceptance 5/min/IP; capture creation 20/h per caseworker; witness 10/h per caseworker; intake 30/h per caseworker; `/auth/capture-token` 60/min/IP.
+- **Rate limits:** login, password change, invite acceptance and client login 5/min/IP; client codes lock after 5 wrong tries (§5.5); capture creation 20/h per caseworker; witness 10/h per caseworker; intake 30/h per caseworker; `/auth/capture-token` 60/min/IP.
 - **Logs:** redact `X-Forwarded-Uri` (it contains tokens).
 
 ## 19. Configuration (`.env.example`)
@@ -616,7 +660,7 @@ webhooks:
 - `{$APP_HOST}`, `{$VERIFY_HOST}`: the frontend build with SPA fallback, plus the CSP and headers. `{$APP_HOST}` also proxies `/api/*` to `api:3000` with the prefix stripped, and answers `/api/internal/*` with 404.
 - `{$API_HOST}`: `reverse_proxy api:3000`, except `/internal/*` → 404.
 - `{$NOTARY_HOST}`: the token gate (§7).
-- `{$SAFE_HOST}`: `safe.html` for every path except `/assets/*`, with the headers, CSP and `Cache-Control: no-store`.
+- `{$SAFE_HOST}`: `safe.html` for every path except `/assets/*`, with the headers, CSP and `Cache-Control: no-store`. Two exceptions (§5.5): `/k` serves `access.html` with `connect-src 'self'`, and `/api/client/*` goes to the API with the prefix stripped; every other `/api/*` is 404.
 
 ### 20.4 Verifier build
 
@@ -663,6 +707,8 @@ EC2 `t3.medium`, Ubuntu 24.04, `eu-central-1`. Port 22 open to team IPs only; 80
 - **M6 Console UI.** Screens 1–6, stamp, i18n (`en` and `sq` complete), quick exit, auto-lock. *Check:* the full mpc-tls flow in the browser with the stamp animation.
 - **M7 PDF, verifier polish, Macedonian and BCMS.** The certificate; verify screen with stamp states and the field diff; `mk` and `bcms` everywhere `sq` and `en` are: console, verify page, safe page, PDF. One `LANGS` list; the full Plex TTFs in the PDF. *Check:* the PDF renders ë, ç and Cyrillic; the QR opens the verifier; all four locale files have the same keys; every screen and the PDF render in all four with no missing glyphs.
 - **M8 Demo assets.** `make-samples.ts` writes three bundles to `frontend/public/samples/`: one intact, one with "I know where you work" changed to "I know you work hard" in `full_text`, and one signed with a throwaway key. Plus `intake.deshmia` with its original `intake.txt`. *Check:* INTACT, BROKEN at step 2, BROKEN at step 3; the intake sample is INTACT and ✓ MATCH with `intake.txt`.
+- **M10a Her access.** §5.5: the access code on the case page, `/k` on the safe host, her records and allowed downloads. *Check:* code create/cancel/lock, her session ends with quick exit, the browser or 15 idle minutes, and she reaches only her own case.
+- **M10b What she sends, under-18 cases, danger button.** §5.6. *Check:* a file sealed at once and stored encrypted, a link with its platform guess, both on the case page; the intimate-content question stops a file; the danger button dials the case country's number and, signed in, alerts every staff screen; alerts deleted after 7 days.
 
 Polish, only on request: a public chain-head page, a Discord DM plugin.
 

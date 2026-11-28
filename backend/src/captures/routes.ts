@@ -33,49 +33,17 @@ export interface CaptureRouteDeps {
   fetchWitness: FetchWitness;
 }
 
-export function capturesRouter(deps: CaptureRouteDeps): Router {
-  const { db, masterKey, seal, requireSession, tokens, status, notaryOrigin, xApiHost } = deps;
-  const { fetchWitness } = deps;
-  const caseExists = db.prepare('SELECT 1 FROM cases WHERE id = ?');
-  const caseKey = db.prepare('SELECT wrapped_key FROM cases WHERE id = ?');
-  const insert = db.prepare(
-    `INSERT INTO captures (id, case_id, mode, target_url, status, created_at)
-     VALUES (?, ?, 'mpc-tls', ?, 'pending', ?)`,
-  );
+// Witness, intake and her uploads: stored, judged and sealed in the request (SPEC §5.2, §5.4, §5.6)
+export function receiver(db: Db, masterKey: Buffer, seal: Sealer) {
   // Content is stored encrypted (SPEC §12.3) so the sweep can retry the TSA (§12.5)
   const insertReceived = db.prepare(
     `INSERT INTO captures (id, case_id, mode, target_url, status, reject_reason, revealed_enc,
        created_at, received_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
-  const poll = db.prepare(
-    `SELECT p.status, p.reject_reason AS rejectReason, s.id AS sealId
-     FROM captures p LEFT JOIN seals s ON s.capture_id = p.id WHERE p.id = ?`,
-  );
-  const abandon = db.prepare(
-    "UPDATE captures SET status = 'abandoned' WHERE id = ? AND status = 'pending'",
-  );
   const audit = auditor(db);
-  const create = db.transaction((captureId: string, caseId: string, targetUrl: string) => {
-    insert.run(captureId, caseId, targetUrl, new Date().toISOString());
-    return tokens.issue(captureId);
-  });
-  // The extension turns https: into wss and anything else into ws (SPEC §2)
-  const wsOrigin = notaryOrigin.replace(/^http/, 'ws');
-  // SPEC §18: witness and intake have their own hourly budgets
-  const limits: Record<string, RequestHandler> = {
-    'mpc-tls': limit(3600_000, 20, true),
-    witness: limit(3600_000, 10, true),
-    intake: limit(3600_000, 30, true),
-  };
-  const limitByMode: RequestHandler = (req, res, next) => {
-    const mode = (req.body as { mode?: unknown } | undefined)?.mode;
-    return (limits[String(mode)] ?? limits['mpc-tls']!)(req, res, next);
-  };
-
-  // Witness and intake: stored, judged and sealed in this request (SPEC §5.2, §5.4)
-  async function sealReceived(
-    caseworkerId: string,
+  return async function sealReceived(
+    actor: string,
     caseId: string,
     wrappedKey: Buffer,
     mode: 'witness' | 'intake',
@@ -104,9 +72,9 @@ export function capturesRouter(deps: CaptureRouteDeps): Router {
       now,
       now,
     );
-    audit(caseworkerId, 'capture.create', captureId);
+    audit(actor, 'capture.create', captureId);
     if (!content) {
-      audit(caseworkerId, 'capture.rejected', captureId);
+      audit(actor, 'capture.rejected', captureId);
       return { captureId, status: 'rejected', rejectReason: code, sealId: null };
     }
     const sealed = await seal(captureId, content);
@@ -116,7 +84,44 @@ export function capturesRouter(deps: CaptureRouteDeps): Router {
       rejectReason: sealed.status === 'rejected' ? sealed.rejectReason : null,
       sealId: sealed.status === 'sealed' ? sealed.sealId : null,
     };
-  }
+  };
+}
+
+export function capturesRouter(deps: CaptureRouteDeps): Router {
+  const { db, masterKey, seal, requireSession, tokens, status, notaryOrigin, xApiHost } = deps;
+  const { fetchWitness } = deps;
+  const caseExists = db.prepare('SELECT 1 FROM cases WHERE id = ?');
+  const caseKey = db.prepare('SELECT wrapped_key FROM cases WHERE id = ?');
+  const insert = db.prepare(
+    `INSERT INTO captures (id, case_id, mode, target_url, status, created_at)
+     VALUES (?, ?, 'mpc-tls', ?, 'pending', ?)`,
+  );
+  const poll = db.prepare(
+    `SELECT p.status, p.reject_reason AS rejectReason, s.id AS sealId
+     FROM captures p LEFT JOIN seals s ON s.capture_id = p.id WHERE p.id = ?`,
+  );
+  const abandon = db.prepare(
+    "UPDATE captures SET status = 'abandoned' WHERE id = ? AND status = 'pending'",
+  );
+  const audit = auditor(db);
+  const create = db.transaction((captureId: string, caseId: string, targetUrl: string) => {
+    insert.run(captureId, caseId, targetUrl, new Date().toISOString());
+    return tokens.issue(captureId);
+  });
+  // The extension turns https: into wss and anything else into ws (SPEC §2)
+  const wsOrigin = notaryOrigin.replace(/^http/, 'ws');
+  // SPEC §18: witness and intake have their own hourly budgets
+  const limits: Record<string, RequestHandler> = {
+    'mpc-tls': limit(3600_000, 20, true),
+    witness: limit(3600_000, 10, true),
+    intake: limit(3600_000, 30, true),
+  };
+  const limitByMode: RequestHandler = (req, res, next) => {
+    const mode = (req.body as { mode?: unknown } | undefined)?.mode;
+    return (limits[String(mode)] ?? limits['mpc-tls']!)(req, res, next);
+  };
+
+  const sealReceived = receiver(db, masterKey, seal);
   const router = Router();
 
   router.post('/cases/:id/captures', requireSession, limitByMode, async (req, res) => {

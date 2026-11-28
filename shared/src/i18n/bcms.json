@@ -181,7 +181,8 @@
     "inviteInvalid": "Ovaj link za poziv nije važeći. Možda je istekao ili je već iskorišten.",
     "usernameTaken": "Ovo korisničko ime je zauzeto.",
     "lastAdmin": "Posljednji administrator ne može biti deaktiviran.",
-    "internal": "Nešto je pošlo po zlu. Pokušajte ponovo."
+    "internal": "Nešto je pošlo po zlu. Pokušajte ponovo.",
+    "clientCodeInvalid": "Ovaj kod ne radi. Zatraži novi od ASTRA-e."
   },
   "common": {
     "yes": "Da",
@@ -247,10 +248,42 @@
       "rejected": "odbijeno",
       "expired": "isteklo",
       "abandoned": "zaustavljeno"
+    },
+    "client": {
+      "title": "Njen pristup",
+      "none": "Nema pristupnog koda.",
+      "active": "Pristupni kod aktivan od {{date}} UTC.",
+      "locked": "Zaključan nakon 5 pogrešnih pokušaja. Kreirajte novi kod ili ga otkažite.",
+      "shown": "Dajte joj ovaj kod lično. Prikazuje se samo jednom:",
+      "where": "Otvara ga na {{url}}",
+      "create": "Kreiraj pristupni kod",
+      "replace": "Kreiraj novi kod",
+      "cancel": "Otkaži kod",
+      "downloads": "Smije preuzimati svoje potvrde",
+      "deferNote": "Neko joj možda provjerava telefon: dozvolite preuzimanje samo ako ima siguran uređaj."
+    },
+    "settings": {
+      "title": "Postavke slučaja",
+      "under18": "Klijentkinja je mlađa od 18 godina",
+      "under18Note": "Ona je dijete: uključite staratelja ili službu za zaštitu djece prema politici ASTRA-e i zakonu. Njene seksualne ili intimne slike se ovdje nikada ne čuvaju; idu policiji ili nacionalnoj liniji.",
+      "country": "Njena država (za broj dugmeta za opasnost)",
+      "numberToConfirm": "Još nema provjerenog broja za hitne slučajeve za ovu državu: njeno dugme za opasnost poziva 112."
+    },
+    "fromHer": {
+      "title": "Od nje",
+      "new": "novo",
+      "done": "završeno",
+      "file": "Datoteka",
+      "link": "Link",
+      "view": "Pogledaj",
+      "capture": "Sačuvaj sada",
+      "markDone": "Označi kao završeno",
+      "delete": "Izbriši",
+      "confirmDelete": "Izbrisati ovo? Pečat datoteke ostaje u registru."
     }
   },
   "capture": {
-    "under18": "Prikazuje li ovaj sadržaj osobu mlađu od 18 godina?",
+    "under18": "Prikazuje li ovaj sadržaj nekoga mlađeg od 18 godina na seksualan ili intiman način?",
     "under18Stop": "Ne čuvajte ovo. Prijavite to policijskoj jedinici za visokotehnološki kriminal i nacionalnoj liniji za prijavu. Dëshmia to neće sačuvati.",
     "tabs": {
       "x": "Objava uz prijavu (X)",
@@ -378,5 +411,59 @@
     "en": "English",
     "mk": "Македонски",
     "bcms": "BCMS"
+  },
+  "client": {
+    "title": "Tvoji zapisi",
+    "privacy": "Ništa se ne čuva na ovom uređaju. Zatvaranje preglednika, dvostruki pritisak na Esc ili Zatvori, ili 15 minuta bez korištenja te odjavljuju.",
+    "codeLabel": "Pristupni kod",
+    "codeHint": "Kod koji si dobila od ASTRA-e, na primjer PR-7Q4K-H3XM-92PD.",
+    "signIn": "Otvori",
+    "records": "Zapečaćeni zapisi",
+    "empty": "Još nema zapečaćenih zapisa.",
+    "back": "Nazad na listu",
+    "downloadWarning": "Preuzimanje čuva datoteku na ovom uređaju. Ako neko provjerava ovaj uređaj, ostavi je kod ASTRA-e.",
+    "downloadsOff": "ASTRA čuva potvrde za tebe. Pitaj ASTRA-u ako ti treba kopija.",
+    "danger": {
+      "button": "U opasnosti sam: pozovi pomoć",
+      "note": "Otvara hitni poziv na tvom telefonu prema {{number}}. Pritisni pozovi da se povežeš.",
+      "noteSignedIn": "Otvara hitni poziv na tvom telefonu prema {{number}} i obavještava ASTRA-u o tvojoj lokaciji, ako dozvoliš."
+    },
+    "send": {
+      "title": "Pošalji ASTRA-i",
+      "file": "Pošalji fotografiju ili datoteku",
+      "link": "Pošalji link",
+      "under18": "Prikazuje li nekoga mlađeg od 18 godina na seksualan ili intiman način?",
+      "under18Stop": "Ne šalji to ovdje. Prijavi to policijskoj jedinici za visokotehnološki kriminal ili nacionalnoj liniji: oni to mogu zakonito obraditi.",
+      "linkLabel": "Zalijepi link",
+      "submit": "Pošalji",
+      "sending": "Šalje se…",
+      "sent": "Poslano ASTRA-i. Sada možeš zatvoriti ovu stranicu.",
+      "badType": "Ova vrsta datoteke se ne može poslati. Pošalji fotografiju, snimak ekrana, PDF, tekst ili ZIP.",
+      "badSize": "Datoteka je prazna ili veća od 20 MB.",
+      "badLink": "Ovo ne izgleda kao web-link. Treba počinjati s https://",
+      "failed": "Nije poslano. Pokušaj ponovo ili javi ASTRA-i."
+    }
+  },
+  "countries": {
+    "AL": "Albanija",
+    "XK": "Kosovo",
+    "MK": "Sjeverna Makedonija",
+    "RS": "Srbija",
+    "BA": "Bosna i Hercegovina",
+    "ME": "Crna Gora",
+    "HR": "Hrvatska"
+  },
+  "linkPlatforms": {
+    "x": "X",
+    "telegram": "Telegram",
+    "instagram": "Instagram",
+    "facebook": "Facebook",
+    "tiktok": "TikTok",
+    "other": "Drugo"
+  },
+  "alerts": {
+    "title": "OPASNOST: klijentkinja je pritisnula dugme za opasnost",
+    "noLocation": "lokacija nije podijeljena",
+    "seen": "Viđeno"
   }
 }

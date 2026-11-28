@@ -18,6 +18,7 @@ const HTTP: Partial<Record<ErrorCode, number>> = {
   INVITE_INVALID: 404,
   USERNAME_TAKEN: 409,
   LAST_ADMIN: 409,
+  CLIENT_CODE_INVALID: 401,
 };
 
 export class AppError extends Error {
@@ -57,14 +58,19 @@ export const errorHandler: ErrorRequestHandler = (err: unknown, req, res, _next)
   });
 };
 
-// SPEC §18 limits; per caseworker when mounted after requireSession, else per IP
-export function limit(windowMs: number, max: number, perCaseworker = false): RequestHandler {
+// SPEC §18 limits; per caseworker after requireSession, per case after requireClient, else per IP
+export function limit(
+  windowMs: number,
+  max: number,
+  per: boolean | 'case' = false,
+): RequestHandler {
   return rateLimit({
     windowMs,
     limit: max,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
-    ...(perCaseworker && { keyGenerator: (req) => req.caseworkerId ?? '' }),
+    ...(per === 'case' && { keyGenerator: (req) => req.clientCaseId ?? '' }),
+    ...(per === true && { keyGenerator: (req) => req.caseworkerId ?? '' }),
     handler: (_req, _res, next) => next(new AppError('RATE_LIMITED')),
   });
 }

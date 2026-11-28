@@ -181,7 +181,8 @@
     "inviteInvalid": "This invite link is not valid. It may have expired or been used already.",
     "usernameTaken": "This username is already taken.",
     "lastAdmin": "The last admin cannot be deactivated.",
-    "internal": "Something went wrong. Please try again."
+    "internal": "Something went wrong. Please try again.",
+    "clientCodeInvalid": "This code doesn't work. Ask ASTRA for a new one."
   },
   "common": {
     "yes": "Yes",
@@ -247,10 +248,42 @@
       "rejected": "rejected",
       "expired": "expired",
       "abandoned": "stopped"
+    },
+    "client": {
+      "title": "Her access",
+      "none": "No access code.",
+      "active": "Access code active since {{date}} UTC.",
+      "locked": "Locked after 5 wrong tries. Create a new code, or cancel it.",
+      "shown": "Give her this code in person. It is shown only once:",
+      "where": "She opens it at {{url}}",
+      "create": "Create access code",
+      "replace": "Create a new code",
+      "cancel": "Cancel code",
+      "downloads": "She may download her certificates",
+      "deferNote": "Someone may check her phone: allow downloads only if she has a safe device."
+    },
+    "settings": {
+      "title": "Case settings",
+      "under18": "The client is under 18",
+      "under18Note": "She is a child: involve a guardian or the child-protection service as ASTRA's policy and the law require. Sexual or intimate images of her are never stored here; they go to the police or the hotline.",
+      "country": "Her country (for the danger button's number)",
+      "numberToConfirm": "No verified emergency number for this country yet: her danger button calls 112."
+    },
+    "fromHer": {
+      "title": "From her",
+      "new": "new",
+      "done": "done",
+      "file": "File",
+      "link": "Link",
+      "view": "View",
+      "capture": "Capture now",
+      "markDone": "Mark done",
+      "delete": "Delete",
+      "confirmDelete": "Delete this item? A file's seal stays in the register."
     }
   },
   "capture": {
-    "under18": "Does this content show a person under 18?",
+    "under18": "Does this content show anyone under 18 in a sexual or intimate way?",
     "under18Stop": "Do not capture this. Report it to the police cybercrime unit and the national hotline. Dëshmia will not store it.",
     "tabs": {
       "x": "Logged-in post (X)",
@@ -378,5 +411,59 @@
     "en": "English",
     "mk": "Македонски",
     "bcms": "BCMS"
+  },
+  "client": {
+    "title": "Your records",
+    "privacy": "Nothing is saved on this device. Closing the browser, pressing Esc twice or Close, or 15 minutes without use signs you out.",
+    "codeLabel": "Access code",
+    "codeHint": "The code ASTRA gave you, for example PR-7Q4K-H3XM-92PD.",
+    "signIn": "Open",
+    "records": "Sealed records",
+    "empty": "No sealed records yet.",
+    "back": "Back to the list",
+    "downloadWarning": "Downloading saves a file on this device. If someone checks this device, leave it with ASTRA instead.",
+    "downloadsOff": "ASTRA keeps the certificates for you. Ask ASTRA if you need a copy.",
+    "danger": {
+      "button": "I'm in danger: call for help",
+      "note": "Opens your phone's emergency call to {{number}}. Tap call to connect.",
+      "noteSignedIn": "Opens your phone's emergency call to {{number}}, and alerts ASTRA with your location if you allow it."
+    },
+    "send": {
+      "title": "Send to ASTRA",
+      "file": "Send a photo or file",
+      "link": "Send a link",
+      "under18": "Does it show anyone under 18 in a sexual or intimate way?",
+      "under18Stop": "Don't send it here. Report it to the police cybercrime unit or the national hotline: they can handle it lawfully.",
+      "linkLabel": "Paste the link",
+      "submit": "Send",
+      "sending": "Sending…",
+      "sent": "Sent to ASTRA. You can close this page now.",
+      "badType": "This file type can't be sent. Send a photo, screenshot, PDF, text or ZIP.",
+      "badSize": "The file is empty or larger than 20 MB.",
+      "badLink": "That doesn't look like a web link. It should start with https://",
+      "failed": "It couldn't be sent. Try again, or tell ASTRA."
+    }
+  },
+  "countries": {
+    "AL": "Albania",
+    "XK": "Kosovo",
+    "MK": "North Macedonia",
+    "RS": "Serbia",
+    "BA": "Bosnia and Herzegovina",
+    "ME": "Montenegro",
+    "HR": "Croatia"
+  },
+  "linkPlatforms": {
+    "x": "X",
+    "telegram": "Telegram",
+    "instagram": "Instagram",
+    "facebook": "Facebook",
+    "tiktok": "TikTok",
+    "other": "Other"
+  },
+  "alerts": {
+    "title": "DANGER: a client pressed the danger button",
+    "noLocation": "no location shared",
+    "seen": "Seen"
   }
 }

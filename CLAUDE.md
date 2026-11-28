@@ -37,10 +37,11 @@ docker compose up --build -d
 9. Witness fetch follows SPEC §14 exactly.
 10. No third-party origins at runtime; CSP per SPEC §18.
 11. No client names anywhere.
-12. Under-18 answer yes: nothing is captured or stored (SPEC §17.3).
+12. Content showing anyone under 18 in a sexual or intimate way is never captured, uploaded or stored; the app points to the police or the hotline. Under-18 clients are allowed (SPEC §17.3, §5.6).
 13. The backend never generates a signing key itself and won't start without one (SPEC §12.2).
-14. Intake: the file's bytes never leave the browser. The API receives only its hash, size, type and platform (SPEC §5.4).
+14. Intake: the file's bytes never leave the browser. The API receives only its hash, size, type and platform (SPEC §5.4). One exception: a file she sends herself is stored, encrypted with the case key, never logged (SPEC §5.6).
+15. Her access is per case, issued in person by a caseworker, with no account, no recovery and no contact data; her session ends with the browser and reaches only her own case (SPEC §5.5).
 
 ## Out of scope
 
-Other platforms as capture sources (Instagram, Facebook, TikTok, Viber, WhatsApp, private Telegram; a client's file from any of them can be sealed with intake), mobile apps, media downloads, blockchain/IPFS, multiple NGOs, roles beyond admin and caseworker, public registration, SSO, AI features, takedown requests, anything not in SPEC.
+Other platforms as capture sources (Instagram, Facebook, TikTok, Viber, WhatsApp, private Telegram; a client's file from any of them can be sealed with intake), mobile apps, media downloads, blockchain/IPFS, multiple NGOs, roles beyond admin and caseworker (her per-case access code, SPEC §5.5, is not an account), public registration, SSO, AI features, takedown requests, anything not in SPEC.

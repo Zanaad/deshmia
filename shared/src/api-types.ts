@@ -23,6 +23,7 @@ export const ERROR_CODES = [
   'INVITE_INVALID',
   'USERNAME_TAKEN',
   'LAST_ADMIN',
+  'CLIENT_CODE_INVALID',
   'INTERNAL',
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
@@ -106,6 +107,110 @@ export interface CaseDetailResponse {
     rejectReason: ErrorCode | null;
     sealId: string | null;
   }[];
+  clientAccess: ClientAccess;
+  under18: boolean;
+  country: Country | null;
+  fromHer: FromHerItem[];
+}
+
+// Her country, for the danger button's number (SPEC §5.6)
+export const COUNTRIES = ['AL', 'XK', 'MK', 'RS', 'BA', 'ME', 'HR'] as const;
+export type Country = (typeof COUNTRIES)[number];
+// SPEC §23: verified numbers only, never guessed; null falls back to 112 with a "to be confirmed" note
+export const EMERGENCY_NUMBERS: Record<Country, string | null> = {
+  AL: null,
+  XK: null,
+  MK: null,
+  RS: null,
+  BA: null,
+  ME: null,
+  HR: null,
+};
+export const FALLBACK_EMERGENCY = '112';
+export const emergencyNumber = (country: Country | null) =>
+  (country && EMERGENCY_NUMBERS[country]) || FALLBACK_EMERGENCY;
+
+// Her links: the platform is only a guess from the address, to help the caseworker sort them
+export const LINK_PLATFORMS = [
+  'x',
+  'telegram',
+  'instagram',
+  'facebook',
+  'tiktok',
+  'other',
+] as const;
+export type LinkPlatform = (typeof LINK_PLATFORMS)[number];
+export function guessPlatform(url: string): LinkPlatform {
+  const host = new URL(url).hostname.toLowerCase().replace(/^(www|m|mobile)\./, '');
+  if (host === 'x.com' || host === 'twitter.com') return 'x';
+  if (host === 't.me' || host === 'telegram.me') return 'telegram';
+  if (host === 'instagram.com') return 'instagram';
+  if (host === 'facebook.com' || host === 'fb.com') return 'facebook';
+  if (host === 'tiktok.com' || host.endsWith('.tiktok.com')) return 'tiktok';
+  return 'other';
+}
+
+export const caseSettingsRequest = z.object({
+  under18: z.boolean(),
+  country: z.enum(COUNTRIES).nullable(),
+});
+export const clientLinkRequest = z.object({
+  url: z.url({ protocol: /^https?$/ }).max(2048),
+});
+export const alertLocation = z.object({
+  lat: z.number().min(-90).max(90),
+  lng: z.number().min(-180).max(180),
+  accuracy: z.number().min(0).max(100_000),
+});
+export type AlertLocation = z.infer<typeof alertLocation>;
+export interface CreateAlertResponse {
+  id: string;
+}
+export interface AlertsResponse {
+  alerts: {
+    id: string;
+    caseId: string;
+    caseCode: string;
+    createdAt: string;
+    seenAt: string | null;
+    location: AlertLocation | null;
+  }[];
+}
+// What she sent (SPEC §5.6): a file (sealed at once) or a link, for the caseworker to sort
+export interface FromHerItem {
+  id: string;
+  kind: 'file' | 'link';
+  mediaType: string | null;
+  sizeBytes: number | null;
+  url: string | null;
+  platform: LinkPlatform | null;
+  sealId: string | null;
+  createdAt: string;
+  openedAt: string | null;
+  doneAt: string | null;
+}
+export const uploadActionRequest = z.object({ action: z.enum(['opened', 'done', 'delete']) });
+
+// Her access to her own case (SPEC §5.5): a code, never an account
+export interface ClientAccess {
+  status: 'none' | 'active' | 'locked';
+  createdAt: string | null;
+  downloadsAllowed: boolean;
+}
+export interface CreateClientCodeResponse {
+  code: string;
+}
+export const clientDownloadsRequest = z.object({ allowed: z.boolean() });
+export const clientLoginRequest = z.object({ code: z.string().min(1).max(64) });
+export interface ClientCaseResponse {
+  downloadsAllowed: boolean;
+  emergencyNumber: string;
+  records: { sealId: string; protocolNo: string; mode: CaptureMode; sealedAt: string }[];
+}
+export interface ClientRecordResponse {
+  protocolNo: string;
+  mode: CaptureMode;
+  fields: Manifest['fields'];
 }
 
 export const createCaptureRequest = z.discriminatedUnion('mode', [

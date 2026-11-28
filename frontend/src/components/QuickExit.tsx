@@ -1,9 +1,10 @@
-// Double-Esc quick exit: Close on the safe page, Sign out in the console, plus its 5-minute idle lock (SPEC §17.2)
+// Double-Esc quick exit: Close on the safe page and her pages, Sign out in the console, plus idle locks (SPEC §17.2, §5.5)
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api } from '../api.ts';
+import { API, api } from '../api.ts';
 
 const IDLE_MS = 5 * 60_000;
+const CLIENT_IDLE_MS = 15 * 60_000; // her session's server-side idle limit (SPEC §5.5)
 
 // replace(), not assign(): Back must not return to this page
 function leave() {
@@ -19,9 +20,21 @@ function signOut() {
     .finally(() => location.replace('/login'));
 }
 
-export function QuickExit({ console = false }: { console?: boolean }) {
+// Her pages: the sign-out request survives the page leaving (keepalive), then the neutral exit
+function clientLeave() {
+  void fetch(`${API}/client/logout`, { method: 'POST', credentials: 'include', keepalive: true });
+  leave();
+}
+
+export function QuickExit({
+  console = false,
+  client = false,
+}: {
+  console?: boolean;
+  client?: boolean;
+}) {
   const { t } = useTranslation();
-  const exit = console ? signOut : leave;
+  const exit = console ? signOut : client ? clientLeave : leave;
 
   useEffect(() => {
     let lastEsc = 0;
@@ -35,11 +48,11 @@ export function QuickExit({ console = false }: { console?: boolean }) {
   }, [exit]);
 
   useEffect(() => {
-    if (!console) return;
+    if (!console && !client) return;
     let timer = 0;
     const reset = () => {
       clearTimeout(timer);
-      timer = window.setTimeout(signOut, IDLE_MS);
+      timer = window.setTimeout(exit, client ? CLIENT_IDLE_MS : IDLE_MS);
     };
     const events = ['pointerdown', 'pointermove', 'keydown', 'scroll'];
     events.forEach((e) => window.addEventListener(e, reset, { passive: true }));
@@ -48,7 +61,7 @@ export function QuickExit({ console = false }: { console?: boolean }) {
       clearTimeout(timer);
       events.forEach((e) => window.removeEventListener(e, reset));
     };
-  }, [console]);
+  }, [console, client, exit]);
 
   return (
     <button type="button" onClick={exit}>

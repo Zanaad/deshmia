@@ -11,13 +11,58 @@ import {
   useLocation,
   useRouteError,
 } from 'react-router';
-import type { MeResponse } from '@deshmia/shared/api-types';
+import type { AlertsResponse, MeResponse } from '@deshmia/shared/api-types';
 import { api, ApiError } from './api.ts';
 import { LangMenu, Menu } from './components/Menu.tsx';
 import { QuickExit } from './components/QuickExit.tsx';
 import { Sheet } from './components/Sheet.tsx';
 import { chooseLang, type Lang } from './i18n/index.ts';
 import { Verify } from './routes/Verify.tsx';
+
+// Her danger alerts (SPEC §5.6) on every staff screen, checked every 15 s. The location is shown as
+// text and a geo: link for the device's own map app; it is never sent to a map website
+const ALERT_POLL_MS = 15_000;
+function DangerAlerts() {
+  const { t } = useTranslation();
+  const [alerts, setAlerts] = useState<AlertsResponse['alerts']>([]);
+  const load = () =>
+    void api<AlertsResponse>('/alerts').then(
+      (r) => setAlerts(r.alerts.filter((a) => !a.seenAt)),
+      () => undefined,
+    );
+  useEffect(() => {
+    load();
+    const timer = window.setInterval(load, ALERT_POLL_MS);
+    return () => window.clearInterval(timer);
+  }, []);
+  if (alerts.length === 0) return null;
+  return (
+    <div role="alert" className="danger-alerts">
+      {alerts.map((a) => (
+        <p key={a.id}>
+          <strong>⚠ {t('alerts.title')}</strong> ·{' '}
+          <Link to={`/cases/${a.caseId}`} className="mono">
+            {a.caseCode}
+          </Link>{' '}
+          · {a.createdAt.slice(11, 16)} UTC ·{' '}
+          {a.location ? (
+            <>
+              <a href={`geo:${a.location.lat},${a.location.lng}`} className="mono">
+                {a.location.lat.toFixed(5)}, {a.location.lng.toFixed(5)}
+              </a>{' '}
+              (± {Math.round(a.location.accuracy)} m)
+            </>
+          ) : (
+            t('alerts.noLocation')
+          )}{' '}
+          <button type="button" onClick={() => void api(`/alerts/${a.id}/seen`, {}).then(load)}>
+            {t('alerts.seen')}
+          </button>
+        </p>
+      ))}
+    </div>
+  );
+}
 
 function ConsoleLayout() {
   const { t, i18n } = useTranslation();
@@ -65,6 +110,7 @@ function ConsoleLayout() {
           </div>
         </div>
       </header>
+      {me && !signedOut && <DangerAlerts />}
       <Outlet />
     </>
   );

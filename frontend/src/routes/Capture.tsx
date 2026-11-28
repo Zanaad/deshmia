@@ -2,8 +2,15 @@
 import { PuzzlePieceIcon } from '@phosphor-icons/react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useLoaderData, useNavigate, type LoaderFunctionArgs } from 'react-router';
 import {
+  Link,
+  useLoaderData,
+  useNavigate,
+  useSearchParams,
+  type LoaderFunctionArgs,
+} from 'react-router';
+import {
+  guessPlatform,
   messageKey,
   X_POST_URL,
   type CaptureStatusResponse,
@@ -41,8 +48,13 @@ export function Component() {
   const c = useLoaderData() as CaseDetailResponse;
   const [minor, setMinor] = useState<boolean>();
   const [understood, setUnderstood] = useState(false);
-  const [tab, setTab] = useState<'x' | 'telegram' | 'file'>('x');
-  const [url, setUrl] = useState('');
+  // A link she sent arrives as ?url= (SPEC §5.6): fill it in, on the right tab
+  const [params] = useSearchParams();
+  const sent = params.get('url') ?? '';
+  const [tab, setTab] = useState<'x' | 'telegram' | 'file'>(
+    sent && guessPlatform(sent) === 'telegram' ? 'telegram' : 'x',
+  );
+  const [url, setUrl] = useState(sent);
   const [file, setFile] = useState<File>();
   const [platform, setPlatform] = useState<(typeof PLATFORMS)[number]>('whatsapp');
   const [log, setLog] = useState<string[]>([]);
