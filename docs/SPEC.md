@@ -2,12 +2,12 @@
 
 Source of truth for **what** to build. CLAUDE.md holds the rules for how. `docs/PLAN.md` holds the per-milestone plans. Where this spec and the upstream TLSNotary source disagree, the source wins: stop and report.
 
-**Terms.** *Caseworker*: ASTRA staff, the only user account. *Client*: the person whose abuse is documented, never named. *Case*: one client's captures, identified by a code like `PR-7Q4K`. *Capture*: one attempt to record one post or one client file (§5.3). *Seal*: a capture turned into a signed, timestamped, chained record. *Bundle*: the `.deshmia` file a seal produces (§13). *Capture token*: a one-time secret that authorises one mpc-tls capture.
+**Terms.** *Caseworker*: ASTRA staff with an account, role `admin` or `caseworker` (§12.4). *Client*: the person whose abuse is documented, never named. *Case*: one client's captures, identified by a code like `PR-7Q4K`. *Capture*: one attempt to record one post or one client file (§5.3). *Seal*: a capture turned into a signed, timestamped, chained record. *Bundle*: the `.deshmia` file a seal produces (§13). *Capture token*: a one-time secret that authorises one mpc-tls capture.
 
 ## 1. Architecture
 
 ```text
-[1] NGO CAPTURE LAPTOP   (throwaway browser profile from capture.sh, deleted on exit)
+[1] NGO CAPTURE LAPTOP   (Chrome profile "ASTRA capture" with TLSNotary's Web Store extension, §20.5)
     Console https://app.<domain> (React)
       POST /cases/:id/captures -> { captureId, token, verifierUrl, proxyUrl }
       templates the plugin source, calls window.tlsn.execCode()
@@ -31,7 +31,7 @@ Source of truth for **what** to build. CLAUDE.md holds the rules for how. `docs/
 [3] PUBLIC VERIFIER  https://verify.<domain>  (runs only in the browser, sends nothing)
 ```
 
-Client cookies exist only in the capture browser. Revealed content exists only in the DB (encrypted per case) and in bundles. Client names exist nowhere. Media bytes are never downloaded.
+X cookies exist only in the capture profile. Revealed content exists only in the DB (encrypted per case) and in bundles. Client names exist nowhere. Media bytes are never downloaded.
 
 ## 2. Hosts and origins
 
@@ -52,7 +52,7 @@ Node 22 LTS, TypeScript 5 strict, React 19, Express 5. Every other package: late
 - **shared:** `zod` (schemas), `canonicalize` (RFC 8785), `pkijs` + `asn1js` (RFC 3161 parsing).
 - **api:** `express`, `better-sqlite3`, `node:crypto`, `argon2` (Argon2id), `openssl` CLI (RFC 3161), `undici` (witness fetch), `cheerio` (Telegram HTML), `pdf-lib` + `@pdf-lib/fontkit`, `qrcode`, `helmet`, `express-rate-limit`, `cookie-parser`, `pino` + `pino-http`, `tsx` (dev and container), `vitest`.
 - **web:** `react`, `react-dom`, `react-router`, `vite`, CSS Modules + `tokens.css`, `motion` (stamp), `@phosphor-icons/react` (Light only), `@fontsource/source-serif-4`, `@fontsource/ibm-plex-sans`, `@fontsource/ibm-plex-mono`, `i18next` + `react-i18next`, `react-dropzone`, `vitest` + `@testing-library/react` + `jsdom`.
-- **proof layer:** tlsn-extension at commit `661a733`: the extension, `@tlsn/plugin-sdk` and the verifier server, built out of tree (§20.4).
+- **proof layer:** tlsn-extension at commit `661a733`: the verifier server, which Docker builds straight from `vendor/` (§20.4), and the matching extension from the Chrome Web Store (§20.5).
 - **infra:** Docker Compose, Caddy 2.
 - **root tooling:** `typescript`, `prettier`. Scripts `typecheck`, `test`, `format` over all workspaces. No ESLint.
 
@@ -60,12 +60,11 @@ Node 22 LTS, TypeScript 5 strict, React 19, Express 5. Every other package: late
 
 ```
 CLAUDE.md  docs/SPEC.md  docs/PLAN.md
-.gitignore                      # .build/, .env, *.db, data/
+.gitignore                      # .env, *.db, data/
 .env.example
 docker-compose.yml
 package.json                    # npm workspaces: shared, backend, frontend
-vendor/tlsn-extension/          # submodule at 661a733. Read-only. Never build here.
-.build/                         # gitignored. Out-of-tree extension build (§20.4)
+vendor/tlsn-extension/          # submodule at 661a733. Read-only: Docker only reads it (§20.4)
 
 shared/src/
   bundle.ts                     # Bundle and Manifest types + zod schemas
@@ -75,14 +74,14 @@ shared/src/
   jwk.ts                        # rfc7638Thumbprint(jwk)
   x-post.ts                     # the X post field paths, for the policy and the verifier
   telegram-post.ts              # the Telegram post field paths, for the policy and the verifier
-  i18n/en.json sq.json
+  i18n/en.json sq.json mk.json bcms.json
 
 backend/
   Dockerfile
   src/
     server.ts  config.ts        # app wiring; zod env parsing, fails fast
     db/schema.sql  db/index.ts
-    auth/sessions.ts  auth/routes.ts
+    auth/sessions.ts  auth/routes.ts  auth/staff.ts   # staff.ts: first admin, invites, staff list
     cases/routes.ts
     captures/routes.ts  captures/tokens.ts  captures/status.ts
     webhook/routes.ts  webhook/transcript.ts
@@ -102,18 +101,19 @@ frontend/
   src/
     main.tsx  App.tsx  api.ts
     routes/Login.tsx Register.tsx NewCase.tsx CaseDetail.tsx Capture.tsx Seal.tsx Verify.tsx
+    routes/Password.tsx Invite.tsx Staff.tsx
     safe/SafeStep.tsx           # the safe first step page and its entry (§17.4)
     capture/runPlugin.ts        # templating + execCode (§6.2)
     verify/verifyBundle.ts      # the five checks (§15), pure function
     stamp/Stamp.tsx  stamp/Stamp.module.css
-    components/                 # Sheet, MarginColumn, Ledger, DividerTabs, HashText, QuickExit
+    components/                 # Sheet, MarginColumn, Ledger, DividerTabs, HashText, QuickExit, Menu, Fields
     i18n/index.ts               # loads shared/src/i18n/*.json
     styles/tokens.css  styles/global.css
   public/keys.json  public/plugin/deshmia-x.template.js  public/samples/
   safe.html                     # second Vite entry: neutral title and icon (§17.4)
 
 infra/
-  Caddyfile  build-extension.sh  capture.sh
+  Caddyfile
   tsa/                          # TSA CA certificates (§23)
 ```
 
@@ -184,7 +184,7 @@ The extension has no plugin input API: `window.tlsn.execCode(code, { requestId?,
 | `__PROXY_URL__` | `<ws(s) of NOTARY_ORIGIN>/t/<token>/proxy?token=<X_API_HOST>` |
 | `__X_HOST__` | `X_API_HOST` |
 
-The API builds both URLs and returns them. The plugin sets `proxyUrl` explicitly in `config.requests[]`, because the extension's derived default drops the path. Then call `window.tlsn.execCode(code, { requestId: captureId, sessionData: { captureToken: token } })`. Mode defaults to MPC. If `window.tlsn` is missing, show "The capture browser is not running. Start it with capture.sh."
+The API builds both URLs and returns them. The plugin sets `proxyUrl` explicitly in `config.requests[]`, because the extension's derived default drops the path. Then call `window.tlsn.execCode(code, { requestId: captureId, sessionData: { captureToken: token } })`. Mode defaults to MPC. If `window.tlsn` is missing, show the `capture.noBrowser` sentence, which points to the "ASTRA capture" profile (§20.5)
 
 ## 7. Token gate (verifier access control)
 
@@ -225,7 +225,12 @@ JSON in and out. Bodies are validated by the zod schemas in `shared/src/api-type
 | `GET /health` | none | — | `ok` (text) |
 | `POST /auth/login` | none | `{ username, password }` | `204` + cookie |
 | `POST /auth/logout` | session | — | `204` |
-| `GET /auth/me` | session | — | `{ username }` |
+| `GET /auth/me` | session | — | `{ username, role }` |
+| `POST /auth/password` | session | `{ current, next }` (next ≥ 12 chars) | `204`; ends the user's other sessions |
+| `POST /invites` | admin | `{ role }` | `{ token, expiresAt }` |
+| `POST /invites/accept` | none | `{ token, username, password }` | `204` + cookie |
+| `GET /staff` | admin | — | `{ staff: [{ id, username, role, active, createdAt }] }` |
+| `POST /staff/:id/deactivate` | admin | — | `204`; ends their sessions and unused invites |
 | `GET /auth/capture-token` | Caddy only | headers | `200` / `401`, empty |
 | `GET /cases` | session | — | `{ cases: [{ id, code, createdAt, sealCount, lastSealAt, lastProtocolNo }] }` |
 | `POST /cases` | session | `{ consent: true, safety: { sharedPassword, hisEmailOrPhone, safeNow } }` (booleans) | `{ id, code, recommendedMode: "mpc-tls" \| "defer" }` |
@@ -249,6 +254,11 @@ Envelope: `{ "error": { "code": "POLICY_MISSING_FIELD", "messageKey": "errors.po
 | --- | --- | --- |
 | `VALIDATION` | 400 | Body fails its schema |
 | `UNAUTHENTICATED` | 401 | No or expired session |
+| `FORBIDDEN` | 403 | Admin-only endpoint called by a caseworker |
+| `PASSWORD_CHANGE_REQUIRED` | 403 | The first admin hasn't changed the `.env` password yet |
+| `INVITE_INVALID` | 404 | Invite unknown, used or expired |
+| `USERNAME_TAKEN` | 409 | Invite accepted with an existing username |
+| `LAST_ADMIN` | 409 | Deactivating the only active admin |
 | `BAD_CREDENTIALS` | 401 | Login failed |
 | `NOT_FOUND` | 404 | Unknown ID |
 | `RATE_LIMITED` | 429 | §18 limits |
@@ -271,7 +281,15 @@ PRAGMA journal_mode = WAL;
 
 CREATE TABLE caseworkers (
   id TEXT PRIMARY KEY, username TEXT UNIQUE NOT NULL,
-  password_hash TEXT NOT NULL, created_at TEXT NOT NULL
+  password_hash TEXT NOT NULL, created_at TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'caseworker' CHECK (role IN ('admin','caseworker')),
+  must_change_password INTEGER NOT NULL DEFAULT 0, deactivated_at TEXT
+);
+CREATE TABLE invites (
+  token_hash TEXT PRIMARY KEY,         -- SHA-256 of the link token
+  role TEXT NOT NULL CHECK (role IN ('admin','caseworker')),
+  created_by TEXT NOT NULL REFERENCES caseworkers(id),
+  created_at TEXT NOT NULL, expires_at TEXT NOT NULL, used_at TEXT
 );
 CREATE TABLE sessions (
   id_hash TEXT PRIMARY KEY,            -- SHA-256 of the cookie value
@@ -321,7 +339,7 @@ CREATE TABLE audit_log (
 );
 ```
 
-`audit_log` records logins, case and capture creation, seals, rejections and bundle/PDF downloads. It never records content.
+`audit_log` records logins, password changes, invites, deactivations, case and capture creation, seals, rejections and bundle/PDF downloads. It never records content.
 
 ## 11. Policy
 
@@ -368,7 +386,12 @@ Row IDs: 16 random bytes, lowercase hex. Case codes: `PR-` + 4 chars from `23456
 
 ### 12.4 Sessions
 
-Cookie `deshmia_sid` = 32 random bytes base64url: HttpOnly, SameSite=Strict, Secure in production, Path=/, 8-hour absolute expiry. Only its SHA-256 is stored, and logout deletes the row. The first caseworker comes from `npm run create-caseworker -w backend -- <username>` (password from stdin, no echo).
+Cookie `deshmia_sid` = 32 random bytes base64url: HttpOnly, SameSite=Strict, Secure in production, Path=/, 8-hour absolute expiry. Only its SHA-256 is stored, and logout deletes the row.
+
+**Accounts.** Roles: `admin` (everything, plus the Staff page) and `caseworker`. No public registration.
+- **First admin:** at API start, if no admin exists, `ADMIN_USERNAME` / `ADMIN_PASSWORD` from `.env` create one with `must_change_password`; until it's changed, every endpoint except `/auth/me`, `/auth/password` and `/auth/logout` answers `PASSWORD_CHANGE_REQUIRED`. `npm run create-caseworker` remains for local use.
+- **Invites:** an admin picks a role and gets a link `<APP_ORIGIN>/invite#<token>` (32 random bytes base64url, in the fragment so it never reaches a server log). Only its SHA-256 is stored; single use, 24 hours. The new colleague chooses a username and password and is signed in.
+- **Deactivate:** ends the person's sessions and unused invites; they can't sign in again. The last active admin can't be deactivated. A forgotten password is solved with a new invite.
 
 ### 12.5 Sealing (`seal/index.ts`)
 
@@ -473,20 +496,22 @@ Contents: title, protocol number, case code, mode, server name, every `fields` v
 
 ### 17.1 Routes
 
-`/login` (no auth), `/` case register, `/cases/new`, `/cases/:id` case detail, `/cases/:id/capture`, `/seals/:id`, and `/verify` (no auth). If `location.origin === VERIFY_ORIGIN`, render only `/verify`; console routes are lazy-imported so that host never loads them. The console calls the API on its own host under `/api` (Caddy strips the prefix; Vite's dev server proxies it), so the `SameSite=Strict` session cookie is first-party everywhere, including `*.localhost`. Build-time env: `VITE_API_ORIGIN` (`/api`), `VITE_VERIFY_ORIGIN`, `VITE_NOTARY_ORIGIN`, `VITE_QUICK_EXIT_URL`, `VITE_SHOW_SAMPLES`.
+`/login` and `/invite` (no auth), `/password`, `/staff` (admins), `/` case register, `/cases/new`, `/cases/:id` case detail, `/cases/:id/capture`, `/seals/:id`, and `/verify` (no auth). If `location.origin === VERIFY_ORIGIN`, render only `/verify`; console routes are lazy-imported so that host never loads them. The console calls the API on its own host under `/api` (Caddy strips the prefix; Vite's dev server proxies it), so the `SameSite=Strict` session cookie is first-party everywhere, including `*.localhost`. Build-time env: `VITE_API_ORIGIN` (`/api`), `VITE_VERIFY_ORIGIN`, `VITE_NOTARY_ORIGIN`, `VITE_QUICK_EXIT_URL`, `VITE_SHOW_SAMPLES`.
 
 `api.ts` is a typed fetch wrapper: credentials included, and the error envelope becomes an `ApiError`. Use component state and router loaders, no state library. A 401 redirects to `/login`.
 
 ### 17.2 Design system ("Protokoll": registry book + blue stamp)
 
-- **Tokens:** `--paper #F4F1EA`, `--sheet #FBFAF6`, `--rule #D9D3C7` (decorative), `--edge #8A8478` (input borders), `--ink #1B1F24`, `--ink-muted #5B6169`, `--stamp #1E4BA8` (only accent), `--intact #1E6B3A`, `--broken #A3261B`, `--caution #7A5A00`.
+- **Tokens:** `--paper #F4F1EA`, `--paper-deep #ECE7DC`, `--sheet #FBFAF6`, `--field #FFFFFF` (inputs), `--rule #D9D3C7` (decorative), `--edge #8A8478` (input borders), `--ink #1B1F24`, `--ink-muted #5B6169`, `--stamp #1E4BA8` (only accent; `--stamp-dark #173B84` for hover), `--intact #1E6B3A`, `--broken #A3261B`, `--caution #7A5A00`.
 - **Rules:** no gradients, no shadows, radius ≤ 2 px. States always pair a word with a glyph (`✓ INTACT`, `✕ BROKEN`).
 - **Type:**
   - Headings: Source Serif 4 600 at 32/24/18 px.
-  - Body: IBM Plex Sans 15/1.5. Labels: 13 px.
+  - Body: IBM Plex Sans 16/1.6. Labels: 13 px 600, above their field.
   - Hashes and times: IBM Plex Mono 13 px; `HashText` groups hashes in 4s.
 - **Layout:**
-  - One centered `Sheet` (max 760 px) with a 120 px `MarginColumn` for the protocol no., date and stamp slot.
+  - Header bar: the name, the nav (case register; Staff for admins), then the language menu, the account menu (profile icon: "Signed in as", change password) and Sign out.
+  - One centered `Sheet` (max 840 px, 480 px for sign-in and account pages, a 4 px `--stamp` top edge) with a 120 px `MarginColumn` for the protocol no., date and stamp slot.
+  - A record's fields are ruled label/value rows; actions sit in one row.
   - 8 px grid (8/16/24/40/64). 1 px rules between sections, no cards.
   - `DividerTabs` sit on the sheet's top edge.
   - Phosphor Light 20 px icons, for actions only.
@@ -494,14 +519,14 @@ Contents: title, protocol number, case code, mode, server name, every `fields` v
   - Sealing: scale 1.15 → 1.0 over 160 ms with 4° rotation, then a 300 ms ink settle (`feTurbulence` → `feDisplacementMap`).
   - Broken: a 400 ms crack stroke, halves shift 3 px apart, color switches to `--broken`.
   - Reduced motion: final states only.
-- **Quick exit:** on every console route. Esc twice within 1 s, or "Close" at top right, clears sessionStorage and calls `location.replace(VITE_QUICK_EXIT_URL)`. Auto-lock after 5 minutes idle (logout → `/login`).
-- **Language switch** at top right, `SQ | EN | MK | BCMS`, stored in localStorage (inside try/catch). `LANGS` in `shared/src/api-types.ts` is the one list. `mk` is Macedonian (Cyrillic); `bcms` is one Bosnian/Croatian/Montenegrin/Serbian locale in Latin script, ijekavian. `<html lang>` and the PDF use `HTML_LANG`, which tags `bcms` as `hbs` (BCP 47). Staff are addressed formally; the safe page speaks to the woman informally, in feminine forms.
+- **Quick exit:** on the console it is the "Sign out" button: it, or Esc twice within 1 s, clears sessionStorage, logs out and replaces the page with `/login`, which shows no case data. Auto-lock does the same after 5 minutes idle. On the safe page it is "Close": the same keys call `location.replace(VITE_QUICK_EXIT_URL)`.
+- **Language menu** at top right on the console, verify and safe pages: a globe with the current code, opening a list of codes and native names with a tick (no flags: Albanian and BCMS span several countries). Stored in localStorage (inside try/catch), except on the safe page. `LANGS` in `shared/src/api-types.ts` is the one list. `mk` is Macedonian (Cyrillic); `bcms` is one Bosnian/Croatian/Montenegrin/Serbian locale in Latin script, ijekavian. `<html lang>` and the PDF use `HTML_LANG`, which tags `bcms` as `hbs` (BCP 47). Staff are addressed formally; the safe page speaks to the woman informally, in feminine forms.
 
 ### 17.3 Screens and copy
 
 Calm, short, procedural. Never "victim"; use "client" or "person".
 
-1. **Login:** username, password, one button.
+1. **Login:** username, password, one button. **Invite:** username, password twice. **Change password:** current, new twice. **Staff** (admins): role + "Create invite link", the link to copy, and a ledger of colleagues with a two-step Deactivate.
 2. **Case register:** a ledger (last protocol no., case code, records, last seal date) and "New case". Empty state: "No cases yet. Each case gets a random code. No names are stored."
 3. **New case:**
    - Consent: "The client agreed to this capture and knows what will be stored."
@@ -511,6 +536,7 @@ Calm, short, procedural. Never "victim"; use "client" or "person".
 5. **Capture:**
    - First "Does this content show a person under 18?". On yes: "Do not capture this. Report it to the police cybercrime unit and the national hotline. Dëshmia will not store it."
    - Then the tabs "Logged-in post (X)" and "Public link (Telegram channel)": URL field, Start, and a live mono log (`waiting for capture browser … proving … received … sealed`). A third tab, "File from the client", per §5.4.
+   - The X tab has a "Capture extension for X" box (open while `window.tlsn` is missing): the three steps of §20.5 and a link to the Web Store listing.
    - Rejections show the error's sentence.
 6. **Seal:** the record sheet with the stamp, fields, hash and TSA time; "Download certificate (PDF)" with a language picker; "Download bundle (.deshmia)". Then:
    - **What this record proves.** The named server sent this content to the capture session. The content has not changed since sealing. It existed no later than the timestamp time. ASTRA's verifier took part as a witness.
@@ -525,7 +551,7 @@ Calm, short, procedural. Never "victim"; use "client" or "person".
 For a person whose partner checks her phone, search history and call log, and may walk in on her at a shared computer: one calm page she can read in about a minute, before any contact with ASTRA. Its address is short and passed on offline (cards, posters, pharmacies, friends), so she never types a search.
 
 - **Host:** `SAFE_HOST` serves only `safe.html`, a separate Vite entry, so console and verifier code never load there.
-- **Disguise:** a neutral tab title and inline icon, so a history entry looks ordinary. `QuickExit` (Esc twice or "Close") is on the page.
+- **Disguise:** a neutral tab title and inline icon, so a history entry looks ordinary. The top bar holds only the language menu and `QuickExit` (Esc twice or "Close"): no name or logo.
 - **Leaves nothing:** no cookies, no local or session storage, no forms, no requests after load (the language switch is in-page and uses `history.replaceState`). Caddy sends `Cache-Control: no-store`. One line says that no website can fully hide a visit on a device someone else checks.
 - **Language:** `?lang=` (`sq` default, or `en`, `mk`, `bcms`), all complete.
 - **Sections:** in danger now (emergency numbers first); signs of escalating control; reaching ASTRA without a trace in the call log; your evidence can live with ASTRA, not on your phone (sealed records of public posts; notes for private chats); small safety steps.
@@ -539,7 +565,7 @@ The never-break rules are in CLAUDE.md. Concrete settings:
 - **CSP** (production frontend build): `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' <API_ORIGIN>; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`.
 - **Safe host:** the same headers, `Cache-Control: no-store`, and the CSP above with `connect-src 'none'` and `form-action 'none'`.
 - **CORS:** only `APP_ORIGIN`, with credentials.
-- **Rate limits:** login 5/min/IP; capture creation 20/h per caseworker; witness 10/h per caseworker; intake 30/h per caseworker; `/auth/capture-token` 60/min/IP.
+- **Rate limits:** login, password change and invite acceptance 5/min/IP; capture creation 20/h per caseworker; witness 10/h per caseworker; intake 30/h per caseworker; `/auth/capture-token` 60/min/IP.
 - **Logs:** redact `X-Forwarded-Uri` (it contains tokens).
 
 ## 19. Configuration (`.env.example`)
@@ -557,6 +583,7 @@ The never-break rules are in CLAUDE.md. Concrete settings:
 | `TSA_CA_DIR` | `/app/infra/tsa` |
 | `X_API_HOST` | from `x-post-notes.md` |
 | `ALLOWED_WITNESS_HOSTS` | `t.me` |
+| `ADMIN_USERNAME` / `ADMIN_PASSWORD` | the first admin (§12.4); password ≥ 12 chars, changed at first sign-in |
 | `VITE_*` | §17.1, baked into the frontend build |
 
 ## 20. Deployment and local runs
@@ -566,7 +593,7 @@ The never-break rules are in CLAUDE.md. Concrete settings:
 | Service | Build / image | Notes |
 | --- | --- | --- |
 | `caddy` | `caddy:2` | Publishes 80/443. Mounts the Caddyfile, the frontend build volume, `/data` and `/config` |
-| `verifier` | context `.build/tlsn-extension/servers`, dockerfile `verifier/Dockerfile` | Port 7047, internal. Entrypoint writes `/app/config.yaml` (§20.2) |
+| `verifier` | context `vendor/tlsn-extension/servers`, dockerfile `verifier/Dockerfile` | Port 7047, internal. Entrypoint writes `/app/config.yaml` (§20.2) |
 | `api` | `backend/Dockerfile` (`node:22-bookworm-slim` + `openssl`) | Port 3000, internal. Volume `/data` for the DB and key |
 | `frontend-build` | `frontend/Dockerfile` | One-shot: builds `frontend/` into a volume Caddy serves |
 
@@ -591,16 +618,16 @@ webhooks:
 - `{$NOTARY_HOST}`: the token gate (§7).
 - `{$SAFE_HOST}`: `safe.html` for every path except `/assets/*`, with the headers, CSP and `Cache-Control: no-store`.
 
-### 20.4 Out-of-tree extension build (`infra/build-extension.sh`)
+### 20.4 Verifier build
 
-1. `rm -rf .build/tlsn-extension && mkdir -p .build/tlsn-extension`
-2. `git -C vendor/tlsn-extension archive HEAD | tar -x -C .build/tlsn-extension`
-3. In `.build/tlsn-extension`, run `npm ci && npm run build`. That builds the dependency packages, then the extension. `tlsn-wasm` comes from npm, so no Rust is needed.
-4. Print `.build/tlsn-extension/packages/extension/build/`.
+Docker builds the verifier straight from `vendor/tlsn-extension/servers`. A build only reads its context, so nothing is written into `vendor/`. Nothing else from `vendor/` is built.
 
-### 20.5 capture.sh (NGO laptop, macOS and Linux)
+### 20.5 Capture extension
 
-Find Chromium or Chrome for Testing first, then Google Chrome. Branded Chrome ≥ 137 may ignore `--load-extension`; verify this in M4. Then run `PROFILE=$(mktemp -d)` with `trap 'rm -rf "$PROFILE"' EXIT INT TERM`, and launch with `--user-data-dir="$PROFILE" --load-extension=<build path> --no-first-run --no-default-browser-check --disable-sync "$APP_ORIGIN"`. Wait for the browser to exit.
+Staff use TLSNotary's own Chrome Web Store listing (`gnoglgpcamodhflknhmafmjdahcejcgg`). Its version must match the pinned commit: `0.1.0.1501` ↔ `661a733`. When the store moves ahead, bump the submodule to that release and rebuild the verifier. Setup, once per computer:
+1. In Chrome, create a profile "ASTRA capture" (no Google account needed).
+2. In that profile, add the extension from the store.
+3. Capture only from that profile: sign in to the console and to X there, nowhere else.
 
 ### 20.6 Production
 
@@ -627,7 +654,7 @@ EC2 `t3.medium`, Ubuntu 24.04, `eu-central-1`. Port 22 open to team IPs only; 80
 
 **Done** means `npm run typecheck` and `npm test` pass, the check passes, and the CLAUDE.md commands are current.
 
-- **M0 Scaffold (full skeleton).** Every folder and file in §4 exists with a one-line purpose comment. Every §8 endpoint is registered and returns 501, except `/health` and the deny-all `/auth/capture-token` stub. Every route renders as an empty page. Also: Compose, Caddyfile with all four hosts, `.env.example`, `build-extension.sh`, `tokens.css`, fonts. *Check:* compose up locally; `http://api.localhost/health` is ok; a stubbed endpoint returns 501; every route renders; `build-extension.sh` produces an unpacked extension in `.build/`.
+- **M0 Scaffold (full skeleton).** Every folder and file in §4 exists with a one-line purpose comment. Every §8 endpoint is registered and returns 501, except `/health` and the deny-all `/auth/capture-token` stub. Every route renders as an empty page. Also: Compose, Caddyfile with all four hosts, `.env.example`, `tokens.css`, fonts. _Check:_ compose up locally; `http://api.localhost/health` is ok; a stubbed endpoint returns 501; every route renders.
 - **M1 Seal core.** `shared/` (bundle, canonical, tsa, jwk), keygen and create-caseworker, case keys, `seal/*`, bundle endpoint, driven from a `manifest.json` fixture written from §13.1. *Check:* the §21 tests for these modules pass, including the tamper test.
 - **M2 Verifier page v0 and safe first step (Case 1).** `verifyBundle` (steps 1–5, without field re-derivation) and a plain `/verify`; §17.4 and `QuickExit` (without auto-lock). *Check:* an M1 bundle is INTACT; an edited one is BROKEN at step 2; on `info.localhost` the title is neutral, nothing is stored or requested after load, Esc twice leaves and Back does not return, both languages render, and Caddy sends `Cache-Control: no-store`.
 - **M3 Auth, cases, captures, token gate, webhook, policy, sealed intake.** Needs `webhook.json`. Includes §5.4, the intake manifest, the third capture tab, the trust label, the verifier's File check and the TSA retry (§12.5, every mode). *Check:* the §21 tests pass; with a local verifier, each §7 row behaves as specified; a PNG seals in the browser, the request carries only the four fields, and the downloaded bundle is INTACT with ✓ MATCH for the original.
@@ -649,7 +676,7 @@ Polish, only on request: a public chain-head page, a Discord DM plugin.
 | `x-post-response.json` + `x-post-notes.md` | M4 | In DevTools → Network on a post page, find the GraphQL request that loads it. Save the response. In the notes, record the operation name, full URL, host, and uncompressed request and response sizes |
 | `telegram-post.html` | M5 | Save the HTML of `https://t.me/s/<test channel>/<id>` |
 | Production signing key | Deploy | `docker compose run --rm api npm run keygen`; commit the output to `frontend/public/keys.json`; rebuild the frontend |
-| First caseworker | Demo | `docker compose run --rm api npm run create-caseworker -- <name>` |
+| First admin | Demo | Set `ADMIN_USERNAME` and `ADMIN_PASSWORD` in `.env` before the first start (§12.4) |
 | DNS | Deploy | A records for `app.`, `api.`, `notary.`, `verify.` → the EC2 IP |
 | Neutral domain | Deploy | Register a domain for `SAFE_HOST` that names neither ASTRA nor Dëshmia; point it at the EC2 IP |
 | Safe-page contacts | M2 demo | Verified emergency, police and helpline numbers per country (incl. North Macedonia, Serbia, Bosnia and Herzegovina, Croatia, Montenegro), and ASTRA's SOS line and contact text → `CONTACTS` in `frontend/src/safe/SafeStep.tsx` |

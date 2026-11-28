@@ -268,7 +268,7 @@
     "understand": "Razumijem rizik",
     "url": "Adresa objave",
     "start": "Započni čuvanje",
-    "noBrowser": "Preglednik za čuvanje nije pokrenut. Pokrenite ga pomoću capture.sh.",
+    "noBrowser": "Dodatak za čuvanje nije aktivan u ovom pregledniku. Otvorite ovu aplikaciju u Chrome profilu ASTRA capture, kao gore.",
     "notAvailable": "Ova vrsta čuvanja još nije dostupna.",
     "pluginFailed": "Preglednik za čuvanje je prijavio grešku, pa je čuvanje zaustavljeno.",
     "timeout": "Nema rezultata nakon 12 minuta, pa je čuvanje zaustavljeno.",
@@ -282,6 +282,15 @@
       "timestamp": "čeka se izdavalac vremenskog pečata",
       "sealed": "zapečaćeno",
       "fetching": "preuzimanje javne stranice"
+    },
+    "kit": {
+      "title": "Dodatak za čuvanje sa X-a",
+      "download": "Otvorite dodatak u Chrome Web Storeu",
+      "steps": [
+        "Jednom po računaru: u Chromeu kliknite na sliku profila gore desno, zatim Add, i napravite profil s imenom ASTRA capture. Google račun nije potreban.",
+        "U tom profilu otvorite vezu ispod i kliknite Add to Chrome.",
+        "Uvijek čuvajte iz tog profila: prijavite se u ovu aplikaciju i na X samo tamo."
+      ]
     }
   },
   "seal": {

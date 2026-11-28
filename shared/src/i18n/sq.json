@@ -268,7 +268,7 @@
     "understand": "E kuptoj rrezikun",
     "url": "Adresa e postimit",
     "start": "Fillo regjistrimin",
-    "noBrowser": "Shfletuesi i regjistrimit nuk po punon. Nise me capture.sh.",
+    "noBrowser": "Shtesa e regjistrimit nuk është aktive në këtë shfletues. Hape këtë aplikacion te profili ASTRA capture në Chrome, si më lart.",
     "notAvailable": "Ky lloj regjistrimi nuk është ende i disponueshëm.",
     "pluginFailed": "Shfletuesi i regjistrimit raportoi një gabim, prandaj regjistrimi u ndal.",
     "timeout": "Asnjë rezultat pas 12 minutash, prandaj regjistrimi u ndal.",
@@ -282,6 +282,15 @@
       "timestamp": "në pritje të autoritetit të vulës kohore",
       "sealed": "u vulos",
       "fetching": "duke marrë faqen publike"
+    },
+    "kit": {
+      "title": "Shtesa e regjistrimit për X",
+      "download": "Hap shtesën në Chrome Web Store",
+      "steps": [
+        "Një herë për çdo kompjuter: në Chrome, kliko foton e profilit lart djathtas, pastaj Add, dhe krijo një profil me emrin ASTRA capture. Nuk nevojitet llogari Google.",
+        "Në atë profil, hap lidhjen më poshtë dhe kliko Add to Chrome.",
+        "Regjistro gjithmonë nga ai profil: hyr në këtë aplikacion dhe në X vetëm aty."
+      ]
     }
   },
   "seal": {

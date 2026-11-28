@@ -268,7 +268,7 @@
     "understand": "I understand the risk",
     "url": "Post address",
     "start": "Start capture",
-    "noBrowser": "The capture browser is not running. Start it with capture.sh.",
+    "noBrowser": "The capture extension is not active in this browser. Open this app in the ASTRA capture Chrome profile, as shown above.",
     "notAvailable": "This capture type is not available yet.",
     "pluginFailed": "The capture browser reported an error, so the capture was stopped.",
     "timeout": "No result after 12 minutes, so the capture was stopped.",
@@ -282,6 +282,15 @@
       "timestamp": "waiting for the timestamp authority",
       "sealed": "sealed",
       "fetching": "fetching the public page"
+    },
+    "kit": {
+      "title": "Capture extension for X",
+      "download": "Open the extension in the Chrome Web Store",
+      "steps": [
+        "Once per computer: in Chrome, click the profile picture at the top right, then Add, and create a profile named ASTRA capture. No Google account is needed.",
+        "In that profile, open the link below and click Add to Chrome.",
+        "Always capture from that profile: sign in to this app and to X there, and nowhere else."
+      ]
     }
   },
   "seal": {

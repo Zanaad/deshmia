@@ -612,3 +612,18 @@ dl.record dd {
     border-bottom: 0;
   }
 }
+
+details.note {
+  margin-bottom: var(--space-3);
+}
+
+details.note summary {
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+details.note ol {
+  margin: var(--space-2) 0;
+  padding-left: 20px;
+}

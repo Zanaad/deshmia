@@ -12,14 +12,12 @@ cp .env.example .env                                 # then fill in the two secr
 #   DESHMIA_MASTER_KEY=$(openssl rand -base64 32)
 #   WEBHOOK_SECRET=$(openssl rand -hex 32)
 npm install
-infra/build-extension.sh                             # builds the TLSN extension into .build/ (rerun if npm times out)
 ```
 
-**Start the whole app** (from the repo root; the first run takes several minutes because the verifier compiles Rust). The API refuses to start without a signing key, so create one (and the first caseworker) once:
+**Start the whole app** (from the repo root; the first run takes several minutes because the verifier compiles Rust). The API refuses to start without a signing key, so create one once. Set `ADMIN_USERNAME` and `ADMIN_PASSWORD` in `.env` first: that account is created at start and must change its password at first sign-in. Admins add colleagues with invite links on the Staff page.
 
 ```
 docker compose run --rm api npm run keygen              # prints keys.json: commit it to frontend/public/keys.json
-docker compose run --rm api npm run create-caseworker -- <username>
 docker compose up --build -d
 ```
 
@@ -27,7 +25,7 @@ Sealing needs the TSA certificates in `infra/tsa/<freetsa|digicert>/cacert.pem` 
 
 Then open:
 
-- http://app.localhost (console)
+- http://app.localhost (console; for X captures install the extension as the Capture page shows)
 - http://verify.localhost/verify (public verifier)
 - http://info.localhost (safe first step page; add `SAFE_HOST` to an older `.env`)
 - http://api.localhost/health (should print `ok`)
