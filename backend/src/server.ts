@@ -4,6 +4,7 @@ import { config } from './config.ts';
 import { openDb } from './db/index.ts';
 import { createSealer } from './seal/index.ts';
 import { loadSigningKey } from './seal/sign.ts';
+import { witnessFetcher } from './witness/fetch.ts';
 
 const db = openDb(config.DB_PATH);
 // Refuses to start without the signing key (SPEC §12.2)
@@ -24,6 +25,7 @@ const { app, sweep } = createApp({
   xApiHost: config.X_API_HOST,
   webhookSecret: config.WEBHOOK_SECRET,
   seal,
+  fetchWitness: witnessFetcher(config.ALLOWED_WITNESS_HOSTS),
   production: config.NODE_ENV === 'production',
   logLevel: config.NODE_ENV === 'test' ? 'silent' : 'info',
 });

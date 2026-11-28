@@ -74,6 +74,7 @@ shared/src/
   tsa.ts                        # parseTsaResponse(der) -> { genTime, imprintHex, tsaName }
   jwk.ts                        # rfc7638Thumbprint(jwk)
   x-post.ts                     # the X post field paths, for the policy and the verifier
+  telegram-post.ts              # the Telegram post field paths, for the policy and the verifier
   i18n/en.json sq.json
 
 backend/
@@ -628,15 +629,12 @@ EC2 `t3.medium`, Ubuntu 24.04, `eu-central-1`. Port 22 open to team IPs only; 80
 
 - **M0 Scaffold (full skeleton).** Every folder and file in §4 exists with a one-line purpose comment. Every §8 endpoint is registered and returns 501, except `/health` and the deny-all `/auth/capture-token` stub. Every route renders as an empty page. Also: Compose, Caddyfile with all four hosts, `.env.example`, `build-extension.sh`, `tokens.css`, fonts. *Check:* compose up locally; `http://api.localhost/health` is ok; a stubbed endpoint returns 501; every route renders; `build-extension.sh` produces an unpacked extension in `.build/`.
 - **M1 Seal core.** `shared/` (bundle, canonical, tsa, jwk), keygen and create-caseworker, case keys, `seal/*`, bundle endpoint, driven from a `manifest.json` fixture written from §13.1. *Check:* the §21 tests for these modules pass, including the tamper test.
-- **M2 Verifier page v0.** `verifyBundle` (steps 1–5, without field re-derivation) and a plain `/verify`. *Check:* an M1 bundle is INTACT; an edited one is BROKEN at step 2.
-- **M2b Safe first step (Case 1).** §17.4 and `QuickExit` (without auto-lock). *Check:* on `info.localhost` the title is neutral, nothing is stored or requested after load, Esc twice leaves and Back does not return, both languages render, and Caddy sends `Cache-Control: no-store`.
-- **M3 Auth, cases, captures, token gate, webhook, policy.** Needs `webhook.json`. *Check:* the §21 tests pass; with a local verifier, each §7 row behaves as specified.
-- **M3c Sealed intake.** §5.4, the intake manifest, the third capture tab, the trust label and the verifier's File check. The TSA retry is M3b's, which covers intake too. *Check:* a PNG seals in the browser, the request carries only the four fields, and the downloaded bundle is INTACT with ✓ MATCH for the original.
+- **M2 Verifier page v0 and safe first step (Case 1).** `verifyBundle` (steps 1–5, without field re-derivation) and a plain `/verify`; §17.4 and `QuickExit` (without auto-lock). *Check:* an M1 bundle is INTACT; an edited one is BROKEN at step 2; on `info.localhost` the title is neutral, nothing is stored or requested after load, Esc twice leaves and Back does not return, both languages render, and Caddy sends `Cache-Control: no-store`.
+- **M3 Auth, cases, captures, token gate, webhook, policy, sealed intake.** Needs `webhook.json`. Includes §5.4, the intake manifest, the third capture tab, the trust label, the verifier's File check and the TSA retry (§12.5, every mode). *Check:* the §21 tests pass; with a local verifier, each §7 row behaves as specified; a PNG seals in the browser, the request carries only the four fields, and the downloaded bundle is INTACT with ✓ MATCH for the original.
 - **M4 Plugin.** Needs `x-post-response.json` + notes. Adds field re-derivation to step 2. *Check:* a real X post seals end to end locally.
 - **M5 Witness mode.** Needs `telegram-post.html`. *Check:* a real public `t.me/s/...` post seals; the blocked-IP tests pass.
 - **M6 Console UI.** Screens 1–6, stamp, i18n (`en` and `sq` complete), quick exit, auto-lock. *Check:* the full mpc-tls flow in the browser with the stamp animation.
-- **M7 PDF + verifier polish.** The certificate in `sq` and `en`; verify screen with stamp states and the field diff. *Check:* the PDF renders ë and ç; the QR opens the verifier.
-- **M7b Macedonian and BCMS.** `mk` and `bcms` everywhere `sq` and `en` are: console, verify page, safe page, PDF. One `LANGS` list; the full Plex TTFs in the PDF. *Check:* all four locale files have the same keys; every screen and the PDF render in all four with no missing glyphs.
+- **M7 PDF, verifier polish, Macedonian and BCMS.** The certificate; verify screen with stamp states and the field diff; `mk` and `bcms` everywhere `sq` and `en` are: console, verify page, safe page, PDF. One `LANGS` list; the full Plex TTFs in the PDF. *Check:* the PDF renders ë, ç and Cyrillic; the QR opens the verifier; all four locale files have the same keys; every screen and the PDF render in all four with no missing glyphs.
 - **M8 Demo assets.** `make-samples.ts` writes three bundles to `frontend/public/samples/`: one intact, one with "I know where you work" changed to "I know you work hard" in `full_text`, and one signed with a throwaway key. Plus `intake.deshmia` with its original `intake.txt`. *Check:* INTACT, BROKEN at step 2, BROKEN at step 3; the intake sample is INTACT and ✓ MATCH with `intake.txt`.
 
 Polish, only on request: a public chain-head page, a Discord DM plugin.
@@ -654,5 +652,5 @@ Polish, only on request: a public chain-head page, a Discord DM plugin.
 | First caseworker | Demo | `docker compose run --rm api npm run create-caseworker -- <name>` |
 | DNS | Deploy | A records for `app.`, `api.`, `notary.`, `verify.` → the EC2 IP |
 | Neutral domain | Deploy | Register a domain for `SAFE_HOST` that names neither ASTRA nor Dëshmia; point it at the EC2 IP |
-| Safe-page contacts | M2b demo | Verified emergency, police and helpline numbers per country (incl. North Macedonia, Serbia, Bosnia and Herzegovina, Croatia, Montenegro), and ASTRA's SOS line and contact text → `CONTACTS` in `frontend/src/safe/SafeStep.tsx` |
-| Language review | M2b demo / M7b | Native speakers check the `sq`, `mk` and `bcms` strings, first the safe page and the proves / does-not-prove text |
+| Safe-page contacts | M2 demo | Verified emergency, police and helpline numbers per country (incl. North Macedonia, Serbia, Bosnia and Herzegovina, Croatia, Montenegro), and ASTRA's SOS line and contact text → `CONTACTS` in `frontend/src/safe/SafeStep.tsx` |
+| Language review | M2 demo / M7 | Native speakers check the `sq`, `mk` and `bcms` strings, first the safe page and the proves / does-not-prove text |

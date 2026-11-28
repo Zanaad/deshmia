@@ -250,7 +250,6 @@
       "badSize": "Datoteka je prazna ili veća od 50 MB.",
       "seal": "Zapečati datoteku"
     },
-    "telegramLater": "Javni Telegram linkovi bit će dostupni u kasnijoj verziji.",
     "understand": "Razumijem rizik",
     "url": "Adresa objave",
     "start": "Započni čuvanje",
@@ -266,7 +265,8 @@
       "received": "primljeno",
       "hashing": "računanje otiska",
       "timestamp": "čeka se izdavalac vremenskog pečata",
-      "sealed": "zapečaćeno"
+      "sealed": "zapečaćeno",
+      "fetching": "preuzimanje javne stranice"
     }
   },
   "seal": {

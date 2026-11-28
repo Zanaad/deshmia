@@ -22,5 +22,6 @@ export const config = z
       .string()
       .optional()
       .transform((s) => s || undefined),
+    ALLOWED_WITNESS_HOSTS: z.string().transform((s) => s.split(',').map((h) => h.trim())),
   })
   .parse(process.env);

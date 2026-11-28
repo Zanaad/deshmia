@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { expect, it } from 'vitest';
 import { keysJsonSchema, type Bundle } from '@deshmia/shared/bundle';
 import { canonicalBytes, sha256Hex } from '@deshmia/shared/canonical';
@@ -5,6 +6,7 @@ import { fileMatches, verifyBundle } from './verifyBundle.ts';
 import intact from './fixtures/freetsa.deshmia?raw';
 import otherSeal from './fixtures/digicert.deshmia?raw';
 import keysJson from './fixtures/keys.json';
+import telegramPage from '../../../backend/test/fixtures/telegram-post.html?raw';
 
 // Real bundles sealed by M1 against FreeTSA and DigiCert, with that run's public key
 const keys = keysJsonSchema.parse(keysJson);
@@ -108,4 +110,45 @@ it('accepts the intake format and matches only the original file (SPEC §15 File
   expect(await fileMatches(bundle, original)).toBe(true);
   expect(await fileMatches(bundle, changed)).toBe(false);
   expect(await fileMatches(JSON.parse(intact) as Bundle, original)).toBe(false); // not an intake bundle
+});
+
+it('re-derives a Telegram post from the sealed page, as the API reads it (SPEC §13.1)', async () => {
+  const body = new TextEncoder().encode(telegramPage);
+  const bundle = JSON.parse(intact) as Bundle;
+  const { protocol_no, captured_at, prev_seal_hash, key_id } = bundle.manifest;
+  const witness = {
+    protocol_no,
+    captured_at,
+    prev_seal_hash,
+    key_id,
+    mode: 'witness' as const,
+    server_name: 't.me' as const,
+    request: { method: 'GET' as const, url: 'https://t.me/s/durov/575' },
+    response: {
+      status: 200,
+      body_b64: btoa(Array.from(body, (b) => String.fromCharCode(b)).join('')),
+      body_sha256: await sha256Hex(body),
+    },
+    // The same fields policy.test.ts expects from the API's cheerio reader
+    fields: {
+      channel: 'durov',
+      post_id: '575',
+      author_name: 'Pavel Durov',
+      posted_at: '2026-11-27T23:00:04+00:00',
+      post_text:
+        "🚨 iPhone users are being hacked on a massive scale.\n\nIf your iOS is even slightly outdated, all your data is at risk.\n\nJust opening a website can be enough to get you hacked.\n\nWe're sending this warning to all our users on older iOS versions:",
+      media_urls: [telegramPage.match(/photo_wrap[^>]*background-image:url\('([^']+)'\)/)![1]!],
+    },
+    not_revealed: [] as [],
+  };
+  const rehash = async (manifest: Bundle['manifest']) =>
+    JSON.stringify({
+      ...bundle,
+      manifest,
+      manifest_sha256: await sha256Hex(canonicalBytes(manifest)),
+    });
+  // Integrity passes; the signature fails only because this manifest was never sealed
+  expect(await failedStep(await rehash(witness))).toBe('signature');
+  const edited = { ...witness, fields: { ...witness.fields, post_text: 'I know you work hard' } };
+  expect(await failedStep(await rehash(edited))).toBe('integrity');
 });

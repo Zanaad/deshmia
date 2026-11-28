@@ -1,6 +1,6 @@
 # Proposal: SPEC v3 additions
 
-Status: draft for team review (2026-11-26). **P1 is approved and merged into SPEC.md as M3c (§5.4) on 2026-11-27.** P2–P4 are not approved. On approval, each part merges into `SPEC.md` at the sections named, and CLAUDE.md gets the changes in §7.
+Status: draft for team review (2026-11-26). **P1 is approved and merged into SPEC.md as part of M3 (§5.4) on 2026-11-27.** P2–P4 are not approved. On approval, each part merges into `SPEC.md` at the sections named, and CLAUDE.md gets the changes in §7.
 
 **Why.** Safe Trace (the SheSafe Online winner) keeps screenshots in an "Evidence Vault". Dëshmia's edge is evidence that holds up. These four changes close the gaps a judge or lawyer would raise first.
 

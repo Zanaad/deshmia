@@ -1,7 +1,12 @@
 import { readFileSync } from 'node:fs';
+import type { LookupFunction } from 'node:net';
+import { Agent, MockAgent } from 'undici';
 import { expect, it } from 'vitest';
 import type { WebhookPayload } from '@deshmia/shared/api-types';
+import type { AppError } from '../src/errors.ts';
+import { checkWitness } from '../src/policy/witness.ts';
 import { checkXPost } from '../src/policy/x-post.ts';
+import { guardedLookup, witnessFetcher } from '../src/witness/fetch.ts';
 import { parseTranscript } from '../src/webhook/transcript.ts';
 
 const fixture = JSON.parse(
@@ -93,5 +98,76 @@ it('turns the real X post into manifest content, and rejects with the first fail
       'POLICY_FORBIDDEN_CONTENT',
     );
     expect(check(ok(`{"t":"${s}"}`))).toBe('POLICY_FORBIDDEN_CONTENT');
+  }
+});
+
+// The real t.me/s/durov/575 page; the verifier's test expects the same fields (verifyBundle.test.ts)
+const telegramPage = readFileSync(new URL('fixtures/telegram-post.html', import.meta.url));
+const DUROV_575 = {
+  channel: 'durov',
+  post_id: '575',
+  author_name: 'Pavel Durov',
+  posted_at: '2026-11-27T23:00:04+00:00',
+  post_text:
+    "🚨 iPhone users are being hacked on a massive scale.\n\nIf your iOS is even slightly outdated, all your data is at risk.\n\nJust opening a website can be enough to get you hacked.\n\nWe're sending this warning to all our users on older iOS versions:",
+};
+
+it('reads only the requested Telegram post, and rejects a missing post or text (SPEC §11.3)', () => {
+  const ok = checkWitness('https://t.me/s/durov/575', telegramPage);
+  expect('content' in ok && ok.content).toMatchObject({
+    mode: 'witness',
+    request: { method: 'GET', url: 'https://t.me/s/durov/575' },
+    fields: { ...DUROV_575, media_urls: [expect.stringMatching(/^https:\/\/cdn4\.telesco\.pe\//)] },
+  });
+  expect(checkWitness('https://t.me/s/durov/123', telegramPage)).toEqual({
+    code: 'POLICY_ID_MISMATCH',
+  });
+  const noText = Buffer.from(
+    '<div data-post="durov/9"><a class="tgme_widget_message_owner_name">P</a></div>',
+  );
+  expect(checkWitness('https://t.me/s/durov/9', noText)).toEqual({ code: 'POLICY_MISSING_FIELD' });
+});
+
+it('witness fetch blocks internal IPs, off-list redirects, big bodies and slow servers (SPEC §14)', async () => {
+  const resolveTo =
+    (ip: string): LookupFunction =>
+    (_host, _options, callback) =>
+      callback(null, ip, ip.includes(':') ? 6 : 4);
+  const lookupError = (ip: string) =>
+    new Promise((done) =>
+      guardedLookup(resolveTo(ip))('t.me', {}, (err) => done(err && (err as AppError).code)),
+    );
+  for (const ip of ['127.0.0.1', '169.254.169.254', '10.0.0.1', '::ffff:127.0.0.1', 'fd00::1']) {
+    expect(await lookupError(ip)).toBe('WITNESS_HOST_BLOCKED');
+  }
+  expect(await lookupError('149.154.167.99')).toBeNull();
+  // Through a real connection: the blocked lookup surfaces as WITNESS_HOST_BLOCKED
+  const real = new Agent({ connect: { lookup: guardedLookup(resolveTo('127.0.0.1')) } });
+  const code = (p: Promise<unknown>) =>
+    p.then(
+      () => 'ok',
+      (e: AppError) => e.code,
+    );
+  expect(await code(witnessFetcher(['t.me'], real)('https://t.me/s/durov/575'))).toBe(
+    'WITNESS_HOST_BLOCKED',
+  );
+
+  const mock = new MockAgent();
+  mock.disableNetConnect();
+  const tme = mock.get('https://t.me');
+  tme.intercept({ path: '/s/a/1' }).reply(302, '', { headers: { location: '/s/a/2' } });
+  tme.intercept({ path: '/s/a/2' }).reply(200, 'page');
+  tme
+    .intercept({ path: '/s/b/1' })
+    .reply(302, '', { headers: { location: 'https://evil.example/' } });
+  tme.intercept({ path: '/s/c/1' }).reply(200, Buffer.alloc(2 * 1024 * 1024 + 1));
+  tme.intercept({ path: '/s/d/1' }).reply(200, 'late').delay(500);
+  tme.intercept({ path: '/s/e/1' }).reply(404, '');
+  const fetchWitness = witnessFetcher(['t.me'], mock, 100);
+  expect((await fetchWitness('https://t.me/s/a/1')).toString()).toBe('page');
+  expect(await code(fetchWitness('https://t.me/s/b/1'))).toBe('WITNESS_HOST_BLOCKED');
+  expect(await code(fetchWitness('https://evil.example/s/b/1'))).toBe('WITNESS_HOST_BLOCKED');
+  for (const path of ['c', 'd', 'e']) {
+    expect(await code(fetchWitness(`https://t.me/s/${path}/1`))).toBe('WITNESS_FETCH_FAILED');
   }
 });

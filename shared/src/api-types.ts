@@ -103,7 +103,8 @@ export interface CaptureStatusResponse {
   rejectReason: ErrorCode | null;
   sealId: string | null;
 }
-export type CreateIntakeCaptureResponse = { captureId: string } & CaptureStatusResponse;
+// Witness and intake: sealed (or rejected) in the same request
+export type CreateSealedCaptureResponse = { captureId: string } & CaptureStatusResponse;
 export const abandonRequest = z.object({ reason: z.string().max(200) });
 
 // The verifier's POST to /internal/webhook (SPEC §11.1); unknown keys are dropped
