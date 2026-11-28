@@ -1,13 +1,18 @@
-// Change password; also the forced first step for the admin created from .env
+// Account: who you are and the password form; also the forced first step for the admin from .env
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
+import { useLoaderData, useNavigate } from 'react-router';
+import type { MeResponse } from '@deshmia/shared/api-types';
 import { api, ApiError } from '../api.ts';
+import { UtcTime } from '../components/HashText.tsx';
 import { Sheet } from '../components/Sheet.tsx';
+
+export const loader = () => api<MeResponse>('/auth/me');
 
 export function Component() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const me = useLoaderData() as MeResponse;
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
 
@@ -29,7 +34,18 @@ export function Component() {
 
   return (
     <Sheet narrow>
-      <h1>{t('pages.password')}</h1>
+      <h1>{t('pages.account')}</h1>
+      <dl className="record">
+        <dt>{t('login.username')}</dt>
+        <dd className="mono">{me.username}</dd>
+        <dt>{t('staff.role')}</dt>
+        <dd>{t(`staff.roles.${me.role}`)}</dd>
+        <dt>{t('staff.since')}</dt>
+        <dd>
+          <UtcTime iso={me.createdAt} />
+        </dd>
+      </dl>
+      <h2>{t('pages.password')}</h2>
       <p className="muted">{t('account.passwordNote')}</p>
       <form onSubmit={(e) => void submit(e)} className="form">
         <label>

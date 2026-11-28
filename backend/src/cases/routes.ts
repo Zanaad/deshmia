@@ -13,32 +13,55 @@ import {
   type RecommendedMode,
   type Source,
 } from '@deshmia/shared/api-types';
+import { CODE_CHARS } from '@deshmia/shared/api-types';
 import { decrypt, encrypt } from '../crypto/case-keys.ts';
 import { auditor, type Db } from '../db/index.ts';
 import { AppError, parse } from '../errors.ts';
 
-export const CODE_CHARS = '23456789ABCDEFGHJKMNPQRSTVWXYZ'; // SPEC §12.1; also her access code (§5.5)
-const newCode = () =>
+export const newCaseCode = () =>
   `PR-${Array.from({ length: 4 }, () => CODE_CHARS[randomInt(CODE_CHARS.length)]).join('')}`;
+
+// One case row; also used by her sticker pack, which opens a case as the "sticker-page" account
+export function caseInserter(db: Db, masterKey: Buffer) {
+  const codeTaken = db.prepare('SELECT 1 FROM cases WHERE code = ?');
+  const insert = db.prepare(
+    `INSERT INTO cases (id, code, created_by, consent_at, safety_flags, recommended_mode, wrapped_key,
+       created_at, from_pack) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  );
+  return (createdBy: string, safety: object, mode: RecommendedMode, fromPack: boolean) => {
+    const id = randomBytes(16).toString('hex');
+    let code = newCaseCode();
+    while (codeTaken.get(code)) code = newCaseCode();
+    const now = new Date().toISOString();
+    const wrappedKey = encrypt(masterKey, randomBytes(32), id); // SPEC §12.3
+    insert.run(
+      id,
+      code,
+      createdBy,
+      now,
+      JSON.stringify(safety),
+      mode,
+      wrappedKey,
+      now,
+      fromPack ? 1 : 0,
+    );
+    return { id, code };
+  };
+}
 
 export function casesRouter(db: Db, masterKey: Buffer, requireSession: RequestHandler): Router {
   const list = db.prepare(
-    `SELECT c.id, c.code, c.created_at AS createdAt, COUNT(s.id) AS sealCount,
+    `SELECT c.id, c.code, c.created_at AS createdAt, c.from_pack AS fromPack, COUNT(s.id) AS sealCount,
        MAX(s.created_at) AS lastSealAt, MAX(s.protocol_no) AS lastProtocolNo
      FROM cases c
      LEFT JOIN captures p ON p.case_id = c.id
      LEFT JOIN seals s ON s.capture_id = p.id
      GROUP BY c.id ORDER BY c.created_at DESC`,
   );
-  const codeTaken = db.prepare('SELECT 1 FROM cases WHERE code = ?');
-  const insert = db.prepare(
-    `INSERT INTO cases (id, code, created_by, consent_at, safety_flags, recommended_mode, wrapped_key, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-  );
+  const insert = caseInserter(db, masterKey);
   const one = db.prepare(
-    `SELECT c.id, c.code, c.recommended_mode AS recommendedMode, c.client_downloads,
-       c.client_under18, c.country, c.wrapped_key, k.created_at AS code_created_at, k.locked_at
-     FROM cases c LEFT JOIN client_codes k ON k.case_id = c.id WHERE c.id = ?`,
+    `SELECT id, code, recommended_mode AS recommendedMode, from_pack, client_under18, country,
+       wrapped_key FROM cases WHERE id = ?`,
   );
   const captures = db.prepare(
     `SELECT p.id, p.mode, p.status, p.target_url AS targetUrl, p.created_at AS createdAt,
@@ -59,29 +82,17 @@ export function casesRouter(db: Db, masterKey: Buffer, requireSession: RequestHa
   const router = Router();
 
   router.get('/cases', requireSession, (_req, res) => {
-    res.json({ cases: list.all() } as CaseListResponse);
+    type Row = Omit<CaseListResponse['cases'][number], 'fromPack'> & { fromPack: number };
+    const cases = (list.all() as Row[]).map((c) => ({ ...c, fromPack: c.fromPack === 1 }));
+    res.json({ cases } satisfies CaseListResponse);
   });
 
   router.post('/cases', requireSession, (req, res) => {
     const { safety } = parse(createCaseRequest, req.body);
-    const id = randomBytes(16).toString('hex');
-    let code = newCode();
-    while (codeTaken.get(code)) code = newCode();
     // Someone else may know the password or control the email/phone: capturing could alert them (SPEC §8)
     const recommendedMode: RecommendedMode =
       safety.sharedPassword || safety.hisEmailOrPhone ? 'defer' : 'mpc-tls';
-    const now = new Date().toISOString();
-    const wrappedKey = encrypt(masterKey, randomBytes(32), id); // SPEC §12.3
-    insert.run(
-      id,
-      code,
-      req.caseworkerId,
-      now,
-      JSON.stringify(safety),
-      recommendedMode,
-      wrappedKey,
-      now,
-    );
+    const { id, code } = insert(req.caseworkerId!, safety, recommendedMode, false);
     audit(req.caseworkerId!, 'case.create', id);
     res.json({ id, code, recommendedMode } satisfies CreateCaseResponse);
   });
@@ -89,17 +100,14 @@ export function casesRouter(db: Db, masterKey: Buffer, requireSession: RequestHa
   router.get('/cases/:id', requireSession, (req, res) => {
     const found = one.get(String(req.params.id)) as
       | (Pick<CaseDetailResponse, 'id' | 'code' | 'recommendedMode'> & {
-          client_downloads: number;
+          from_pack: number;
           client_under18: number;
           country: Country | null;
           wrapped_key: Buffer;
-          code_created_at: string | null;
-          locked_at: string | null;
         })
       | undefined;
     if (!found) throw new AppError('NOT_FOUND');
-    const { client_downloads, client_under18, country, wrapped_key, code_created_at, locked_at } =
-      found;
+    const { from_pack, client_under18, country, wrapped_key } = found;
     type Upload = {
       id: string;
       kind: 'file' | 'link';
@@ -123,11 +131,7 @@ export function casesRouter(db: Db, masterKey: Buffer, requireSession: RequestHa
       code: found.code,
       recommendedMode: found.recommendedMode,
       captures: captures.all(found.id) as CaseDetailResponse['captures'],
-      clientAccess: {
-        status: locked_at ? 'locked' : code_created_at ? 'active' : 'none',
-        createdAt: code_created_at,
-        downloadsAllowed: client_downloads === 1,
-      },
+      fromPack: from_pack === 1,
       under18: client_under18 === 1,
       country,
       fromHer: uploads.map((u): FromHerItem => ({

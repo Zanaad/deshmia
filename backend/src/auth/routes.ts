@@ -12,7 +12,9 @@ export function authRouter(db: Db, auth: Sessions, tokens: CaptureTokens): Route
   const byName = db.prepare(
     'SELECT id, password_hash FROM caseworkers WHERE username = ? AND deactivated_at IS NULL',
   );
-  const me = db.prepare('SELECT username, role, password_hash FROM caseworkers WHERE id = ?');
+  const me = db.prepare(
+    'SELECT username, role, created_at AS createdAt, password_hash FROM caseworkers WHERE id = ?',
+  );
   const setPassword = db.prepare(
     'UPDATE caseworkers SET password_hash = ?, must_change_password = 0 WHERE id = ?',
   );
@@ -37,8 +39,8 @@ export function authRouter(db: Db, auth: Sessions, tokens: CaptureTokens): Route
   });
 
   router.get('/auth/me', auth.require, (req, res) => {
-    const { username, role } = me.get(req.caseworkerId) as MeResponse;
-    res.json({ username, role } satisfies MeResponse);
+    const { username, role, createdAt } = me.get(req.caseworkerId) as MeResponse;
+    res.json({ username, role, createdAt } satisfies MeResponse);
   });
 
   router.post('/auth/password', limit(60_000, 5), auth.require, async (req, res) => {

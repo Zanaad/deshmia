@@ -25,3 +25,27 @@
   --space-4: 40px;
   --space-5: 64px;
 }
+
+/* The sticker maker's own look: a disguise, so nothing like the Protokoll pages (SPEC §17.4) */
+:root {
+  --sk-bg: #fff4f8;
+  --sk-card: #ffffff;
+  --sk-ink: #2a2233;
+  --sk-muted: #7a6f86;
+  --sk-pink: #ff5c8a;
+  --sk-pink-soft: #ffe1ea;
+  --sk-line: #f1d6e0;
+  --sk-night: #1b2148;
+  --sk-night-ink: #f3eeff;
+  --sk-oops: #b3261e;
+  --sk-oops-night: #ffb4c0;
+  --sk-shadow: rgba(42, 34, 51, 0.18);
+  --sk-shadow-soft: rgba(255, 92, 138, 0.18);
+  --sk-purple: #8b5cf6;
+  --sk-yellow: #ffd166;
+  --sk-mint: #6ee7b7;
+  --sk-sky: #7cc4ff;
+  --sk-peach: #ffb38a;
+  --sk-glass: rgba(255, 255, 255, 0.72);
+  --sk-backdrop: rgba(42, 34, 51, 0.45);
+}

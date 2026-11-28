@@ -60,9 +60,7 @@ services:
         VITE_API_ORIGIN: ${VITE_API_ORIGIN:?}
         VITE_VERIFY_ORIGIN: ${VITE_VERIFY_ORIGIN:?}
         VITE_NOTARY_ORIGIN: ${VITE_NOTARY_ORIGIN:?}
-        VITE_QUICK_EXIT_URL: ${VITE_QUICK_EXIT_URL:?}
         VITE_SHOW_SAMPLES: ${VITE_SHOW_SAMPLES:-false}
-        VITE_SAFE_ORIGIN: ${VITE_SAFE_ORIGIN:?}
     volumes:
       - frontend_dist:/out
 

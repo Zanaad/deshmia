@@ -1,5 +1,4 @@
 // Capture: under-18 question, risk tick on defer, X / Telegram / file tabs, live log (SPEC §5, §17.3 screen 5)
-import { PuzzlePieceIcon } from '@phosphor-icons/react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -25,10 +24,6 @@ import { api, ApiError } from '../api.ts';
 import { runPlugin } from '../capture/runPlugin.ts';
 import { DividerTabs } from '../components/DividerTabs.tsx';
 import { Sheet } from '../components/Sheet.tsx';
-
-// TLSNotary's own listing, version 0.1.0.1501: the same build as our verifier
-const EXTENSION_URL =
-  'https://chromewebstore.google.com/detail/tlsnotary/gnoglgpcamodhflknhmafmjdahcejcgg';
 
 export const loader = ({ params }: LoaderFunctionArgs) =>
   api<CaseDetailResponse>(`/cases/${params.id}`);
@@ -251,18 +246,12 @@ export function Component() {
               </label>
             </fieldset>
           )}
-          <details className="note" open={!window.tlsn}>
-            <summary>{t('capture.kit.title')}</summary>
-            <ol>
-              {(t('capture.kit.steps', { returnObjects: true }) as string[]).map((step) => (
-                <li key={step}>{step}</li>
-              ))}
-            </ol>
-            <a className="button" href={EXTENSION_URL} target="_blank" rel="noreferrer">
-              <PuzzlePieceIcon size={20} weight="light" aria-hidden />
-              {t('capture.kit.download')}
-            </a>
-          </details>
+          {!window.tlsn && (
+            <p className="note">
+              {t('capture.noExtension')}{' '}
+              <Link to="/guide#before">{t('guide.sections.before.title')}</Link>
+            </p>
+          )}
           <label>
             {t('capture.url')}
             <input

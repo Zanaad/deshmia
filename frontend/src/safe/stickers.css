@@ -1,0 +1,654 @@
+/* The sticker maker's look: a playful web app; colours from the --sk-* tokens */
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--sk-bg);
+}
+.stickers {
+  position: relative;
+  min-height: 100vh;
+  overflow-x: hidden;
+  color: var(--sk-ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.5;
+  background:
+    radial-gradient(40rem 28rem at 8% -6%, var(--sk-pink-soft), transparent 70%),
+    radial-gradient(
+      34rem 26rem at 96% 4%,
+      color-mix(in srgb, var(--sk-sky) 35%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      30rem 24rem at 70% 100%,
+      color-mix(in srgb, var(--sk-yellow) 30%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(var(--sk-line) 1.2px, transparent 1.2px) 0 0 / 22px 22px,
+    var(--sk-bg);
+}
+
+/* Shared controls */
+.stickers button,
+.stickers .big {
+  font: inherit;
+  font-weight: 600;
+  color: var(--sk-ink);
+  background: var(--sk-card);
+  border: 2px solid var(--sk-line);
+  border-radius: 999px;
+  padding: 10px 18px;
+  cursor: pointer;
+  text-decoration: none;
+  text-align: center;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    background 0.15s ease;
+}
+.stickers button:hover,
+.stickers .big:hover {
+  transform: translateY(-2px);
+}
+.stickers button:active,
+.stickers .big:active {
+  transform: translateY(1px) scale(0.98);
+}
+.stickers .big {
+  flex: 1;
+  display: block;
+  padding: 14px 20px;
+  border: 0;
+  color: white;
+  background: linear-gradient(135deg, var(--sk-pink), var(--sk-purple));
+  box-shadow: 0 8px 20px var(--sk-shadow-soft);
+}
+.stickers .big.soft,
+.stickers .soft {
+  color: var(--sk-ink);
+  background: var(--sk-pink-soft);
+  border-color: var(--sk-pink-soft);
+  box-shadow: none;
+}
+.stickers select,
+.stickers input {
+  font: inherit;
+  color: inherit;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 2px solid var(--sk-line);
+  border-radius: 16px;
+  background: var(--sk-card);
+}
+.stickers select {
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: var(--sk-glass);
+}
+.stickers input:focus,
+.stickers select:focus {
+  border-color: var(--sk-pink);
+}
+.stickers button:focus-visible,
+.stickers a:focus-visible,
+.stickers input:focus-visible,
+.stickers select:focus-visible {
+  outline: 3px solid var(--sk-pink);
+  outline-offset: 2px;
+}
+
+/* Top bar */
+.stickers .top {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 14px 24px;
+  backdrop-filter: blur(10px);
+}
+.stickers .logo {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  color: white;
+  font-size: 22px;
+  background: linear-gradient(135deg, var(--sk-pink), var(--sk-peach));
+  box-shadow: 0 6px 14px var(--sk-shadow-soft);
+  transform: rotate(-8deg);
+}
+.stickers .name {
+  flex: 1;
+  font-weight: 700;
+  font-size: 21px;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+/* Hero */
+.stickers .hero {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  align-items: center;
+  gap: 24px;
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 28px 24px 8px;
+}
+.stickers h1 {
+  margin: 0;
+  font-size: clamp(34px, 5vw, 60px);
+  line-height: 1.05;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  background: linear-gradient(100deg, var(--sk-ink) 20%, var(--sk-pink) 60%, var(--sk-purple));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.stickers .tagline {
+  max-width: 34rem;
+  margin: 14px 0 0;
+  font-size: 18px;
+  color: var(--sk-muted);
+}
+.stickers .hero-art {
+  position: relative;
+  height: 260px;
+}
+.stickers .hero-art img {
+  position: absolute;
+  width: 170px;
+  height: auto;
+  animation: float 6s ease-in-out infinite;
+}
+.stickers .hero-art img:nth-child(1) {
+  left: 4%;
+  top: 30px;
+  --tilt: -10deg;
+}
+.stickers .hero-art img:nth-child(2) {
+  left: 38%;
+  top: 0;
+  width: 190px;
+  --tilt: 6deg;
+  animation-delay: -2s;
+}
+.stickers .hero-art img:nth-child(3) {
+  right: 2%;
+  top: 80px;
+  --tilt: 12deg;
+  animation-delay: -4s;
+}
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(var(--tilt));
+  }
+  50% {
+    transform: translateY(-12px) rotate(calc(var(--tilt) * -0.4));
+  }
+}
+
+/* The studio: preview left, controls right; pack below */
+.stickers .studio {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 24px;
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 24px;
+}
+.stickers .stage,
+.stickers .panel,
+.stickers .pack {
+  border-radius: 32px;
+  background: var(--sk-card);
+  box-shadow: 0 20px 50px var(--sk-shadow-soft);
+}
+.stickers .stage {
+  position: sticky;
+  top: 84px;
+  display: grid;
+  place-items: center;
+  align-self: start;
+  aspect-ratio: 1;
+  padding: 28px;
+  background: repeating-conic-gradient(var(--sk-pink-soft) 0 25%, var(--sk-card) 0 50%) 0 0 / 32px
+    32px;
+  border: 3px solid var(--sk-card);
+  transition: transform 0.2s ease;
+}
+.stickers .stage.dragging {
+  transform: scale(1.015);
+  border: 3px dashed var(--sk-pink);
+}
+.stickers .stage > img {
+  width: min(360px, 82%);
+  height: auto;
+  filter: drop-shadow(0 18px 24px var(--sk-shadow));
+  animation: pop 0.35s ease;
+}
+@keyframes pop {
+  from {
+    transform: scale(0.85) rotate(-6deg);
+    opacity: 0;
+  }
+}
+.stickers .toast {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  margin: 0;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 14px;
+  white-space: nowrap;
+  color: white;
+  background: var(--sk-ink);
+  transform: translateX(-50%);
+  animation: pop 0.25s ease;
+}
+.stickers .drop {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  max-width: 320px;
+  padding: 30px 26px;
+  border: 3px dashed var(--sk-line);
+  border-radius: 28px;
+  background: var(--sk-glass);
+  font-weight: 400;
+}
+.stickers .drop strong {
+  font-size: 18px;
+}
+.stickers .drop span:last-child {
+  color: var(--sk-muted);
+  font-size: 14px;
+}
+.stickers .drop-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 22px;
+  color: white;
+  font-size: 32px;
+  background: linear-gradient(135deg, var(--sk-pink), var(--sk-purple));
+  transform: rotate(-6deg);
+}
+.stickers .panel {
+  align-self: start;
+  padding: 24px;
+}
+.stickers .row {
+  display: flex;
+  gap: 10px;
+  align-items: end;
+  margin: 0 0 12px;
+}
+.stickers .row input,
+.stickers .row .field {
+  flex: 1;
+}
+.stickers .field {
+  display: grid;
+  gap: 6px;
+  margin: 18px 0 0;
+  font-weight: 600;
+  font-size: 14px;
+}
+.stickers .field input {
+  font-weight: 400;
+  font-size: 16px;
+}
+.stickers .label {
+  margin: 20px 0 10px;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+/* Style tiles, each a small preview of her sticker */
+.stickers .tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 10px;
+}
+.stickers .tile {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 10px 6px 8px;
+  border-radius: 22px;
+  font-size: 13px;
+  background: var(--sk-bg);
+  border-color: transparent;
+}
+.stickers .tile img {
+  width: 64px;
+  height: 64px;
+}
+.stickers .tile:hover img {
+  animation: wiggle 0.4s ease;
+}
+.stickers .tile[aria-checked='true'] {
+  border-color: var(--sk-pink);
+  background: var(--sk-card);
+  box-shadow: 0 6px 16px var(--sk-shadow-soft);
+}
+.stickers .shapes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.stickers .shapes button {
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 14px;
+  background: var(--sk-bg);
+  border-color: transparent;
+}
+.stickers .shapes [aria-checked='true'] {
+  color: white;
+  background: var(--sk-pink);
+}
+.stickers .more-dots {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  color: var(--sk-muted);
+  letter-spacing: 2px;
+  background: var(--sk-card);
+  border: 2px dashed var(--sk-line);
+}
+@keyframes wiggle {
+  25% {
+    transform: rotate(-8deg);
+  }
+  75% {
+    transform: rotate(8deg);
+  }
+}
+.stickers .download {
+  margin-top: 22px;
+}
+.stickers .hint {
+  margin: 8px 0 0;
+  color: var(--sk-muted);
+  font-size: 14px;
+}
+.stickers .oops {
+  margin: 8px 0;
+  color: var(--sk-oops);
+  font-size: 14px;
+}
+.stickers .ask {
+  margin: 14px 0;
+  padding: 16px;
+  border-radius: 22px;
+  background: var(--sk-bg);
+  border: 2px solid var(--sk-line);
+}
+.stickers .ask p {
+  margin-top: 0;
+}
+
+/* Her pack */
+.stickers .pack {
+  grid-column: 1 / -1;
+  padding: 22px 24px;
+}
+.stickers .pack-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.stickers .pack h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.stickers .code {
+  margin-left: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  font-size: 14px;
+  color: var(--sk-muted);
+  background: var(--sk-bg);
+}
+.stickers .grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 12px;
+}
+.stickers .thumb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  padding: 6px;
+  border-radius: 24px;
+  background: var(--sk-bg);
+  border-color: transparent;
+}
+.stickers .thumb img {
+  width: 100%;
+  height: auto;
+}
+.stickers .thumb:hover img {
+  animation: wiggle 0.4s ease;
+}
+.stickers .thumb[aria-pressed='true'] {
+  border-color: var(--sk-pink);
+  background: var(--sk-card);
+}
+.stickers .add-thumb {
+  font-size: 30px;
+  color: var(--sk-muted);
+  border: 2px dashed var(--sk-line);
+}
+
+/* How it works */
+.stickers .how {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 8px 24px 12px;
+}
+.stickers .how div {
+  display: flex;
+  gap: 12px;
+  align-items: start;
+  padding: 18px;
+  border-radius: 24px;
+  background: var(--sk-glass);
+  border: 2px solid var(--sk-card);
+}
+.stickers .how p {
+  margin: 0;
+}
+.stickers .step-no {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 12px;
+  font-weight: 700;
+  color: var(--sk-ink);
+  background: var(--sk-yellow);
+}
+.stickers .how div:nth-child(2) .step-no {
+  background: var(--sk-mint);
+}
+.stickers .how div:nth-child(3) .step-no {
+  background: var(--sk-sky);
+}
+.stickers footer {
+  padding: 20px 24px 36px;
+  text-align: center;
+}
+
+/* "More styles": a centred card on the web, a bottom sheet on phones */
+.stickers .backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--sk-backdrop);
+  backdrop-filter: blur(4px);
+}
+.stickers .sheet {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  max-width: 560px;
+  max-height: 88vh;
+  overflow-y: auto;
+  padding: 24px;
+  border-radius: 32px;
+  background: var(--sk-card);
+  box-shadow: 0 24px 60px var(--sk-shadow);
+  animation: pop 0.25s ease;
+}
+.stickers .sheet > h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.stickers .secret {
+  padding: 18px;
+  border-radius: 24px;
+  color: var(--sk-night-ink);
+  background: linear-gradient(160deg, var(--sk-night), var(--sk-purple));
+}
+.stickers .secret .status {
+  margin-top: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+.stickers .help-page h3 {
+  margin: 4px 0 0;
+  font-size: 17px;
+}
+.stickers .secret .code {
+  color: var(--sk-night-ink);
+  background: var(--sk-backdrop);
+}
+.stickers .secret .hint {
+  color: var(--sk-night-ink);
+  opacity: 0.85;
+}
+.stickers .secret .oops {
+  color: var(--sk-oops-night);
+}
+.stickers .call-button {
+  display: block;
+  margin-top: 12px;
+  padding: 14px;
+  border-radius: 999px;
+  color: white;
+  font-weight: 700;
+  font-size: 18px;
+  text-align: center;
+  text-decoration: none;
+  background: var(--sk-pink);
+}
+.stickers .help details {
+  margin: 6px 0;
+}
+.stickers .help ul {
+  margin: 4px 0 8px;
+  padding-left: 20px;
+}
+.stickers .contacts {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0;
+}
+.stickers .contacts div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.stickers .contacts dd {
+  margin: 0;
+  opacity: 0.85;
+}
+.stickers .contacts a {
+  color: inherit;
+  font-weight: 600;
+}
+
+/* Phones: one column, compact hero, bottom sheet */
+@media (max-width: 760px) {
+  .stickers .top {
+    padding: 12px 16px;
+  }
+  .stickers .hero {
+    grid-template-columns: 1fr;
+    padding: 12px 16px 0;
+  }
+  .stickers .hero-art {
+    display: none;
+  }
+  .stickers .name {
+    font-size: 18px;
+  }
+  .stickers .tagline {
+    font-size: 16px;
+  }
+  .stickers .studio {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    padding: 16px;
+  }
+  .stickers .stage {
+    position: relative;
+    max-height: 340px;
+    width: 100%;
+    justify-self: center;
+  }
+  .stickers .panel,
+  .stickers .pack {
+    padding: 18px;
+    border-radius: 28px;
+  }
+  .stickers .how {
+    grid-template-columns: 1fr;
+    padding: 0 16px;
+  }
+  .stickers .backdrop {
+    place-items: end stretch;
+    padding: 0;
+  }
+  .stickers .sheet {
+    max-width: none;
+    border-radius: 28px 28px 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stickers *,
+  .stickers *::before {
+    animation: none !important;
+    transition: none !important;
+  }
+}

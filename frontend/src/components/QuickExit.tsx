@@ -1,16 +1,9 @@
-// Double-Esc quick exit: Close on the safe page and her pages, Sign out in the console, plus idle locks (SPEC §17.2, §5.5)
+// The console's quick exit: Sign out, Esc twice, or 5 idle minutes (SPEC §17.2)
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { API, api } from '../api.ts';
+import { api } from '../api.ts';
 
 const IDLE_MS = 5 * 60_000;
-const CLIENT_IDLE_MS = 15 * 60_000; // her session's server-side idle limit (SPEC §5.5)
-
-// replace(), not assign(): Back must not return to this page
-function leave() {
-  sessionStorage.clear();
-  location.replace(String(import.meta.env.VITE_QUICK_EXIT_URL));
-}
 
 // Staff: the case is hidden and protected at once; the sign-in page shows no case data
 function signOut() {
@@ -20,39 +13,29 @@ function signOut() {
     .finally(() => location.replace('/login'));
 }
 
-// Her pages: the sign-out request survives the page leaving (keepalive), then the neutral exit
-function clientLeave() {
-  void fetch(`${API}/client/logout`, { method: 'POST', credentials: 'include', keepalive: true });
-  leave();
-}
-
-export function QuickExit({
-  console = false,
-  client = false,
-}: {
-  console?: boolean;
-  client?: boolean;
-}) {
-  const { t } = useTranslation();
-  const exit = console ? signOut : client ? clientLeave : leave;
-
+// Two Esc presses within a second (SPEC §17.2)
+export function useDoubleEsc(run: () => void) {
   useEffect(() => {
     let lastEsc = 0;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
-      if (e.timeStamp - lastEsc < 1000) exit();
+      if (e.timeStamp - lastEsc < 1000) run();
       lastEsc = e.timeStamp;
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [exit]);
+  }, [run]);
+}
+
+export function QuickExit() {
+  const { t } = useTranslation();
+  useDoubleEsc(signOut);
 
   useEffect(() => {
-    if (!console && !client) return;
     let timer = 0;
     const reset = () => {
       clearTimeout(timer);
-      timer = window.setTimeout(exit, client ? CLIENT_IDLE_MS : IDLE_MS);
+      timer = window.setTimeout(signOut, IDLE_MS);
     };
     const events = ['pointerdown', 'pointermove', 'keydown', 'scroll'];
     events.forEach((e) => window.addEventListener(e, reset, { passive: true }));
@@ -61,11 +44,11 @@ export function QuickExit({
       clearTimeout(timer);
       events.forEach((e) => window.removeEventListener(e, reset));
     };
-  }, [console, client, exit]);
+  }, []);
 
   return (
-    <button type="button" onClick={exit}>
-      {t(console ? 'console.signOut' : 'quickExit.close')}
+    <button type="button" onClick={signOut}>
+      {t('console.signOut')}
     </button>
   );
 }

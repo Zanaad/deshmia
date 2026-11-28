@@ -23,7 +23,7 @@ export const ERROR_CODES = [
   'INVITE_INVALID',
   'USERNAME_TAKEN',
   'LAST_ADMIN',
-  'CLIENT_CODE_INVALID',
+  'PACK_NOT_FOUND',
   'INTERNAL',
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
@@ -45,6 +45,7 @@ export type Role = (typeof ROLES)[number];
 export interface MeResponse {
   username: string;
   role: Role;
+  createdAt: string;
 }
 const username = z.string().regex(/^[a-z0-9._-]{3,32}$/);
 const newPassword = z.string().min(12).max(256);
@@ -92,6 +93,7 @@ export interface CaseListResponse {
     sealCount: number;
     lastSealAt: string | null;
     lastProtocolNo: string | null;
+    fromPack: boolean;
   }[];
 }
 export interface CaseDetailResponse {
@@ -107,7 +109,7 @@ export interface CaseDetailResponse {
     rejectReason: ErrorCode | null;
     sealId: string | null;
   }[];
-  clientAccess: ClientAccess;
+  fromPack: boolean;
   under18: boolean;
   country: Country | null;
   fromHer: FromHerItem[];
@@ -127,8 +129,6 @@ export const EMERGENCY_NUMBERS: Record<Country, string | null> = {
   HR: null,
 };
 export const FALLBACK_EMERGENCY = '112';
-export const emergencyNumber = (country: Country | null) =>
-  (country && EMERGENCY_NUMBERS[country]) || FALLBACK_EMERGENCY;
 
 // Her links: the platform is only a guess from the address, to help the caseworker sort them
 export const LINK_PLATFORMS = [
@@ -212,26 +212,17 @@ export interface SealLinkResponse {
   status: CaptureStatus;
 }
 
-// Her access to her own case (SPEC §5.5): a code, never an account
-export interface ClientAccess {
-  status: 'none' | 'active' | 'locked';
-  createdAt: string | null;
-  downloadsAllowed: boolean;
-}
-export interface CreateClientCodeResponse {
-  code: string;
-}
-export const clientDownloadsRequest = z.object({ allowed: z.boolean() });
-export const clientLoginRequest = z.object({ code: z.string().min(1).max(64) });
-export interface ClientCaseResponse {
-  downloadsAllowed: boolean;
-  emergencyNumber: string;
-  records: { sealId: string; protocolNo: string; mode: CaptureMode; sealedAt: string }[];
-}
-export interface ClientRecordResponse {
-  protocolNo: string;
-  mode: CaptureMode;
-  fields: Manifest['fields'];
+// Her sticker pack (SPEC §5.5): named by her browser, never issued by ASTRA; it can only add, never show
+export const CODE_CHARS = '23456789ABCDEFGHJKMNPQRSTVWXYZ'; // SPEC §12.1
+export const PACK_CODE = new RegExp(`^[${CODE_CHARS}]{4}-[${CODE_CHARS}]{4}$`);
+// Sent as headers, so file bodies stay raw. x-pack-new: her browser just named it; else unknown is 404
+export const packHeaders = z.object({
+  'x-pack': z.string().regex(PACK_CODE),
+  'x-pack-new': z.literal('1').optional(),
+});
+export const findPackRequest = z.object({ pack: z.string().regex(PACK_CODE) });
+export interface FindPackResponse {
+  caseId: string;
 }
 
 export const createCaptureRequest = z.discriminatedUnion('mode', [

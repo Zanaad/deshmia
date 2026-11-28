@@ -8,7 +8,7 @@ COPY frontend/package.json frontend/
 RUN npm ci -w frontend -w shared
 COPY shared shared
 COPY frontend frontend
-ARG VITE_API_ORIGIN VITE_VERIFY_ORIGIN VITE_NOTARY_ORIGIN VITE_QUICK_EXIT_URL VITE_SHOW_SAMPLES VITE_SAFE_ORIGIN
+ARG VITE_API_ORIGIN VITE_VERIFY_ORIGIN VITE_NOTARY_ORIGIN VITE_SHOW_SAMPLES
 RUN npm run build -w frontend
 
 FROM busybox:1.37

@@ -69,6 +69,22 @@ const CLIENT_UPLOADS_ORGANIZED = `
   ALTER TABLE client_uploads ADD COLUMN checked_at TEXT;
 `;
 
+// user_version 7: her sticker pack replaces her access code (SPEC §5.5). Packs open a case
+// created by the "sticker page", a disabled account that can never sign in
+const PACKS = `
+  INSERT INTO caseworkers (id, username, password_hash, created_at, role, deactivated_at)
+    VALUES ('sticker-page', 'sticker-page', '!', strftime('%Y-%m-%dT%H:%M:%fZ'), 'caseworker',
+      strftime('%Y-%m-%dT%H:%M:%fZ'));
+  ALTER TABLE cases ADD COLUMN from_pack INTEGER NOT NULL DEFAULT 0;
+  CREATE TABLE packs (
+    code_hash TEXT PRIMARY KEY,          -- SHA-256 of the pack name
+    case_id TEXT UNIQUE NOT NULL REFERENCES cases(id), created_at TEXT NOT NULL
+  );
+  DROP TABLE client_sessions;
+  DROP TABLE client_codes;
+  ALTER TABLE cases DROP COLUMN client_downloads;
+`;
+
 export function openDb(path: string): Db {
   mkdirSync(dirname(path), { recursive: true });
   const db = new Database(path);
@@ -94,6 +110,10 @@ export function openDb(path: string): Db {
   if (Number(version) < 6) {
     db.transaction(() => db.exec(CLIENT_UPLOADS_ORGANIZED))();
     db.pragma('user_version = 6');
+  }
+  if (Number(version) < 7) {
+    db.transaction(() => db.exec(PACKS))();
+    db.pragma('user_version = 7');
   }
   return db;
 }

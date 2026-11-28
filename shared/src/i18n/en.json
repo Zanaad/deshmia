@@ -9,7 +9,9 @@
     "verify": "Verify a record",
     "password": "Change password",
     "staff": "Staff",
-    "invite": "Join Dëshmia"
+    "invite": "Join Dëshmia",
+    "account": "Account",
+    "guide": "Guide"
   },
   "verify": {
     "intro": "Choose a .deshmia file. It is checked in this browser and is not uploaded anywhere.",
@@ -105,17 +107,73 @@
     "other": "Other",
     "x": "X"
   },
-  "quickExit": {
-    "close": "Close"
+  "sticker": {
+    "name": "Vibe Stickers",
+    "heroTitle": "Your photos, but make them stickers",
+    "tagline": "Turn any photo or screenshot into a sticker for WhatsApp, Viber and Telegram.",
+    "preview": "Your sticker",
+    "empty": "Add screenshots or a link to start your pack.",
+    "drop": "Drop screenshots here, tap to choose, or paste with Ctrl+V",
+    "add": "Add screenshots",
+    "link": "Paste a link",
+    "linkAdd": "Make sticker",
+    "ready": "Your sticker is ready",
+    "badFile": "Only photos and screenshots (PNG, JPG, WebP) up to 20 MB.",
+    "badLink": "That doesn't look like a link. It should start with https://",
+    "caption": "Caption",
+    "captionPlaceholder": "Add a caption",
+    "style": "Style",
+    "styles": {
+      "bubble": "Bubble",
+      "pastel": "Pastel",
+      "sunset": "Sunset",
+      "retro": "Retro",
+      "midnight": "Midnight",
+      "neon": "Neon",
+      "comic": "Comic",
+      "glitter": "Glitter"
+    },
+    "shape": "Shape",
+    "shapes": {
+      "blob": "Blob",
+      "circle": "Circle",
+      "heart": "Heart",
+      "star": "Star"
+    },
+    "more": "More styles",
+    "close": "Done",
+    "download": "Download sticker",
+    "downloadHint": "512 × 512, ready for WhatsApp, Viber and Telegram.",
+    "pack": "Your pack",
+    "newPack": "New pack",
+    "footer": "Stickers are made right here, in your browser.",
+    "secret": {
+      "title": "Help for you",
+      "intro": "Your screenshots and links go to ASTRA, sealed as evidence. Nobody can see them on this phone.",
+      "sending": "Sending to ASTRA…",
+      "sent": "Sent to ASTRA ✓ ({{count}})",
+      "caseNo": "Your case number:",
+      "caseNote": "Tell it to ASTRA when you call, so they find what you sent. It can't open anything.",
+      "call": "Call for help: {{number}}",
+      "callNote": "Opens your phone's call to {{number}} and alerts ASTRA, with your location if you allow it.",
+      "failed": "Some couldn't be sent.",
+      "retry": "Try again",
+      "more": "Send more",
+      "advice": "Advice and contacts",
+      "back": "Back to stickers",
+      "under18": "Before we send your screenshots: does any of them show anyone under 18 in a sexual or intimate way?",
+      "under18Stop": "Then nothing is sent. Report it to the police cybercrime unit or the national hotline: they can handle it lawfully."
+    },
+    "steps": [
+      "Add a photo or screenshot, or paste a link.",
+      "Choose a style and add a caption.",
+      "Download and send it in WhatsApp, Viber or Telegram."
+    ]
   },
   "safe": {
     "language": "Language",
-    "title": "A safe first step",
     "intro": "Read this when you have a quiet minute. You do not need to be sure of anything to ask for advice.",
-    "privacy": "This page saves nothing and sends nothing. Press Esc twice, or Close, to leave it at once. No website can fully hide a visit on a phone or computer that someone else checks: if you can, open it in a private window or on a device he never uses.",
-    "now": {
-      "title": "If you are in danger now"
-    },
+    "privacy": "Nothing is kept in this browser. Esc twice, or New pack, clears the screen at once. No website can fully hide a visit on a phone someone else checks: if you can, use a private window or a device he never uses.",
     "contacts": {
       "emergency": "Emergency services",
       "police": "Police",
@@ -129,9 +187,19 @@
         "Checking your phone, messages or search history",
         "Demanding to know where you are at every moment",
         "Controlling your money, passwords or who you see",
-        "Hitting, pushing or threatening you, even once"
-      ],
-      "note": "Control like this often gets worse over time. Asking for advice early is a sensible step, not an overreaction."
+        "Hitting, pushing or threatening you, even once",
+        "Control like this often gets worse over time. Asking for advice early is a sensible step, not an overreaction."
+      ]
+    },
+    "teen": {
+      "title": "Someone online is pushing you? (for teens)",
+      "items": [
+        "They ask you to keep your chats secret, or to move to another app.",
+        "They give compliments, gifts, game credit or money, then ask for something back.",
+        "They ask for photos, or say that everyone does it.",
+        "They threaten to share a photo or a chat unless you do what they say.",
+        "None of this is your fault. Don't pay and don't send more: screenshot it, send it here with \"Send more\", and tell an adult you trust or ASTRA."
+      ]
     },
     "reach": {
       "title": "Reaching ASTRA without leaving a trace",
@@ -159,8 +227,7 @@
         "Check who can see your location, only when it is safe to do so.",
         "Agree a code word with someone you trust that means \"call for help\"."
       ]
-    },
-    "footer": "Nothing you do on this page is saved or sent anywhere."
+    }
   },
   "errors": {
     "validation": "Some details are missing or not in the expected form.",
@@ -183,7 +250,7 @@
     "usernameTaken": "This username is already taken.",
     "lastAdmin": "The last admin cannot be deactivated.",
     "internal": "Something went wrong. Please try again.",
-    "clientCodeInvalid": "This code doesn't work. Ask ASTRA for a new one."
+    "packNotFound": "No pack with that number."
   },
   "common": {
     "yes": "Yes",
@@ -216,7 +283,10 @@
     "lastProtocolNo": "Last protocol no.",
     "code": "Case code",
     "records": "Records",
-    "lastSealAt": "Last seal"
+    "lastSealAt": "Last seal",
+    "fromPack": "From the sticker page",
+    "packLabel": "Pack number",
+    "findPack": "Find case"
   },
   "newCase": {
     "consent": "The client agreed to this capture and knows what will be stored.",
@@ -249,19 +319,6 @@
       "rejected": "rejected",
       "expired": "expired",
       "abandoned": "stopped"
-    },
-    "client": {
-      "title": "Her access",
-      "none": "No access code.",
-      "active": "Access code active since {{date}} UTC.",
-      "locked": "Locked after 5 wrong tries. Create a new code, or cancel it.",
-      "shown": "Give her this code in person. It is shown only once:",
-      "where": "She opens it at {{url}}",
-      "create": "Create access code",
-      "replace": "Create a new code",
-      "cancel": "Cancel code",
-      "downloads": "She may download her certificates",
-      "deferNote": "Someone may check her phone: allow downloads only if she has a safe device."
     },
     "settings": {
       "title": "Case settings",
@@ -318,7 +375,7 @@
     "understand": "I understand the risk",
     "url": "Post address",
     "start": "Start capture",
-    "noBrowser": "The capture extension is not active in this browser. Open this app in the ASTRA capture Chrome profile, as shown above.",
+    "noBrowser": "The capture extension is not active in this browser. See the Guide: Before you start.",
     "notAvailable": "This capture type is not available yet.",
     "pluginFailed": "The capture browser reported an error, so the capture was stopped.",
     "timeout": "No result after 12 minutes, so the capture was stopped.",
@@ -333,15 +390,7 @@
       "sealed": "sealed",
       "fetching": "fetching the public page"
     },
-    "kit": {
-      "title": "Capture extension for X",
-      "download": "Open the extension in the Chrome Web Store",
-      "steps": [
-        "Once per computer: in Chrome, click the profile picture at the top right, then Add, and create a profile named ASTRA capture. No Google account is needed.",
-        "In that profile, open the link below and click Add to Chrome.",
-        "Always capture from that profile: sign in to this app and to X there, and nowhere else."
-      ]
-    }
+    "noExtension": "The capture extension is not active in this browser. Set it up once:"
   },
   "seal": {
     "deferCaution": "Don't send this record to her phone or email. Keep it at ASTRA.",
@@ -429,38 +478,6 @@
     "mk": "Македонски",
     "bcms": "BCMS"
   },
-  "client": {
-    "title": "Your records",
-    "privacy": "Nothing is saved on this device. Closing the browser, pressing Esc twice or Close, or 15 minutes without use signs you out.",
-    "codeLabel": "Access code",
-    "codeHint": "The code ASTRA gave you, for example PR-7Q4K-H3XM-92PD.",
-    "signIn": "Open",
-    "records": "Sealed records",
-    "empty": "No sealed records yet.",
-    "back": "Back to the list",
-    "downloadWarning": "Downloading saves a file on this device. If someone checks this device, leave it with ASTRA instead.",
-    "downloadsOff": "ASTRA keeps the certificates for you. Ask ASTRA if you need a copy.",
-    "danger": {
-      "button": "I'm in danger: call for help",
-      "note": "Opens your phone's emergency call to {{number}}. Tap call to connect.",
-      "noteSignedIn": "Opens your phone's emergency call to {{number}}, and alerts ASTRA with your location if you allow it."
-    },
-    "send": {
-      "title": "Send to ASTRA",
-      "file": "Send a photo or file",
-      "link": "Send a link",
-      "under18": "Does it show anyone under 18 in a sexual or intimate way?",
-      "under18Stop": "Don't send it here. Report it to the police cybercrime unit or the national hotline: they can handle it lawfully.",
-      "linkLabel": "Paste the link",
-      "submit": "Send",
-      "sending": "Sending…",
-      "sent": "Sent to ASTRA. You can close this page now.",
-      "badType": "This file type can't be sent. Send a photo, screenshot, PDF, text or ZIP.",
-      "badSize": "The file is empty or larger than 20 MB.",
-      "badLink": "That doesn't look like a web link. It should start with https://",
-      "failed": "It couldn't be sent. Try again, or tell ASTRA."
-    }
-  },
   "countries": {
     "AL": "Albania",
     "XK": "Kosovo",
@@ -482,5 +499,80 @@
     "title": "DANGER: a client pressed the danger button",
     "noLocation": "no location shared",
     "seen": "Seen"
+  },
+  "guide": {
+    "intro": "Short steps for caseworkers. Read “Before you start” once; the rest when you need it.",
+    "contents": "Contents",
+    "store": "Open the extension in the Chrome Web Store",
+    "sections": {
+      "before": {
+        "title": "Before you start (once per computer)",
+        "steps": [
+          "In Chrome, click the profile picture at the top right, then Add, and create a profile named ASTRA capture. No Google account is needed.",
+          "In that profile, open the link below and click Add to Chrome.",
+          "Open this app in that profile, or reload it if it was already open.",
+          "Always capture X posts from that profile: sign in to this app and to X there, and nowhere else."
+        ]
+      },
+      "case": {
+        "title": "Open a case",
+        "steps": [
+          "In the Case register, click New case.",
+          "Tick the consent box only if the client agreed and knows what will be stored.",
+          "Answer the three safety questions with her. If her account or phone may be watched, the case shows a warning: capturing now could alert the other person.",
+          "Click Create case. The case gets a random code. Never write her name anywhere in the app."
+        ]
+      },
+      "x": {
+        "title": "Capture a logged-in post (X)",
+        "steps": [
+          "In the case, click New capture and answer the question about content showing anyone under 18. If the answer is yes, stop: report it to the police cybercrime unit and the national hotline.",
+          "Choose Logged-in post (X) and paste the post address, for example https://x.com/name/status/123.",
+          "Click Start capture and keep the tab open. It takes about a minute; the log shows each step.",
+          "If the case shows a warning, tick I understand the risk first, or use a public link or a file instead."
+        ]
+      },
+      "telegram": {
+        "title": "Capture a public Telegram post",
+        "steps": [
+          "Choose Public link (Telegram channel) and paste the post's t.me link.",
+          "Click Start capture. ASTRA's server fetches the public page and seals it. No login and no extension are needed.",
+          "This works only for public channels, not for private chats or groups."
+        ]
+      },
+      "file": {
+        "title": "Seal a file the client brings",
+        "steps": [
+          "Use this for screenshots, chat exports or PDFs from any app, such as WhatsApp, Viber or Instagram.",
+          "Choose File from the client, pick the file and where it comes from, then click Seal file.",
+          "The file never leaves this computer: only its fingerprint is sealed. Keep the original with the case, because the record can only be checked against it.",
+          "Once the original is kept at ASTRA, she can delete it from her phone."
+        ]
+      },
+      "after": {
+        "title": "After sealing",
+        "steps": [
+          "The record page shows the stamp, the protocol number, the content and the time.",
+          "Download bundle (.deshmia) is the record itself. Download certificate (PDF) is the printable version, in the language you choose.",
+          "Read “What this record proves” and “What it does not prove” before you explain the record to anyone."
+        ]
+      },
+      "police": {
+        "title": "Give it to the police or a court",
+        "steps": [
+          "Give them the .deshmia file and the PDF, on a USB stick or through your usual secure channel.",
+          "They check it on the verify page: they drop the .deshmia file in, or scan the QR code on the PDF. Nothing is uploaded; the check runs in their browser.",
+          "INTACT means nothing has changed since sealing. BROKEN shows which check failed and, for posts, which detail was changed."
+        ]
+      },
+      "safety": {
+        "title": "Staying safe at the screen",
+        "steps": [
+          "If someone looks at your screen, press Esc twice or click Sign out. The case disappears at once.",
+          "After 5 minutes without use, the app signs you out by itself.",
+          "If a case shows a warning, never send its records to the client's phone or email. Keep them at ASTRA."
+        ]
+      }
+    }
   }
 }

@@ -1,35 +1,27 @@
-// Her access (SPEC §5.5, §5.6): the caseworker's code controls, her sign-in, her records, what she
-// sends, her danger alert. No account
-import { createHash, randomBytes, randomInt } from 'node:crypto';
-import { hash, verify } from 'argon2';
-import express, { Router, type Request, type RequestHandler, type Response } from 'express';
+// Her sticker pack (SPEC §5.5, §5.6): what she sends, her danger alert, and the staff side of both.
+// No account, no sign-in: a pack can only add to its case, never show it
+import { createHash, randomBytes } from 'node:crypto';
+import express, { Router, type RequestHandler } from 'express';
 import {
   alertLocation,
-  certificateQuery,
-  clientDownloadsRequest,
   clientLinkRequest,
-  clientLoginRequest,
-  emergencyNumber,
+  findPackRequest,
   guessPlatform,
+  packHeaders,
   uploadActionRequest,
   type AlertLocation,
   type AlertsResponse,
-  type ClientCaseResponse,
-  type ClientRecordResponse,
-  type Country,
   type CreateAlertResponse,
-  type CreateClientCodeResponse,
+  type FindPackResponse,
   type SealLinkResponse,
 } from '@deshmia/shared/api-types';
 import { INTAKE_MEDIA_TYPES, PLATFORMS } from '@deshmia/shared/bundle';
-import { bundleBuilder } from '../bundles/routes.ts';
 import { sha256Hex } from '../auth/sessions.ts';
 import { receiver } from '../captures/routes.ts';
-import { CODE_CHARS } from '../cases/routes.ts';
+import { caseInserter } from '../cases/routes.ts';
 import { decrypt, encrypt } from '../crypto/case-keys.ts';
 import { auditor, type Db } from '../db/index.ts';
 import { AppError, limit, parse } from '../errors.ts';
-import { certificatePdf } from '../pdf/certificate.ts';
 import type { Sealer } from '../seal/index.ts';
 import type { ManifestContent } from '../seal/manifest.ts';
 
@@ -41,37 +33,32 @@ declare global {
   }
 }
 
-const COOKIE = 'deshmia_cid';
-const IDLE_MS = 15 * 60_000;
-const MAX_MS = 2 * 3600_000;
-const MAX_FAILED = 5;
 const UPLOAD_MAX_BYTES = 20 * 1024 * 1024; // SPEC §5.6
 const ALERT_KEEP_MS = 7 * 24 * 3600_000; // her location is deleted after 7 days
 const ALERT_LOCATION_MS = 10 * 60_000; // her location may follow the alert for 10 minutes
-const group = () =>
-  Array.from({ length: 4 }, () => CODE_CHARS[randomInt(CODE_CHARS.length)]).join('');
-// PR-7Q4K-H3XM-92PD: the case code, then the secret; spaces and case don't matter when typed
-const CODE = new RegExp(`^(PR-[${CODE_CHARS}]{4})-([${CODE_CHARS}]{4}-[${CODE_CHARS}]{4})$`);
+const STICKER_PAGE = 'sticker-page'; // the disabled account that owns pack cases (migration 7)
 
 export interface ClientDeps {
   db: Db;
   masterKey: Buffer;
   seal: Sealer;
   requireSession: RequestHandler;
-  verifyOrigin: string;
-  secure: boolean;
 }
 
 export function clientAccess(deps: ClientDeps) {
-  const { db, masterKey, seal, requireSession, verifyOrigin, secure } = deps;
+  const { db, masterKey, seal, requireSession } = deps;
   const audit = auditor(db);
-  const sealFor = bundleBuilder(db, masterKey);
   const sealReceived = receiver(db, masterKey, seal);
-  const caseKeyOf = db.prepare('SELECT wrapped_key, country FROM cases WHERE id = ?');
+  const newCase = caseInserter(db, masterKey);
+  const caseKeyOf = db.prepare('SELECT wrapped_key FROM cases WHERE id = ?');
   const keyOf = (caseId: string) => {
     const { wrapped_key } = caseKeyOf.get(caseId) as { wrapped_key: Buffer };
     return decrypt(masterKey, wrapped_key, caseId);
   };
+  const packOf = db.prepare('SELECT case_id FROM packs WHERE code_hash = ?');
+  const insertPack = db.prepare(
+    'INSERT INTO packs (code_hash, case_id, created_at) VALUES (?, ?, ?)',
+  );
   const insertUpload = db.prepare(
     `INSERT INTO client_uploads (id, case_id, kind, body_enc, media_type, size_bytes, platform,
        capture_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -115,209 +102,53 @@ export function clientAccess(deps: ClientDeps) {
   const dropAlerts = db.prepare('DELETE FROM danger_alerts WHERE created_at <= ?');
   const locationEnc = (caseId: string, id: string, location: AlertLocation) =>
     encrypt(keyOf(caseId), Buffer.from(JSON.stringify(location)), id);
-  // One budget for files and links together (SPEC §5.6)
-  const uploadLimit = limit(24 * 3600_000, 10, 'case');
+  // One budget for files and links together (SPEC §5.6); several screenshots at once fit in it
+  const uploadLimit = limit(24 * 3600_000, 30, 'case');
   const alertLimit = limit(60_000, 5, 'case');
-  const caseCodeOf = db.prepare('SELECT code FROM cases WHERE id = ?');
-  const upsertCode = db.prepare(
-    `INSERT INTO client_codes (case_id, code_hash, created_by, created_at) VALUES (?, ?, ?, ?)
-     ON CONFLICT (case_id) DO UPDATE SET code_hash = excluded.code_hash, failed = 0,
-       locked_at = NULL, created_by = excluded.created_by, created_at = excluded.created_at`,
-  );
-  const deleteCode = db.prepare('DELETE FROM client_codes WHERE case_id = ?');
-  const endCaseSessions = db.prepare('DELETE FROM client_sessions WHERE case_id = ?');
-  const setDownloads = db.prepare('UPDATE cases SET client_downloads = ? WHERE id = ?');
-  const codeOf = db.prepare(
-    `SELECT c.id AS case_id, k.code_hash, k.locked_at FROM cases c
-     JOIN client_codes k ON k.case_id = c.id WHERE c.code = ?`,
-  );
-  const failed = db.prepare(
-    `UPDATE client_codes SET failed = failed + 1,
-       locked_at = CASE WHEN failed + 1 >= ? THEN ? ELSE locked_at END
-     WHERE case_id = ? RETURNING locked_at`,
-  );
-  const passed = db.prepare('UPDATE client_codes SET failed = 0 WHERE case_id = ?');
-  const insertSession = db.prepare(
-    'INSERT INTO client_sessions (id_hash, case_id, created_at, seen_at, expires_at) VALUES (?, ?, ?, ?, ?)',
-  );
-  // Touching seen_at and reading the case is one statement: an idle or old session finds nothing
-  const touch = db.prepare(
-    `UPDATE client_sessions SET seen_at = ? WHERE id_hash = ? AND seen_at > ? AND expires_at > ?
-     RETURNING case_id`,
-  );
-  const removeSession = db.prepare('DELETE FROM client_sessions WHERE id_hash = ?');
-  const dropOld = db.prepare('DELETE FROM client_sessions WHERE seen_at <= ? OR expires_at <= ?');
-  const downloadsOf = db.prepare('SELECT client_downloads AS allowed FROM cases WHERE id = ?');
-  const records = db.prepare(
-    `SELECT s.id AS sealId, s.protocol_no AS protocolNo, p.mode, s.tsa_gen_time AS sealedAt
-     FROM seals s JOIN captures p ON p.id = s.capture_id
-     WHERE p.case_id = ? ORDER BY s.created_at DESC`,
-  );
-  // Ownership first, so another case's record is never decrypted
-  const ownSeal = db.prepare(
-    'SELECT 1 FROM seals s JOIN captures p ON p.id = s.capture_id WHERE s.id = ? AND p.case_id = ?',
-  );
-  const dummy = hash(randomBytes(32).toString('hex'));
+  const newPackLimit = limit(24 * 3600_000, 5); // per device (IP): new packs open new cases
 
-  const endSession = (req: Request, res: Response) => {
-    const sid: unknown = req.cookies?.[COOKIE];
-    if (typeof sid === 'string') removeSession.run(sha256Hex(sid));
-    res.clearCookie(COOKIE, { httpOnly: true, sameSite: 'strict', secure, path: '/' });
+  // Her pack, from the headers. A pack her browser just named opens a case "from the sticker page"
+  const requirePack: RequestHandler = (req, res, next) => {
+    const headers = parse(packHeaders, req.headers);
+    const codeHash = sha256Hex(headers['x-pack']);
+    const found = packOf.get(codeHash) as { case_id: string } | undefined;
+    if (found) {
+      req.clientCaseId = found.case_id;
+      return next();
+    }
+    if (!headers['x-pack-new']) throw new AppError('PACK_NOT_FOUND');
+    newPackLimit(req, res, (err?: unknown) => {
+      if (err) return next(err);
+      // Two of her first sends may both arrive here: the second joins the first one's case
+      const caseId = db.transaction(() => {
+        const raced = packOf.get(codeHash) as { case_id: string } | undefined;
+        if (raced) return raced.case_id;
+        const { id } = newCase(STICKER_PAGE, {}, 'defer', true);
+        insertPack.run(codeHash, id, new Date().toISOString());
+        audit(STICKER_PAGE, 'case.create', id);
+        return id;
+      })();
+      req.clientCaseId = caseId;
+      next();
+    });
   };
-
-  const requireClient: RequestHandler = (req, _res, next) => {
-    const sid: unknown = req.cookies?.[COOKIE];
-    const now = Date.now();
-    const row =
-      typeof sid === 'string'
-        ? (touch.get(
-            new Date(now).toISOString(),
-            sha256Hex(sid),
-            new Date(now - IDLE_MS).toISOString(),
-            new Date(now).toISOString(),
-          ) as { case_id: string } | undefined)
-        : undefined;
-    if (!row) throw new AppError('UNAUTHENTICATED');
-    req.clientCaseId = row.case_id;
-    next();
-  };
-  const ownedSeal = (req: Request) => {
-    const id = String(req.params.id);
-    if (!ownSeal.get(id, req.clientCaseId)) throw new AppError('NOT_FOUND');
-    return sealFor(id)!;
-  };
-  const requireDownloads: RequestHandler = (req, _res, next) => {
-    const { allowed } = downloadsOf.get(req.clientCaseId) as { allowed: number };
-    if (!allowed) throw new AppError('FORBIDDEN');
-    next();
-  };
-  const fileName = (protocolNo: string, ext: string) => `${protocolNo.replaceAll('/', '-')}.${ext}`;
 
   const router = Router();
 
-  // Caseworker side: the code is shown once and given to her in person
-  router.post('/cases/:id/client-code', requireSession, async (req, res) => {
-    const caseId = String(req.params.id);
-    const found = caseCodeOf.get(caseId) as { code: string } | undefined;
-    if (!found) throw new AppError('NOT_FOUND');
-    const secret = `${group()}-${group()}`;
-    const codeHash = await hash(secret);
-    db.transaction(() => {
-      upsertCode.run(caseId, codeHash, req.caseworkerId, new Date().toISOString());
-      endCaseSessions.run(caseId); // an old code's session never outlives it
-    })();
-    audit(req.caseworkerId!, 'client.code.create', caseId);
-    res.json({ code: `${found.code}-${secret}` } satisfies CreateClientCodeResponse);
+  // Staff: she reads her pack number out on the phone; it finds her case, nothing else
+  router.post('/packs/find', requireSession, (req, res) => {
+    const { pack } = parse(findPackRequest, req.body);
+    const found = packOf.get(sha256Hex(pack)) as { case_id: string } | undefined;
+    if (!found) throw new AppError('PACK_NOT_FOUND');
+    audit(req.caseworkerId!, 'pack.find', found.case_id);
+    res.json({ caseId: found.case_id } satisfies FindPackResponse);
   });
-
-  router.post('/cases/:id/client-code/cancel', requireSession, (req, res) => {
-    const caseId = String(req.params.id);
-    if (!caseCodeOf.get(caseId)) throw new AppError('NOT_FOUND');
-    db.transaction(() => {
-      deleteCode.run(caseId);
-      endCaseSessions.run(caseId);
-    })();
-    audit(req.caseworkerId!, 'client.code.cancel', caseId);
-    res.sendStatus(204);
-  });
-
-  router.post('/cases/:id/client-downloads', requireSession, (req, res) => {
-    const { allowed } = parse(clientDownloadsRequest, req.body);
-    const caseId = String(req.params.id);
-    if (!setDownloads.run(allowed ? 1 : 0, caseId).changes) throw new AppError('NOT_FOUND');
-    audit(req.caseworkerId!, allowed ? 'client.downloads.allow' : 'client.downloads.deny', caseId);
-    res.sendStatus(204);
-  });
-
-  // Her side. Wrong, locked and unknown codes get the same answer and take the same time
-  router.post('/client/login', limit(60_000, 5), async (req, res) => {
-    const { code } = parse(clientLoginRequest, req.body);
-    const match = CODE.exec(code.replace(/\s+/g, '').toUpperCase());
-    const row = match
-      ? (codeOf.get(match[1]) as
-          { case_id: string; code_hash: string; locked_at: string | null } | undefined)
-      : undefined;
-    const ok = await verify(row?.code_hash ?? (await dummy), match?.[2] ?? '');
-    if (!row || row.locked_at || !ok) {
-      if (row && !row.locked_at) {
-        const now = new Date().toISOString();
-        const after = failed.get(MAX_FAILED, now, row.case_id) as { locked_at: string | null };
-        if (after.locked_at) audit('client', 'client.code.locked', row.case_id);
-      }
-      throw new AppError('CLIENT_CODE_INVALID');
-    }
-    passed.run(row.case_id);
-    const sid = randomBytes(32).toString('base64url');
-    const now = Date.now();
-    insertSession.run(
-      sha256Hex(sid),
-      row.case_id,
-      new Date(now).toISOString(),
-      new Date(now).toISOString(),
-      new Date(now + MAX_MS).toISOString(),
-    );
-    // No Max-Age: the cookie ends with the browser (SPEC §5.5)
-    res.cookie(COOKIE, sid, { httpOnly: true, sameSite: 'strict', secure, path: '/' });
-    audit('client', 'client.login', row.case_id);
-    res.sendStatus(204);
-  });
-
-  // Also open without a valid session, so quick exit always clears the cookie
-  router.post('/client/logout', (req, res) => {
-    endSession(req, res);
-    res.sendStatus(204);
-  });
-
-  router.get('/client/case', requireClient, (req, res) => {
-    const { allowed } = downloadsOf.get(req.clientCaseId) as { allowed: number };
-    const { country } = caseKeyOf.get(req.clientCaseId) as { country: Country | null };
-    res.json({
-      downloadsAllowed: allowed === 1,
-      emergencyNumber: emergencyNumber(country),
-      records: records.all(req.clientCaseId) as ClientCaseResponse['records'],
-    } satisfies ClientCaseResponse);
-  });
-
-  router.get('/client/seals/:id', requireClient, (req, res) => {
-    const { bundle } = ownedSeal(req);
-    const { manifest } = bundle;
-    res.json({
-      protocolNo: manifest.protocol_no,
-      mode: manifest.mode,
-      fields: manifest.fields,
-    } satisfies ClientRecordResponse);
-  });
-
-  router.get('/client/seals/:id/bundle', requireClient, requireDownloads, (req, res) => {
-    const { bundle } = ownedSeal(req);
-    audit('client', 'client.bundle.download', String(req.params.id));
-    res
-      .attachment(fileName(bundle.manifest.protocol_no, 'deshmia'))
-      .type('application/json')
-      .send(JSON.stringify(bundle));
-  });
-
-  router.get(
-    '/client/seals/:id/certificate.pdf',
-    requireClient,
-    requireDownloads,
-    async (req, res) => {
-      const { lang } = parse(certificateQuery, req.query);
-      const { bundle, caseCode, recommendedMode } = ownedSeal(req);
-      const pdf = await certificatePdf({ bundle, caseCode, recommendedMode, lang, verifyOrigin });
-      audit('client', 'client.certificate.download', String(req.params.id));
-      res
-        .attachment(fileName(bundle.manifest.protocol_no, 'pdf'))
-        .type('application/pdf')
-        .send(Buffer.from(pdf));
-    },
-  );
 
   // Her file (SPEC §5.6): sealed at once as "Received by ASTRA", kept encrypted for the caseworker.
   // She answers the under-18 intimate-content question in the page; on yes nothing is sent (invariant 12)
   router.post(
     '/client/uploads/file',
-    requireClient,
+    requirePack,
     uploadLimit,
     express.raw({ type: () => true, limit: UPLOAD_MAX_BYTES }),
     async (req, res) => {
@@ -367,7 +198,7 @@ export function clientAccess(deps: ClientDeps) {
   );
 
   // Her link: only stored; the caseworker captures it properly later
-  router.post('/client/uploads/link', requireClient, uploadLimit, (req, res) => {
+  router.post('/client/uploads/link', requirePack, uploadLimit, (req, res) => {
     const { url } = parse(clientLinkRequest, req.body);
     const caseId = req.clientCaseId!;
     const id = randomBytes(16).toString('hex');
@@ -388,7 +219,7 @@ export function clientAccess(deps: ClientDeps) {
   });
 
   // Danger (SPEC §5.6): the alert goes at once; her location, if she allows it, may follow
-  router.post('/client/alert', requireClient, alertLimit, (req, res) => {
+  router.post('/client/alert', requirePack, alertLimit, (req, res) => {
     const caseId = req.clientCaseId!;
     const id = randomBytes(16).toString('hex');
     const located = alertLocation.safeParse(req.body);
@@ -398,7 +229,7 @@ export function clientAccess(deps: ClientDeps) {
     res.json({ id } satisfies CreateAlertResponse);
   });
 
-  router.post('/client/alert/:id/location', requireClient, alertLimit, (req, res) => {
+  router.post('/client/alert/:id/location', requirePack, alertLimit, (req, res) => {
     const location = parse(alertLocation, req.body);
     const caseId = req.clientCaseId!;
     const id = String(req.params.id);
@@ -520,9 +351,8 @@ export function clientAccess(deps: ClientDeps) {
 
   return {
     router,
-    // In the 1-minute sweep: idle and expired sessions leave, and alerts after 7 days (SPEC §5.6)
+    // In the 1-minute sweep: alerts leave after 7 days (SPEC §5.6)
     sweep(now = Date.now()) {
-      dropOld.run(new Date(now - IDLE_MS).toISOString(), new Date(now).toISOString());
       dropAlerts.run(new Date(now - ALERT_KEEP_MS).toISOString());
     },
   };

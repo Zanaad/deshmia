@@ -9,7 +9,9 @@
     "verify": "Verifiko një regjistrim",
     "password": "Ndrysho fjalëkalimin",
     "staff": "Stafi",
-    "invite": "Bashkohu me Dëshmia"
+    "invite": "Bashkohu me Dëshmia",
+    "account": "Llogaria",
+    "guide": "Udhëzuesi"
   },
   "verify": {
     "intro": "Zgjidh një skedar .deshmia. Ai kontrollohet në këtë shfletues dhe nuk ngarkohet askund.",
@@ -105,17 +107,73 @@
     "other": "Tjetër",
     "x": "X"
   },
-  "quickExit": {
-    "close": "Mbyll"
+  "sticker": {
+    "name": "Vibe Stickers",
+    "heroTitle": "Fotot e tua, por si stikera",
+    "tagline": "Bëje çdo foto ose screenshot stiker për WhatsApp, Viber dhe Telegram.",
+    "preview": "Stikeri yt",
+    "empty": "Shto screenshot-e ose një link për të nisur paketën tënde.",
+    "drop": "Lëshoji screenshot-et këtu, prek për të zgjedhur, ose ngjiti me Ctrl+V",
+    "add": "Shto screenshot-e",
+    "link": "Ngjit një link",
+    "linkAdd": "Bëje stiker",
+    "ready": "Stikeri yt është gati",
+    "badFile": "Vetëm foto dhe screenshot-e (PNG, JPG, WebP) deri në 20 MB.",
+    "badLink": "Ky nuk duket si link. Duhet të fillojë me https://",
+    "caption": "Teksti",
+    "captionPlaceholder": "Shto një tekst",
+    "style": "Stili",
+    "styles": {
+      "bubble": "Flluskë",
+      "pastel": "Pastel",
+      "sunset": "Perëndim",
+      "retro": "Retro",
+      "midnight": "Mesnatë",
+      "neon": "Neon",
+      "comic": "Komik",
+      "glitter": "Shkëlqim"
+    },
+    "shape": "Forma",
+    "shapes": {
+      "blob": "Flluskë",
+      "circle": "Rreth",
+      "heart": "Zemër",
+      "star": "Yll"
+    },
+    "more": "Më shumë stile",
+    "close": "Gati",
+    "download": "Shkarko stikerin",
+    "downloadHint": "512 × 512, gati për WhatsApp, Viber dhe Telegram.",
+    "pack": "Paketa jote",
+    "newPack": "Paketë e re",
+    "footer": "Stikerët bëhen këtu, në shfletuesin tënd.",
+    "secret": {
+      "title": "Ndihmë për ty",
+      "intro": "Pamjet dhe lidhjet e tua shkojnë te ASTRA, të vulosura si prova. Askush nuk i sheh në këtë telefon.",
+      "sending": "Po dërgohet te ASTRA…",
+      "sent": "U dërgua te ASTRA ✓ ({{count}})",
+      "caseNo": "Numri i rastit tënd:",
+      "caseNote": "Thuaja ASTRA-s kur të telefonosh, që ta gjejnë atë që dërgove. Me të nuk hapet asgjë.",
+      "call": "Thirr për ndihmë: {{number}}",
+      "callNote": "Hap thirrjen e telefonit tënd te {{number}} dhe njofton ASTRA-n, me vendndodhjen tënde nëse e lejon.",
+      "failed": "Disa nuk u dërguan.",
+      "retry": "Provo përsëri",
+      "more": "Dërgo më shumë",
+      "advice": "Këshilla dhe kontakte",
+      "back": "Kthehu te stikerat",
+      "under18": "Para se të dërgojmë pamjet: a tregon ndonjëra prej tyre dikë nën 18 vjeç në mënyrë seksuale ose intime?",
+      "under18Stop": "Atëherë nuk dërgohet asgjë. Raportoje te njësia e krimit kibernetik e policisë ose te linja kombëtare: ata mund ta trajtojnë ligjërisht."
+    },
+    "steps": [
+      "Shto një foto ose screenshot, ose ngjit një lidhje.",
+      "Zgjidh një stil dhe shto një tekst.",
+      "Shkarkoje dhe dërgoje në WhatsApp, Viber ose Telegram."
+    ]
   },
   "safe": {
     "language": "Gjuha",
-    "title": "Një hap i parë i sigurt",
     "intro": "Lexoje këtë kur ke një minutë të qetë. Nuk ke nevojë të jesh e sigurt për asgjë që të kërkosh këshillë.",
-    "privacy": "Kjo faqe nuk ruan dhe nuk dërgon asgjë. Shtyp Esc dy herë, ose Mbyll, për ta lënë menjëherë. Asnjë faqe interneti nuk mund ta fshehë plotësisht një vizitë në një telefon ose kompjuter që e kontrollon dikush tjetër: nëse mundesh, hape në një dritare private ose në një pajisje që ai nuk e përdor kurrë.",
-    "now": {
-      "title": "Nëse je në rrezik tani"
-    },
+    "privacy": "Asgjë nuk ruhet në këtë shfletues. Esc dy herë, ose Paketë e re, e pastron ekranin menjëherë. Asnjë faqe interneti nuk mund ta fshehë plotësisht një vizitë në një telefon që e kontrollon dikush tjetër: nëse mundesh, përdor një dritare private ose një pajisje që ai nuk e përdor kurrë.",
     "contacts": {
       "emergency": "Shërbimet e urgjencës",
       "police": "Policia",
@@ -129,9 +187,19 @@
         "Kontrollimi i telefonit, i mesazheve ose i historikut të kërkimeve",
         "Kërkesa për të ditur në çdo moment ku je",
         "Kontrolli i parave, i fjalëkalimeve ose i njerëzve që takon",
-        "Goditja, shtyrja ose kërcënimi, qoftë edhe një herë"
-      ],
-      "note": "Një kontroll i tillë shpesh përkeqësohet me kohën. Të kërkosh këshillë herët është hap i arsyeshëm, jo tepri."
+        "Goditja, shtyrja ose kërcënimi, qoftë edhe një herë",
+        "Një kontroll i tillë shpesh përkeqësohet me kohën. Të kërkosh këshillë herët është hap i arsyeshëm, jo tepri."
+      ]
+    },
+    "teen": {
+      "title": "Dikush në internet po të shtyn? (për të rinjtë)",
+      "items": [
+        "Të kërkon t'i mbash bisedat sekret, ose të kalosh në një aplikacion tjetër.",
+        "Të bën komplimente, dhurata, kredi për lojëra ose para, pastaj kërkon diçka në këmbim.",
+        "Të kërkon foto, ose thotë se të gjithë e bëjnë.",
+        "Kërcënon se do të shpërndajë një foto ose bisedë nëse nuk bën atë që thotë.",
+        "Asgjë nga këto nuk është faji yt. Mos paguaj dhe mos dërgo më: bëj screenshot, dërgoje këtu me \"Dërgo më shumë\", dhe tregoji një të rrituri që i beson ose ASTRA-s."
+      ]
     },
     "reach": {
       "title": "Si ta kontaktosh ASTRA-n pa lënë gjurmë",
@@ -159,8 +227,7 @@
         "Kontrollo kush mund ta shohë vendndodhjen tënde, vetëm kur është e sigurt ta bësh.",
         "Bie dakord me dikë që i beson për një fjalë kodi që do të thotë \"thirr për ndihmë\"."
       ]
-    },
-    "footer": "Asgjë që bën në këtë faqe nuk ruhet dhe nuk dërgohet askund."
+    }
   },
   "errors": {
     "validation": "Disa të dhëna mungojnë ose nuk janë në formën e pritur.",
@@ -183,7 +250,7 @@
     "usernameTaken": "Ky emër përdoruesi është i zënë.",
     "lastAdmin": "Administratori i fundit nuk mund të çaktivizohet.",
     "internal": "Diçka shkoi keq. Provo përsëri.",
-    "clientCodeInvalid": "Ky kod nuk funksionon. Kërkoji ASTRA-s një kod të ri."
+    "packNotFound": "Nuk ka paketë me këtë numër."
   },
   "common": {
     "yes": "Po",
@@ -216,7 +283,10 @@
     "lastProtocolNo": "Nr. i fundit i protokollit",
     "code": "Kodi i rastit",
     "records": "Regjistrime",
-    "lastSealAt": "Vula e fundit"
+    "lastSealAt": "Vula e fundit",
+    "fromPack": "Nga faqja e stikerëve",
+    "packLabel": "Numri i paketës",
+    "findPack": "Gjej rastin"
   },
   "newCase": {
     "consent": "Klientja ra dakord për këtë regjistrim dhe e di se çfarë do të ruhet.",
@@ -249,19 +319,6 @@
       "rejected": "i refuzuar",
       "expired": "i skaduar",
       "abandoned": "i ndalur"
-    },
-    "client": {
-      "title": "Qasja e saj",
-      "none": "Nuk ka kod hyrjeje.",
-      "active": "Kodi i hyrjes aktiv që nga {{date}} UTC.",
-      "locked": "U bllokua pas 5 përpjekjeve të gabuara. Krijo një kod të ri ose anuloje.",
-      "shown": "Jepja këtë kod personalisht. Shfaqet vetëm një herë:",
-      "where": "Ajo e hap te {{url}}",
-      "create": "Krijo kod hyrjeje",
-      "replace": "Krijo një kod të ri",
-      "cancel": "Anulo kodin",
-      "downloads": "Ajo mund t'i shkarkojë certifikatat e saj",
-      "deferNote": "Dikush mund t'ia kontrollojë telefonin: lejo shkarkimet vetëm nëse ajo ka një pajisje të sigurt."
     },
     "settings": {
       "title": "Cilësimet e rastit",
@@ -318,7 +375,7 @@
     "understand": "E kuptoj rrezikun",
     "url": "Adresa e postimit",
     "start": "Fillo regjistrimin",
-    "noBrowser": "Shtesa e regjistrimit nuk është aktive në këtë shfletues. Hape këtë aplikacion te profili ASTRA capture në Chrome, si më lart.",
+    "noBrowser": "Shtesa e regjistrimit nuk është aktive në këtë shfletues. Shihni Udhëzuesin: Para se të filloni.",
     "notAvailable": "Ky lloj regjistrimi nuk është ende i disponueshëm.",
     "pluginFailed": "Shfletuesi i regjistrimit raportoi një gabim, prandaj regjistrimi u ndal.",
     "timeout": "Asnjë rezultat pas 12 minutash, prandaj regjistrimi u ndal.",
@@ -333,15 +390,7 @@
       "sealed": "u vulos",
       "fetching": "duke marrë faqen publike"
     },
-    "kit": {
-      "title": "Shtesa e regjistrimit për X",
-      "download": "Hap shtesën në Chrome Web Store",
-      "steps": [
-        "Një herë për çdo kompjuter: në Chrome, kliko foton e profilit lart djathtas, pastaj Add, dhe krijo një profil me emrin ASTRA capture. Nuk nevojitet llogari Google.",
-        "Në atë profil, hap lidhjen më poshtë dhe kliko Add to Chrome.",
-        "Regjistro gjithmonë nga ai profil: hyr në këtë aplikacion dhe në X vetëm aty."
-      ]
-    }
+    "noExtension": "Shtesa e regjistrimit nuk është aktive në këtë shfletues. Konfigurojeni një herë:"
   },
   "seal": {
     "deferCaution": "Mos ia dërgo këtë regjistrim në telefon ose email. Mbaje te ASTRA.",
@@ -429,38 +478,6 @@
     "mk": "Македонски",
     "bcms": "BCMS"
   },
-  "client": {
-    "title": "Regjistrimet e tua",
-    "privacy": "Asgjë nuk ruhet në këtë pajisje. Mbyllja e shfletuesit, shtypja e Esc dy herë ose Mbyll, ose 15 minuta pa përdorim të nxjerrin jashtë.",
-    "codeLabel": "Kodi i hyrjes",
-    "codeHint": "Kodi që të dha ASTRA, për shembull PR-7Q4K-H3XM-92PD.",
-    "signIn": "Hap",
-    "records": "Regjistrime të vulosura",
-    "empty": "Ende nuk ka regjistrime të vulosura.",
-    "back": "Kthehu te lista",
-    "downloadWarning": "Shkarkimi ruan një skedar në këtë pajisje. Nëse dikush e kontrollon këtë pajisje, lëre te ASTRA.",
-    "downloadsOff": "ASTRA i ruan certifikatat për ty. Pyet ASTRA-n nëse të duhet një kopje.",
-    "danger": {
-      "button": "Jam në rrezik: thirr ndihmë",
-      "note": "Hap thirrjen emergjente të telefonit tënd te {{number}}. Shtyp thirr për t'u lidhur.",
-      "noteSignedIn": "Hap thirrjen emergjente të telefonit tënd te {{number}} dhe njofton ASTRA-n me vendndodhjen tënde, nëse e lejon."
-    },
-    "send": {
-      "title": "Dërgoja ASTRA-s",
-      "file": "Dërgo një foto ose skedar",
-      "link": "Dërgo një lidhje",
-      "under18": "A tregon dikë nën 18 vjeç në mënyrë seksuale ose intime?",
-      "under18Stop": "Mos e dërgo këtu. Raportoje te njësia e policisë për krimin kibernetik ose te linja kombëtare: ata mund ta trajtojnë sipas ligjit.",
-      "linkLabel": "Ngjit lidhjen",
-      "submit": "Dërgo",
-      "sending": "Duke dërguar…",
-      "sent": "U dërgua te ASTRA. Tani mund ta mbyllësh këtë faqe.",
-      "badType": "Ky lloj skedari nuk mund të dërgohet. Dërgo një foto, pamje ekrani, PDF, tekst ose ZIP.",
-      "badSize": "Skedari është bosh ose më i madh se 20 MB.",
-      "badLink": "Kjo nuk duket si lidhje interneti. Duhet të fillojë me https://",
-      "failed": "Nuk u dërgua dot. Provo përsëri ose njofto ASTRA-n."
-    }
-  },
   "countries": {
     "AL": "Shqipëria",
     "XK": "Kosova",
@@ -482,5 +499,80 @@
     "title": "RREZIK: një kliente shtypi butonin e rrezikut",
     "noLocation": "pa vendndodhje",
     "seen": "U pa"
+  },
+  "guide": {
+    "intro": "Hapa të shkurtër për punonjësit e rasteve. Lexoni “Para se të filloni” një herë; pjesën tjetër kur ju duhet.",
+    "contents": "Përmbajtja",
+    "store": "Hapni shtesën në Chrome Web Store",
+    "sections": {
+      "before": {
+        "title": "Para se të filloni (një herë për çdo kompjuter)",
+        "steps": [
+          "Në Chrome, klikoni foton e profilit lart djathtas, pastaj Add, dhe krijoni një profil me emrin ASTRA capture. Nuk nevojitet llogari Google.",
+          "Në atë profil, hapni lidhjen më poshtë dhe klikoni Add to Chrome.",
+          "Hapni këtë aplikacion në atë profil, ose ringarkojeni nëse ishte i hapur.",
+          "Regjistroni postimet nga X gjithmonë nga ai profil: hyni në këtë aplikacion dhe në X vetëm aty."
+        ]
+      },
+      "case": {
+        "title": "Hapni një rast",
+        "steps": [
+          "Te Regjistri i rasteve, klikoni Rast i ri.",
+          "Shënoni pëlqimin vetëm nëse klientja ra dakord dhe e di se çfarë do të ruhet.",
+          "U përgjigjuni bashkë me të tri pyetjeve të sigurisë. Nëse llogaria ose telefoni i saj mund të përgjohen, rasti shfaq një paralajmërim: regjistrimi tani mund ta alarmojë personin tjetër.",
+          "Klikoni Krijo rastin. Rasti merr një kod të rastësishëm. Mos e shkruani kurrë emrin e saj në aplikacion."
+        ]
+      },
+      "x": {
+        "title": "Regjistroni një postim me hyrje (X)",
+        "steps": [
+          "Te rasti, klikoni Regjistrim i ri dhe përgjigjuni pyetjes për përmbajtje që tregon dikë nën 18 vjeç. Nëse përgjigjja është po, ndaluni: raportojeni te njësia e policisë për krimin kibernetik dhe te linja kombëtare.",
+          "Zgjidhni Postim me hyrje (X) dhe ngjitni adresën e postimit, për shembull https://x.com/emri/status/123.",
+          "Klikoni Fillo regjistrimin dhe mbajeni skedën të hapur. Zgjat rreth një minutë; regjistri tregon çdo hap.",
+          "Nëse rasti shfaq paralajmërim, shënoni më parë E kuptoj rrezikun, ose përdorni një lidhje publike ose një skedar."
+        ]
+      },
+      "telegram": {
+        "title": "Regjistroni një postim publik në Telegram",
+        "steps": [
+          "Zgjidhni Lidhje publike (kanal Telegram) dhe ngjitni lidhjen t.me të postimit.",
+          "Klikoni Fillo regjistrimin. Serveri i ASTRA-s merr faqen publike dhe e vulos. Nuk nevojitet hyrje as shtesë.",
+          "Funksionon vetëm për kanale publike, jo për biseda ose grupe private."
+        ]
+      },
+      "file": {
+        "title": "Vulosni një skedar që sjell klientja",
+        "steps": [
+          "Përdoreni për pamje ekrani, eksporte bisedash ose PDF nga çdo aplikacion, si WhatsApp, Viber ose Instagram.",
+          "Zgjidhni Skedar nga klientja, zgjidhni skedarin dhe nga vjen, pastaj klikoni Vulos skedarin.",
+          "Skedari nuk largohet kurrë nga ky kompjuter: vuloset vetëm gjurma e tij. Ruajeni origjinalin me rastin, sepse regjistrimi mund të kontrollohet vetëm me të.",
+          "Pasi origjinali ruhet në ASTRA, ajo mund ta fshijë nga telefoni."
+        ]
+      },
+      "after": {
+        "title": "Pas vulosjes",
+        "steps": [
+          "Faqja e regjistrimit tregon vulën, numrin e protokollit, përmbajtjen dhe kohën.",
+          "Shkarko paketën (.deshmia) është vetë regjistrimi. Shkarko certifikatën (PDF) është versioni për printim, në gjuhën që zgjidhni.",
+          "Lexoni “Çfarë vërteton ky regjistrim” dhe “Çfarë nuk vërteton” para se t’ia shpjegoni dikujt."
+        ]
+      },
+      "police": {
+        "title": "Dorëzojeni te policia ose gjykata",
+        "steps": [
+          "Jepuni skedarin .deshmia dhe PDF-në, në një USB ose përmes kanalit tuaj të zakonshëm të sigurt.",
+          "Ata e kontrollojnë në faqen e verifikimit: hedhin skedarin .deshmia, ose skanojnë kodin QR në PDF. Asgjë nuk ngarkohet; kontrolli bëhet në shfletuesin e tyre.",
+          "I PAPREKUR do të thotë se asgjë nuk ka ndryshuar që nga vulosja. I DËMTUAR tregon cili kontroll dështoi dhe, për postimet, cili detaj u ndryshua."
+        ]
+      },
+      "safety": {
+        "title": "Siguria para ekranit",
+        "steps": [
+          "Nëse dikush shikon ekranin tuaj, shtypni Esc dy herë ose klikoni Dil. Rasti zhduket menjëherë.",
+          "Pas 5 minutash pa përdorim, aplikacioni ju nxjerr vetë.",
+          "Nëse një rast shfaq paralajmërim, mos ia dërgoni kurrë regjistrimet në telefonin ose email-in e klientes. Mbajini në ASTRA."
+        ]
+      }
+    }
   }
 }
