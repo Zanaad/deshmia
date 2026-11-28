@@ -107,7 +107,7 @@ function ConsoleLayout() {
                 <Link to="/guide">{t('pages.guide')}</Link>
               </Menu>
             )}
-            {!signedOut && <QuickExit console />}
+            {!signedOut && <QuickExit />}
           </div>
         </div>
       </header>

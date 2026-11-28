@@ -1,9 +1,10 @@
 // Case register: a ledger of cases and "New case" (SPEC §17.3 screen 2)
 import { PlusIcon } from '@phosphor-icons/react';
+import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLoaderData, useNavigate } from 'react-router';
-import type { CaseListResponse } from '@deshmia/shared/api-types';
-import { api } from '../api.ts';
+import type { CaseListResponse, FindPackResponse } from '@deshmia/shared/api-types';
+import { api, ApiError } from '../api.ts';
 import { UtcTime } from '../components/HashText.tsx';
 import { Ledger } from '../components/Ledger.tsx';
 import { Sheet } from '../components/Sheet.tsx';
@@ -14,6 +15,23 @@ export function Component() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { cases } = useLoaderData() as CaseListResponse;
+  const [error, setError] = useState<string>();
+
+  // She reads her pack number out on the phone (SPEC §5.5); spaces and case don't matter
+  async function findPack(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const typed = String(new FormData(event.currentTarget).get('pack'));
+    const pack = typed
+      .replace(/[\s-]/g, '')
+      .toUpperCase()
+      .replace(/^(.{4})/, '$1-');
+    setError(undefined);
+    try {
+      navigate(`/cases/${(await api<FindPackResponse>('/packs/find', { pack })).caseId}`);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.messageKey : 'errors.internal');
+    }
+  }
   return (
     <Sheet>
       <h1>{t('pages.register')}</h1>
@@ -23,6 +41,18 @@ export function Component() {
           {t('register.newCase')}
         </button>
       </p>
+      <form className="actions" onSubmit={(e) => void findPack(e)}>
+        <label>
+          {t('register.packLabel')}
+          <input name="pack" className="mono" required autoComplete="off" placeholder="7Q4K-92PD" />
+        </label>
+        <button type="submit">{t('register.findPack')}</button>
+      </form>
+      {error && (
+        <p role="alert" className="broken">
+          ✕ {t(error)}
+        </p>
+      )}
       {cases.length === 0 ? (
         <p className="muted">{t('register.empty')}</p>
       ) : (
@@ -37,9 +67,12 @@ export function Component() {
             key: c.id,
             cells: [
               <span className="mono">{c.lastProtocolNo ?? '—'}</span>,
-              <Link to={`/cases/${c.id}`} className="mono">
-                {c.code}
-              </Link>,
+              <span className="stack">
+                <Link to={`/cases/${c.id}`} className="mono">
+                  {c.code}
+                </Link>
+                {c.fromPack && <span className="tag">{t('register.fromPack')}</span>}
+              </span>,
               c.sealCount,
               c.lastSealAt ? <UtcTime iso={c.lastSealAt} /> : '—',
             ],

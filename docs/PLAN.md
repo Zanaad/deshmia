@@ -256,11 +256,45 @@ Status: built and merged (PR #11). **Outside the original SPEC**, which said vic
 
 ---
 
+# M11 The sticker maker (her way in, disguised)
+
+Status: done (2026-11-28). Replaces her access code from M10.
+
+**Goal:** a woman can send ASTRA evidence the moment she has it, **without contacting ASTRA first and without anything that looks like ASTRA**. To anyone checking her phone, she's using an ordinary sticker maker.
+
+**What it does:**
+1. **A real sticker maker** on the neutral address (where the safe page was), called "Vibe Stickers" for now. Anyone can add screenshots (several at once) or paste a link, pick a style, add a caption and download a sticker sized for WhatsApp, Viber and Telegram. The sticker is a "vibe sticker": a cute shape, face or word bubble in the **colours** of the picture, so it never shows anything from the screenshot.
+2. **Used normally, it sends nothing.** Stickers are made in the browser. If he or anyone else tries it, nothing reaches ASTRA and nothing is stored.
+3. **Her secret switch:** choosing the **Midnight** style turns on sending. What's already in her pack and everything she adds after is **sealed and sent to ASTRA** (screenshots after the under-18 question); links go to ASTRA to capture. On screen it still just makes stickers, and Midnight looks like any other style. A tiny ☾ on a sticker means it arrived.
+4. **Her pack number instead of a code from ASTRA.** The app always shows a pack number, e.g. *7Q4K-92PD*, in normal use too, so Midnight looks no different. She can quote it when she contacts ASTRA, or type it in next time ("add to my pack") so everything lands together. The number can only **add** to the pack, never show what's in it.
+5. **Help, hidden:** in the secret mode, "More styles" also holds the call button (it opens the dialer with 112 and alerts ASTRA's duty line, with her location if she allows it), her pack number, "add to an earlier pack", and the help from the old safe page, now with signs of grooming for teens (case 2).
+6. **For ASTRA:** each new pack arrives as a new case marked "from the sticker page", with her screenshots and links in "From her", checked and sealed as in M10. When she gets in touch and gives her pack number, the caseworker finds her case at once.
+7. **Leaving fast:** Esc twice, or "New pack", resets it to an empty sticker maker. Nothing is kept in the browser.
+
+**Decisions:**
+- **D1 Nothing is sent unless she switches it on.** Everyday use is local only. That keeps his photos (or a stranger's) away from ASTRA and leaves nothing to see in the browser.
+- **D2 The sticker never shows the content.** Only the colours are used, so the screenshot never appears on her screen, in her downloads or in a chat.
+- **D3 Her M10 access code is removed,** with her records view and downloads. She can send but never see, so if he forces her to open it, there's nothing about him to find (closes gap #18). The CLAUDE.md rules about her access change to match.
+- **D4 Anyone can start a pack,** so ASTRA will get some junk. Limits (5 new packs a day per device, 30 sends a day per pack) and the under-18 question keep it manageable.
+- **D5 The disguise is a separate layer.** What sits underneath (sealing, packs, help, alert) doesn't know it's a sticker maker, so a second disguise (for example a "Good morning" card maker for older women) can be added later.
+- **D6 The safe page moves inside the secret mode.** The neutral address shows only the sticker maker.
+- **D7 Four languages,** as everywhere, and the name of the sticker maker is neutral: no ASTRA, no Dëshmia.
+
+**Done when:**
+- Used normally, the sticker maker makes and downloads a sticker from a photo or a link, and the browser sends nothing.
+- In the secret mode, a screenshot becomes a sticker and appears in ASTRA's staff app as a sealed file in a new case; a link appears there ready to capture.
+- Typing the pack number next time adds to the same case; the number shows nothing.
+- The emergency button opens the dialer and alerts staff screens.
+- Esc twice resets everything; the browser keeps nothing.
+- Typecheck and tests pass, in four languages.
+
+---
+
 # Gaps for real users
 
 Status: in progress (see the last column). Items marked *outside SPEC* need the team to agree and SPEC to change first.
 
-**Who uses what:** the women ASTRA helps use the safe page and, since M10, her access page with a code (see #18). Police, courts and lawyers use only the verify page and the PDF. ASTRA caseworkers use the staff app and the capture extension.
+**Who uses what:** the women ASTRA helps use the sticker maker on the neutral address (M11). Police, courts and lawyers use only the verify page and the PDF. ASTRA caseworkers use the staff app and the capture extension.
 
 | # | Who | Gap | Why it matters | Recommendation | When | Status |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -281,6 +315,6 @@ Status: in progress (see the last column). Items marked *outside SPEC* need the 
 | 15 | Everyone | Macedonian, BCMS and Albanian are machine-checked only | A wrong word misleads a victim or a court | Native-speaker review, first the safe page and the proves text (SPEC §23) | Before real use | Open |
 | 16 | Caseworkers | The design looked dated and the header was crowded | Staff use it every day; it should feel trustworthy | **Built:** language and account menus in the header (no flags), one Sign out button that also hides the case, ruled record rows, cleaner forms and tables on every page, the verify page translated | Before the pitch | Done |
 | 17 | Victims | The safe page loads the Cyrillic font only when she switches to Macedonian | Strictly breaks "sends nothing after load" (the request goes only to our own server and carries nothing about her) | Load all font files up front on the safe page | Small, any time | Open |
-| 18 | Victims | Her access code (M10) can be found or forced, and today it opens the evidence about him | If he gets in, he learns she's documenting him: the moment the risk rises most | Decide with the team and ASTRA: **(A)** remove her access and keep only an emergency-call button on the safe page; **(B)** send-only, without records or downloads; **(C)** keep as is. Recommendation: A, optionally with a one-time send-only code read out during a call that expires after 30 minutes | Before the pitch | Open |
+| 18 | Victims | Her access code (M10) can be found or forced, and today it opens the evidence about him | If he gets in, he learns she's documenting him: the moment the risk rises most | **Built (M11):** the code is gone. She sends through the sticker maker's secret mode to a pack that can only add, never show | Before the pitch | Done |
 
-**Recommended order:** for the pitch #18 and #14. Before ASTRA uses it for real: #1, #6, #7, #9, #10, then the rest.
+**Recommended order:** for the pitch #14. Before ASTRA uses it for real: #1, #6, #7, #9, #10, then the rest.

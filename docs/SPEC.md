@@ -41,7 +41,7 @@ X cookies exist only in the capture profile. Revealed content exists only in the
 | `API_ORIGIN` | `https://api.deshmia.org` | `http://api.localhost` | API (the console uses `<APP_ORIGIN>/api`, §17.1) |
 | `NOTARY_ORIGIN` | `https://notary.deshmia.org` | `http://notary.localhost` | Verifier behind the token gate |
 | `VERIFY_ORIGIN` | `https://verify.deshmia.org` | `http://verify.localhost` | Public verifier (same frontend build) |
-| `SAFE_HOST` | a neutral domain naming neither ASTRA nor Dëshmia (§23) | `http://info.localhost` | Safe first step page (§17.4) |
+| `SAFE_HOST` | a neutral domain naming neither ASTRA nor Dëshmia (§23) | `http://info.localhost` | The sticker maker (§17.4) |
 
 `NOTARY_ORIGIN` must be `http(s)://`: the extension turns `https:` into `wss` and anything else into `ws`. Chrome resolves `*.localhost` to 127.0.0.1. Local Caddy serves plain HTTP on port 80.
 
@@ -102,7 +102,7 @@ frontend/
     main.tsx  App.tsx  api.ts
     routes/Login.tsx Register.tsx NewCase.tsx CaseDetail.tsx Capture.tsx Seal.tsx Verify.tsx
     routes/Password.tsx Invite.tsx Staff.tsx Guide.tsx
-    safe/SafeStep.tsx           # the safe first step page and its entry (§17.4)
+    safe/Stickers.tsx  safe/sticker-art.ts  safe/Help.tsx  safe/stickers.css  # the sticker maker on the neutral address (§17.4)
     capture/runPlugin.ts        # templating + execCode (§6.2)
     verify/verifyBundle.ts      # the five checks (§15), pure function
     stamp/Stamp.tsx  stamp/Stamp.module.css
@@ -110,7 +110,7 @@ frontend/
     i18n/index.ts               # loads shared/src/i18n/*.json
     styles/tokens.css  styles/global.css
   public/keys.json  public/plugin/deshmia-x.template.js  public/samples/
-  safe.html                     # second Vite entry: neutral title and icon (§17.4)
+  safe.html                     # second Vite entry: the sticker maker's title and icon (§17.4)
 
 infra/
   Caddyfile
@@ -158,36 +158,36 @@ Limits: `mediaType` is `image/png`, `image/jpeg`, `image/webp`, `application/pdf
 
 **Trust ladder**, shown on the seal sheet and the verifier: `mpc-tls` "Proven at source", `witness` "Fetched from a public page", `intake` "Received by ASTRA".
 
-### 5.5 Her access (M10a)
+### 5.5 Her sticker pack (M11)
 
-The client can see her case's records and, if allowed, download her certificates. **She has no account**: no username, email, phone or recovery (CLAUDE.md invariant 15).
+She reaches ASTRA without asking for anything first: the sticker maker on the neutral address (§17.4) has a secret mode, and what she adds there goes to her **pack**. **She has no account and no code from ASTRA**: no username, email, phone or recovery (CLAUDE.md invariant 15).
 
-1. **Code.** On the case page a caseworker creates an access code: the case code plus two groups of 4 from the case-code alphabet, e.g. `PR-7Q4K-H3XM-92PD`. It's shown once, given to her in person, and stored as an Argon2id hash. One code per case; creating a new one replaces it. Cancelling deletes it. Either way her open sessions end.
-2. **Lock.** 5 wrong codes for a case lock it (`locked_at`); only a new code unlocks it. The answer to a wrong, locked or unknown code is the same: `CLIENT_CODE_INVALID`.
-3. **Where.** `<SAFE_HOST>/k`, a separate Vite entry (`access.html`) with the safe page's neutral title and icon. The safe page itself is unchanged. Only `/api/client/*` reaches the API from that host.
-4. **Session.** Cookie `deshmia_cid`: HttpOnly, SameSite=Strict, Secure in production, and **no Max-Age**, so it ends with the browser. Stored as SHA-256 in `client_sessions`; ends after 15 minutes idle or 2 hours at most. Quick exit (Esc twice / Close) and 15 idle minutes sign her out and leave to `VITE_QUICK_EXIT_URL`. Nothing is written to her browser's storage, and the code field doesn't invite the browser to save it.
-5. **What she sees.** Her sealed records (protocol no., sealed time, type); a record's fields open only on tap. Downloads (bundle, PDF) only when the caseworker allowed them for the case (`cases.client_downloads`, off by default), each with a warning that it saves a file on the device.
+1. **Pack number.** Her browser names it at page load: two groups of 4 from the case-code alphabet, e.g. `7Q4K-92PD` (`PACK_CODE`). It is shown in every mode, so the secret mode looks no different. It lives only in the page: a reload, "New pack" or Esc twice gives a new one.
+2. **Headers, not a session.** Each send carries `X-Pack`; a pack her browser named also carries `X-Pack-New: 1`. Unknown + new → a new case "from the sticker page" (`cases.from_pack`, created by the disabled `sticker-page` account, recommended mode `defer`) and a `packs` row (SHA-256 of the number). Unknown without `X-Pack-New` (she typed an earlier number) → `PACK_NOT_FOUND`. No cookie, nothing in her browser's storage.
+3. **Add only.** A pack number can add files, links and alerts to its case and nothing else: no route reads a case with it.
+4. **Finding her.** When she gets in touch she reads the number out; the case register's "Find case" (`POST /packs/find`) opens her case.
+5. **Limits.** New packs: 5 a day per IP. Files and links: 30 a day per pack (§5.6).
 
 ### 5.6 What she sends, under-18 cases, the danger button (M10b)
 
 Speed over detail: she taps, sends and leaves. The caseworker sorts everything later.
 
-1. **Her file.** "Send a photo or file" asks one question first: "Does it show anyone under 18 in a sexual or intimate way?" Yes → nothing is sent, and she's told to report it to the police or the hotline (invariant 12). No → her photos or files open; picking one sends it at once.
+1. **Her file.** Screenshots (PNG, JPEG, WebP), several at once. Before the first is sent, the secret mode asks one question: "Does it show anyone under 18 in a sexual or intimate way?" Yes → nothing is sent, and she's told to report it to the police or the hotline (invariant 12). No → they are sent one after another.
    - `POST /client/uploads/file`: the raw body, with `Content-Type` one of the §5.4 types, 1 B–20 MB.
    - The API seals its fingerprint as `intake` (platform `other`, "Received by ASTRA") in the same request, and stores the bytes in `client_uploads`, AES-256-GCM with the case key (aad = upload id). They are never logged; this is the one exception in invariant 14.
-2. **Her link.** "Send a link": she pastes it and taps Send. `POST /client/uploads/link { url }` accepts http(s) only. It's stored encrypted, with a platform guessed from the host (`guessPlatform`: x, telegram, instagram, facebook, tiktok, other). Links aren't sealed on arrival: the caseworker checks them first (item 4).
-3. **Budget.** Files and links together: 10 a day per case.
+2. **Her link.** "Paste a link" in the secret mode. `POST /client/uploads/link { url }` accepts http(s) only. It's stored encrypted, with a platform guessed from the host (`guessPlatform`: x, telegram, instagram, facebook, tiktok, other). Links aren't sealed on arrival: the caseworker checks them first (item 4).
+3. **Budget.** Files and links together: 30 a day per pack, so several screenshots at once fit.
 4. **"From her"** on the case page (M10c): the caseworker **checks, seals and organizes**. Each row shows the date, the type with "where it comes from", the status *new → checked → done*, and sealed or not. **Check** opens a panel:
    - **Content in place:** a photo as an image (`data:` URL, since the console's CSP allows no `blob:`), a `.txt` as text, a PDF or ZIP as a download (never opened in the app). A link shows the hostname alone and plainly, then the full address.
    - **Seal check:** the staff browser computes the SHA-256 of what it shows (the file bytes, or the link text) and compares it with the seal's `fields.file_sha256` (`GET /seals/:id`): "✓ Matches the seal" or "✕ Does not match", plus the protocol no. and time.
    - **Seal a link:** "Capture now" (X, Telegram) opens Capture with `?url=`. "Seal this link" (`POST /cases/:id/uploads/:uid/seal`) seals the exact address and the time as an `intake` record whose file is the link text (`text/plain`). It works once per link; its content still needs Capture or a screenshot sealed as a file.
    - **Organize:** "Where it comes from" (`SOURCES`: whatsapp, viber, instagram, facebook, tiktok, telegram, x, other), mark checked, mark done, delete.
 5. **Under 18.** A case can be marked `client_under18`. It shows a child-protection note to the caseworker (guardian or child-protection service, per ASTRA's policy and the law). Nothing else changes.
-6. **Her country.** `cases.country` (AL, XK, MK, RS, BA, ME, HR) picks the danger button's number from `EMERGENCY_NUMBERS`. Those are filled only from §23 verified numbers; until then the button uses 112 and the case page shows "to be confirmed".
-7. **Danger button.** Always at the top of her page, before and after the code. It is a `tel:` link, so one tap opens the dialer with the number; she taps call. **A web page cannot call or send a location to the police itself.** The phone may share her location with the emergency service during the call (Advanced Mobile Location, where supported). Signed in, the same tap also does `POST /client/alert`, an urgent alert for ASTRA's 24/7 duty line. Her location (`POST /client/alert/:id/location { lat, lng, accuracy }`) follows if the browser gets her permission, within 10 minutes of the alert.
+6. **Her country.** `cases.country` (AL, XK, MK, RS, BA, ME, HR) is set by the caseworker; `EMERGENCY_NUMBERS` are filled only from §23 verified numbers, until then the case page shows "to be confirmed". The sticker page has no country, so its call button dials 112.
+7. **Call button.** In the secret mode's hidden panel (§17.4). It is a `tel:` link, so one tap opens the dialer with the number; she taps call. **A web page cannot call or send a location to the police itself.** The phone may share her location with the emergency service during the call (Advanced Mobile Location, where supported). The same tap also does `POST /client/alert` with her pack, an urgent alert for ASTRA's 24/7 duty line. Her location (`POST /client/alert/:id/location { lat, lng, accuracy }`) follows if the browser gets her permission, within 10 minutes of the alert.
    - Alerts are stored in `danger_alerts`, the location encrypted with the case key, and deleted after 7 days.
    - Every staff screen checks `GET /alerts` every 15 s and shows unseen ones as a red band: case code, time, and coordinates as text plus a `geo:` link. The location is never sent to a map website. "Seen" is logged with who.
-   - On her page `/k`, `Permissions-Policy` allows `geolocation=(self)`.
+   - On the neutral address, `Permissions-Policy` allows `geolocation=(self)`.
 
 ## 6. The deshmia-x plugin
 
@@ -263,27 +263,20 @@ JSON in and out. Bodies are validated by the zod schemas in `shared/src/api-type
 | `GET /staff` | admin | — | `{ staff: [{ id, username, role, active, createdAt }] }` |
 | `POST /staff/:id/deactivate` | admin | — | `204`; ends their sessions and unused invites |
 | `GET /auth/capture-token` | Caddy only | headers | `200` / `401`, empty |
-| `GET /cases` | session | — | `{ cases: [{ id, code, createdAt, sealCount, lastSealAt, lastProtocolNo }] }` |
+| `GET /cases` | session | — | `{ cases: [{ id, code, createdAt, sealCount, lastSealAt, lastProtocolNo, fromPack }] }` |
 | `POST /cases` | session | `{ consent: true, safety: { sharedPassword, hisEmailOrPhone, safeNow } }` (booleans) | `{ id, code, recommendedMode: "mpc-tls" \| "defer" }` |
-| `GET /cases/:id` | session | — | `{ id, code, recommendedMode, captures: [{ id, mode, status, targetUrl, createdAt, rejectReason?, sealId? }], clientAccess: { status: "none" \| "active" \| "locked", createdAt, downloadsAllowed } }` |
+| `GET /cases/:id` | session | — | `{ id, code, recommendedMode, captures: [{ id, mode, status, targetUrl, createdAt, rejectReason?, sealId? }], fromPack, under18, country, fromHer }` |
 | `POST /cases/:id/captures` | session | `{ mode, targetUrl }`; intake: `{ mode, fileSha256, sizeBytes, mediaType, platform }` (§5.4) | mpc-tls: `{ captureId, token, verifierUrl, proxyUrl, expiresAt }`. witness and intake: `{ captureId, status, sealId?, rejectReason? }` |
 | `GET /captures/:id` | session | — | `{ status, rejectReason?, sealId? }` |
 | `POST /captures/:id/abandon` | session | `{ reason }` (≤ 200 chars) | `204` |
 | `GET /seals/:id` | session | — | `{ id, protocolNo, caseCode, mode, manifest, tsaGenTime, keyId }` |
 | `GET /seals/:id/bundle` | session | — | `.deshmia` attachment, filename = protocol_no with `/` → `-` |
 | `GET /seals/:id/certificate.pdf?lang=` | session | — | PDF |
-| `POST /cases/:id/client-code` | session | — | `{ code }`, shown once (§5.5); replaces any code |
-| `POST /cases/:id/client-code/cancel` | session | — | `204` |
-| `POST /cases/:id/client-downloads` | session | `{ allowed }` | `204` |
-| `POST /client/login` | none | `{ code }` | `204` + `deshmia_cid` cookie |
-| `POST /client/logout` | client | — | `204` |
-| `GET /client/case` | client | — | `{ downloadsAllowed, records: [{ sealId, protocolNo, mode, sealedAt }] }` |
-| `GET /client/seals/:id` | client | — | `{ protocolNo, mode, fields }`, her case only |
-| `GET /client/seals/:id/bundle`, `/certificate.pdf?lang=` | client, downloads allowed | — | as the staff routes |
-| `POST /client/uploads/file` | client | raw file, `Content-Type` §5.4 type, ≤ 20 MB | `204`; sealed as intake (§5.6) |
-| `POST /client/uploads/link` | client | `{ url }` (http/https) | `204` |
-| `POST /client/alert` | client | `{}` or `{ lat, lng, accuracy }` | `{ id }` |
-| `POST /client/alert/:id/location` | client | `{ lat, lng, accuracy }` | `204`, within 10 min |
+| `POST /packs/find` | session | `{ pack }` | `{ caseId }`, or `PACK_NOT_FOUND` (§5.5) |
+| `POST /client/uploads/file` | pack (`X-Pack`) | raw file, `Content-Type` §5.4 type, ≤ 20 MB | `204`; sealed as intake (§5.6) |
+| `POST /client/uploads/link` | pack (`X-Pack`) | `{ url }` (http/https) | `204` |
+| `POST /client/alert` | pack (`X-Pack`) | `{}` or `{ lat, lng, accuracy }` | `{ id }` |
+| `POST /client/alert/:id/location` | pack (`X-Pack`) | `{ lat, lng, accuracy }` | `204`, within 10 min |
 | `GET /alerts` | session | — | `{ alerts: [{ id, caseId, caseCode, createdAt, seenAt, location }] }`, last 7 days |
 | `POST /alerts/:id/seen` | session | — | `204` |
 | `POST /cases/:id/settings` | session | `{ under18, country }` | `204` |
@@ -306,6 +299,7 @@ Envelope: `{ "error": { "code": "POLICY_MISSING_FIELD", "messageKey": "errors.po
 | `FORBIDDEN` | 403 | Admin-only endpoint called by a caseworker |
 | `PASSWORD_CHANGE_REQUIRED` | 403 | The first admin hasn't changed the `.env` password yet |
 | `INVITE_INVALID` | 404 | Invite unknown, used or expired |
+| `PACK_NOT_FOUND` | 404 | A typed pack number that doesn't exist (§5.5) |
 | `USERNAME_TAKEN` | 409 | Invite accepted with an existing username |
 | `LAST_ADMIN` | 409 | Deactivating the only active admin |
 | `BAD_CREDENTIALS` | 401 | Login failed |
@@ -545,7 +539,7 @@ Contents: title, protocol number, case code, mode, server name, every `fields` v
 
 ### 17.1 Routes
 
-`/login` and `/invite` (no auth), `/password`, `/guide`, `/staff` (admins), `/` case register, `/cases/new`, `/cases/:id` case detail, `/cases/:id/capture`, `/seals/:id`, and `/verify` (no auth). If `location.origin === VERIFY_ORIGIN`, render only `/verify`; console routes are lazy-imported so that host never loads them. The console calls the API on its own host under `/api` (Caddy strips the prefix; Vite's dev server proxies it), so the `SameSite=Strict` session cookie is first-party everywhere, including `*.localhost`. Build-time env: `VITE_API_ORIGIN` (`/api`), `VITE_VERIFY_ORIGIN`, `VITE_NOTARY_ORIGIN`, `VITE_QUICK_EXIT_URL`, `VITE_SHOW_SAMPLES`.
+`/login` and `/invite` (no auth), `/password`, `/guide`, `/staff` (admins), `/` case register, `/cases/new`, `/cases/:id` case detail, `/cases/:id/capture`, `/seals/:id`, and `/verify` (no auth). If `location.origin === VERIFY_ORIGIN`, render only `/verify`; console routes are lazy-imported so that host never loads them. The console calls the API on its own host under `/api` (Caddy strips the prefix; Vite's dev server proxies it), so the `SameSite=Strict` session cookie is first-party everywhere, including `*.localhost`. Build-time env: `VITE_API_ORIGIN` (`/api`), `VITE_VERIFY_ORIGIN`, `VITE_NOTARY_ORIGIN`, `VITE_SHOW_SAMPLES`.
 
 `api.ts` is a typed fetch wrapper: credentials included, and the error envelope becomes an `ApiError`. Use component state and router loaders, no state library. A 401 redirects to `/login`.
 
@@ -568,8 +562,8 @@ Contents: title, protocol number, case code, mode, server name, every `fields` v
   - Sealing: scale 1.15 → 1.0 over 160 ms with 4° rotation, then a 300 ms ink settle (`feTurbulence` → `feDisplacementMap`).
   - Broken: a 400 ms crack stroke, halves shift 3 px apart, color switches to `--broken`.
   - Reduced motion: final states only.
-- **Quick exit:** on the console it is the "Sign out" button: it, or Esc twice within 1 s, clears sessionStorage, logs out and replaces the page with `/login`, which shows no case data. Auto-lock does the same after 5 minutes idle. On the safe page it is "Close": the same keys call `location.replace(VITE_QUICK_EXIT_URL)`.
-- **Language menu** at top right on the console, verify and safe pages: a globe with the current code, opening a list of codes and native names with a tick (no flags: Albanian and BCMS span several countries). Stored in localStorage (inside try/catch), except on the safe page. `LANGS` in `shared/src/api-types.ts` is the one list. `mk` is Macedonian (Cyrillic); `bcms` is one Bosnian/Croatian/Montenegrin/Serbian locale in Latin script, ijekavian. `<html lang>` and the PDF use `HTML_LANG`, which tags `bcms` as `hbs` (BCP 47). Staff are addressed formally; the safe page speaks to the woman informally, in feminine forms.
+- **Quick exit:** on the console it is the "Sign out" button: it, or Esc twice within 1 s, clears sessionStorage, logs out and replaces the page with `/login`, which shows no case data. Auto-lock does the same after 5 minutes idle. On the sticker maker, Esc twice resets it to an empty page (§17.4).
+- **Language menu** at top right on the console and verify pages (the sticker maker has a plain select): a globe with the current code, opening a list of codes and native names with a tick (no flags: Albanian and BCMS span several countries). Stored in localStorage (inside try/catch), except on the safe page. `LANGS` in `shared/src/api-types.ts` is the one list. `mk` is Macedonian (Cyrillic); `bcms` is one Bosnian/Croatian/Montenegrin/Serbian locale in Latin script, ijekavian. `<html lang>` and the PDF use `HTML_LANG`, which tags `bcms` as `hbs` (BCP 47). Staff are addressed formally; the safe page speaks to the woman informally, in feminine forms.
 
 ### 17.3 Screens and copy
 
@@ -596,16 +590,17 @@ Calm, short, procedural. Never "victim"; use "client" or "person".
 7. **Verify:** an in-tray drop zone ("Drop a .deshmia file here"), then the stamp (`intact`/`broken`), the five step lines, the fields (changed ones highlighted), `not_revealed`, the protocol no. and the OpenSSL commands. Sample links when `VITE_SHOW_SAMPLES=true`.
 8. **Guide** (`/guide`, in the account menu): short numbered steps for caseworkers, text only, in all four languages: before you start (§20.5, with the Web Store link), open a case, capture X, Telegram and a file, after sealing, giving it to the police or a court, staying safe at the screen.
 
-### 17.4 Safe first step (hackathon Case 1)
+### 17.4 The sticker maker (hackathon cases 1 and 2)
 
-For a person whose partner checks her phone, search history and call log, and may walk in on her at a shared computer: one calm page she can read in about a minute, before any contact with ASTRA. Its address is short and passed on offline (cards, posters, pharmacies, friends), so she never types a search.
+For a woman whose partner checks her phone, history and call log (case 1), and a teen being groomed online (case 2). To anyone looking, it is an ordinary sticker maker; nothing on its main screen mentions ASTRA.
 
-- **Host:** `SAFE_HOST` serves only `safe.html`, a separate Vite entry, so console and verifier code never load there.
-- **Disguise:** a neutral tab title and inline icon, so a history entry looks ordinary. The top bar holds only the language menu and `QuickExit` (Esc twice or "Close"): no name or logo.
-- **Leaves nothing:** no cookies, no local or session storage, no forms, no requests after load (the language switch is in-page and uses `history.replaceState`). Caddy sends `Cache-Control: no-store`. One line says that no website can fully hide a visit on a device someone else checks.
-- **Language:** `?lang=` (`sq` default, or `en`, `mk`, `bcms`), all complete.
-- **Sections:** in danger now (emergency numbers first); signs of escalating control; reaching ASTRA without a trace in the call log; your evidence can live with ASTRA, not on your phone (sealed records of public posts; notes for private chats); small safety steps.
-- **Contacts:** phone numbers and ASTRA's contact text come only from §23. Until then they render as a visible "to be confirmed" placeholder; none are invented.
+- **Host:** `SAFE_HOST` serves only `safe.html`, a separate Vite entry, so console and verifier code never load there. Tab title "Vibe Stickers" and its own playful look (`--sk-*` tokens), unlike the Protokoll pages.
+- **Normal use sends nothing:** screenshots (several at once) or a link become **vibe stickers**: a blob with a face, drawn on a 512 × 512 canvas from the picture's (or the link's) colours only, so the sticker never shows the content. Styles, a caption, "Download sticker" (WebP, PNG where WebP can't be encoded), the pack with its number (§5.5).
+- **The secret switch:** choosing the **Midnight** style. From then on everything already in the pack and everything she adds is sent (§5.6), after the under-18 question for screenshots. A small ☾ on a sticker means it arrived; sending problems show only in the hidden panel.
+- **Hidden panel:** "More styles" in the secret mode also holds the call button (§5.6), her pack number with what it's for, "Add to an earlier pack", and "Help and advice": contacts (§23), signs of control, signs of grooming for teens, reaching ASTRA without a trace, evidence, safety steps.
+- **Leaves nothing:** no cookies, no local or session storage. Esc twice or "New pack" reloads an empty sticker maker. The language switch is in-page (`?lang=`, `history.replaceState`). Caddy sends `Cache-Control: no-store`.
+- **Contacts:** phone numbers and ASTRA's contact text come only from §23. Until then they render as "to be confirmed"; none are invented.
+- **Separate layer:** the pack API knows nothing about stickers, so another disguise can be added later.
 
 ## 18. Security settings
 
@@ -615,7 +610,7 @@ The never-break rules are in CLAUDE.md. Concrete settings:
 - **CSP** (production frontend build): `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' <API_ORIGIN>; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`.
 - **Safe host:** the same headers, `Cache-Control: no-store`, and the CSP above with `connect-src 'none'` and `form-action 'none'`.
 - **CORS:** only `APP_ORIGIN`, with credentials.
-- **Rate limits:** login, password change, invite acceptance and client login 5/min/IP; client codes lock after 5 wrong tries (§5.5); capture creation 20/h per caseworker; witness 10/h per caseworker; intake 30/h per caseworker; `/auth/capture-token` 60/min/IP.
+- **Rate limits:** login, password change, invite acceptance 5/min/IP; new sticker packs 5/day/IP and 30 sends a day per pack (§5.5); capture creation 20/h per caseworker; witness 10/h per caseworker; intake 30/h per caseworker; `/auth/capture-token` 60/min/IP.
 - **Logs:** redact `X-Forwarded-Uri` (it contains tokens).
 
 ## 19. Configuration (`.env.example`)
@@ -666,7 +661,7 @@ webhooks:
 - `{$APP_HOST}`, `{$VERIFY_HOST}`: the frontend build with SPA fallback, plus the CSP and headers. `{$APP_HOST}` also proxies `/api/*` to `api:3000` with the prefix stripped, and answers `/api/internal/*` with 404.
 - `{$API_HOST}`: `reverse_proxy api:3000`, except `/internal/*` → 404.
 - `{$NOTARY_HOST}`: the token gate (§7).
-- `{$SAFE_HOST}`: `safe.html` for every path except `/assets/*`, with the headers, CSP and `Cache-Control: no-store`. Two exceptions (§5.5): `/k` serves `access.html` with `connect-src 'self'`, and `/api/client/*` goes to the API with the prefix stripped; every other `/api/*` is 404.
+- `{$SAFE_HOST}`: `safe.html` for every path except `/assets/*`, with the headers, `Cache-Control: no-store`, a CSP with `connect-src 'self'` and `geolocation=(self)` (§17.4). `/api/client/*` goes to the API with the prefix stripped; every other `/api/*` is 404.
 
 ### 20.4 Verifier build
 
@@ -713,8 +708,8 @@ EC2 `t3.medium`, Ubuntu 24.04, `eu-central-1`. Port 22 open to team IPs only; 80
 - **M6 Console UI.** Screens 1–6, stamp, i18n (`en` and `sq` complete), quick exit, auto-lock. *Check:* the full mpc-tls flow in the browser with the stamp animation.
 - **M7 PDF, verifier polish, Macedonian and BCMS.** The certificate; verify screen with stamp states and the field diff; `mk` and `bcms` everywhere `sq` and `en` are: console, verify page, safe page, PDF. One `LANGS` list; the full Plex TTFs in the PDF. *Check:* the PDF renders ë, ç and Cyrillic; the QR opens the verifier; all four locale files have the same keys; every screen and the PDF render in all four with no missing glyphs.
 - **M8 Demo assets.** `make-samples.ts` writes three bundles to `frontend/public/samples/`: one intact, one with "I know where you work" changed to "I know you work hard" in `full_text`, and one signed with a throwaway key. Plus `intake.deshmia` with its original `intake.txt`. *Check:* INTACT, BROKEN at step 2, BROKEN at step 3; the intake sample is INTACT and ✓ MATCH with `intake.txt`.
-- **M10a Her access.** §5.5: the access code on the case page, `/k` on the safe host, her records and allowed downloads. *Check:* code create/cancel/lock, her session ends with quick exit, the browser or 15 idle minutes, and she reaches only her own case.
-- **M10b What she sends, under-18 cases, danger button.** §5.6. *Check:* a file sealed at once and stored encrypted, a link with its platform guess, both on the case page; the intimate-content question stops a file; the danger button dials the case country's number and, signed in, alerts every staff screen; alerts deleted after 7 days.
+- **M10 What she sends, under-18 cases, the call button.** §5.6. *Check:* a file sealed at once and stored encrypted, a link with its platform guess, both on the case page; the intimate-content question stops a file; alerts reach every staff screen and are deleted after 7 days.
+- **M11 The sticker maker.** §5.5, §17.4. *Check:* used normally it sends nothing; Midnight sends screenshots and links to a new case "from the sticker page"; a typed pack number adds to its case and shows nothing; Esc twice resets.
 
 Polish, only on request: a public chain-head page, a Discord DM plugin.
 

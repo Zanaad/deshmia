@@ -18,7 +18,7 @@ const HTTP: Partial<Record<ErrorCode, number>> = {
   INVITE_INVALID: 404,
   USERNAME_TAKEN: 409,
   LAST_ADMIN: 409,
-  CLIENT_CODE_INVALID: 401,
+  PACK_NOT_FOUND: 404,
 };
 
 export class AppError extends Error {

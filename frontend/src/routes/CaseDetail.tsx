@@ -17,7 +17,6 @@ import {
   type CaseDetailResponse,
   type CaptureStatus,
   type Country,
-  type CreateClientCodeResponse,
   type FromHerItem,
   type SealResponse,
 } from '@deshmia/shared/api-types';
@@ -38,93 +37,6 @@ const LOOK: Record<CaptureStatus, { glyph: string; className?: string }> = {
   expired: { glyph: '–', className: 'muted' },
   abandoned: { glyph: '–', className: 'muted' },
 };
-
-// Her access (SPEC §5.5): the code is shown once, here, to be given to her in person
-function ClientAccessPanel({ c }: { c: CaseDetailResponse }) {
-  const { t } = useTranslation();
-  const { revalidate } = useRevalidator();
-  const [code, setCode] = useState<string>();
-  const [error, setError] = useState<string>();
-  const { status, createdAt, downloadsAllowed } = c.clientAccess;
-
-  async function act(run: () => Promise<unknown>) {
-    setError(undefined);
-    try {
-      await run();
-      await revalidate();
-    } catch (err) {
-      setError(err instanceof ApiError ? err.messageKey : 'errors.internal');
-    }
-  }
-
-  return (
-    <section>
-      <h2>{t('caseDetail.client.title')}</h2>
-      <p className={status === 'locked' ? 'caution' : 'muted'}>
-        {status === 'none' && t('caseDetail.client.none')}
-        {status === 'active' &&
-          t('caseDetail.client.active', { date: createdAt!.slice(0, 16).replace('T', ' ') })}
-        {status === 'locked' && `⚠ ${t('caseDetail.client.locked')}`}
-      </p>
-      {code && (
-        <p role="status">
-          {t('caseDetail.client.shown')}
-          <br />
-          <strong className="mono" style={{ fontSize: 22, letterSpacing: 1 }}>
-            {code}
-          </strong>
-          <br />
-          <span className="muted">
-            {t('caseDetail.client.where', { url: `${import.meta.env.VITE_SAFE_ORIGIN}/k` })}
-          </span>
-        </p>
-      )}
-      <div className="actions">
-        <button
-          type="button"
-          onClick={() =>
-            void act(async () =>
-              setCode((await api<CreateClientCodeResponse>(`/cases/${c.id}/client-code`, {})).code),
-            )
-          }
-        >
-          {t(status === 'none' ? 'caseDetail.client.create' : 'caseDetail.client.replace')}
-        </button>
-        {status !== 'none' && (
-          <button
-            type="button"
-            onClick={() =>
-              void act(async () => {
-                setCode(undefined);
-                await api(`/cases/${c.id}/client-code/cancel`, {});
-              })
-            }
-          >
-            {t('caseDetail.client.cancel')}
-          </button>
-        )}
-      </div>
-      <label>
-        <input
-          type="checkbox"
-          checked={downloadsAllowed}
-          onChange={(e) =>
-            void act(() => api(`/cases/${c.id}/client-downloads`, { allowed: e.target.checked }))
-          }
-        />{' '}
-        {t('caseDetail.client.downloads')}
-      </label>
-      {c.recommendedMode === 'defer' && (
-        <p className="caution">⚠ {t('caseDetail.client.deferNote')}</p>
-      )}
-      {error && (
-        <p role="alert" className="broken">
-          ✕ {t(error)}
-        </p>
-      )}
-    </section>
-  );
-}
 
 // Under 18 and her country (SPEC §5.6): the danger button dials that country's number
 function CaseSettings({ c }: { c: CaseDetailResponse }) {
@@ -398,6 +310,7 @@ export function Component() {
   return (
     <Sheet>
       <h1 className="mono">{c.code}</h1>
+      {c.fromPack && <p className="tag">{t('register.fromPack')}</p>}
       {c.recommendedMode === 'defer' && <p className="caution">⚠ {t('newCase.caution')}</p>}
       <p>
         <button
@@ -442,7 +355,6 @@ export function Component() {
         />
       )}
       <FromHer c={c} />
-      <ClientAccessPanel c={c} />
       <CaseSettings c={c} />
     </Sheet>
   );

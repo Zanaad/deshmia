@@ -91,8 +91,6 @@ export function createApp(deps: AppDeps) {
     masterKey,
     seal,
     requireSession: auth.require,
-    verifyOrigin: deps.verifyOrigin,
-    secure: deps.production,
   });
   app.use(
     authRouter(db, auth, tokens),

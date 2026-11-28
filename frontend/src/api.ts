@@ -21,8 +21,8 @@ export async function api<T = void>(path: string, body?: unknown): Promise<T> {
     headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  // replace(): Back must not return to a page whose session ended. Her pages handle 401 themselves
-  if (res.status === 401 && path !== '/auth/login' && !path.startsWith('/client/')) {
+  // replace(): Back must not return to a page whose session ended
+  if (res.status === 401 && path !== '/auth/login') {
     location.replace('/login');
   }
   if (!res.ok) {

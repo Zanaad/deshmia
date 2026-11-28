@@ -39,8 +39,8 @@
 	import frontend
 }
 
-# Safe first step (SPEC §17.4): only safe.html, no requests allowed, never cached.
-# Her access (§5.5): /k and the client API only; every other /api path is 404
+# The sticker maker on the neutral address (SPEC §17.4): only safe.html, never cached. Its secret
+# mode sends to the pack API (§5.5) and the call button may ask for her location; other /api is 404
 {$SAFE_HOST} {
 	import headers
 	header Cache-Control no-store
@@ -51,17 +51,9 @@
 	handle /api/* {
 		respond 404
 	}
-	@access path /k /k/*
-	handle @access {
-		# Her danger button may ask for her location, on this page only (SPEC §5.6)
-		header Permissions-Policy "camera=(), microphone=(), geolocation=(self), payment=(), usb=(), interest-cohort=()"
-		header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
-		root * /srv
-		rewrite * /access.html
-		file_server
-	}
 	handle {
-		header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+		header Permissions-Policy "camera=(), microphone=(), geolocation=(self), payment=(), usb=(), interest-cohort=()"
+		header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
 		root * /srv
 		@page not path /assets/*
 		rewrite @page /safe.html

@@ -107,17 +107,57 @@
     "other": "Tjetër",
     "x": "X"
   },
-  "quickExit": {
-    "close": "Mbyll"
+  "sticker": {
+    "name": "Vibe Stickers",
+    "tagline": "Bëj nga screenshot-et dhe linket stikerë me ngjyrat e tyre.",
+    "preview": "Stikeri yt",
+    "empty": "Shto screenshot-e ose një link për të nisur paketën tënde.",
+    "add": "Shto screenshot-e",
+    "link": "Ngjit një link",
+    "linkAdd": "Bëje stiker",
+    "badFile": "Vetëm foto dhe screenshot-e (PNG, JPG, WebP) deri në 20 MB.",
+    "badLink": "Ky nuk duket si link. Duhet të fillojë me https://",
+    "caption": "Teksti",
+    "captionPlaceholder": "Shto një tekst",
+    "style": "Stili",
+    "styles": {
+      "bubble": "Flluskë",
+      "pastel": "Pastel",
+      "sunset": "Perëndim",
+      "retro": "Retro",
+      "midnight": "Mesnatë",
+      "neon": "Neon",
+      "comic": "Komik",
+      "glitter": "Shkëlqim"
+    },
+    "more": "Më shumë stile",
+    "close": "Gati",
+    "download": "Shkarko stikerin",
+    "downloadHint": "512 × 512, gati për WhatsApp, Viber dhe Telegram.",
+    "pack": "Paketa jote",
+    "newPack": "Paketë e re",
+    "footer": "Stikerët bëhen këtu, në shfletuesin tënd.",
+    "secret": {
+      "title": "Vetëm për ty",
+      "sending": "Mesnata është e ndezur: çdo screenshot dhe link që shton shkon te ASTRA, i vulosur. Në ekran mbetet një aplikacion stikerësh. Një ☾ e vogël mbi stiker do të thotë që arriti.",
+      "call": "Thirr për ndihmë: {{number}}",
+      "callNote": "Hap thirrjen e telefonit tënd te {{number}} dhe njofton ASTRA-n, me vendndodhjen tënde nëse e lejon.",
+      "packNo": "Numri i paketës tënde është",
+      "packNote": "Thuaja ASTRA-s kur të lidhesh me ta, që të gjejnë çfarë dërgove. Ai vetëm shton: askush nuk mund ta hapë paketën me të.",
+      "failed": "Disa nuk u dërguan.",
+      "retry": "Provo përsëri",
+      "addTo": "Shto në një paketë të mëparshme",
+      "addToButton": "Përdore",
+      "unknownPack": "Nuk ka paketë me këtë numër. Kontrolloje, ose mbaj paketën e re.",
+      "help": "Ndihmë dhe këshilla",
+      "under18": "Para se Mesnata të ruajë screenshot-et: a tregon ndonjëri prej tyre dikë nën 18 vjeç në mënyrë seksuale ose intime?",
+      "under18Stop": "Atëherë mos e dërgo këtu. Raportoje te njësia e policisë për krimin kibernetik ose te linja kombëtare: ata mund ta trajtojnë sipas ligjit. Stikerët e tjerë mbeten siç janë."
+    }
   },
   "safe": {
     "language": "Gjuha",
-    "title": "Një hap i parë i sigurt",
     "intro": "Lexoje këtë kur ke një minutë të qetë. Nuk ke nevojë të jesh e sigurt për asgjë që të kërkosh këshillë.",
-    "privacy": "Kjo faqe nuk ruan dhe nuk dërgon asgjë. Shtyp Esc dy herë, ose Mbyll, për ta lënë menjëherë. Asnjë faqe interneti nuk mund ta fshehë plotësisht një vizitë në një telefon ose kompjuter që e kontrollon dikush tjetër: nëse mundesh, hape në një dritare private ose në një pajisje që ai nuk e përdor kurrë.",
-    "now": {
-      "title": "Nëse je në rrezik tani"
-    },
+    "privacy": "Asgjë nuk ruhet në këtë shfletues. Esc dy herë, ose Paketë e re, e pastron ekranin menjëherë. Asnjë faqe interneti nuk mund ta fshehë plotësisht një vizitë në një telefon që e kontrollon dikush tjetër: nëse mundesh, përdor një dritare private ose një pajisje që ai nuk e përdor kurrë.",
     "contacts": {
       "emergency": "Shërbimet e urgjencës",
       "police": "Policia",
@@ -131,9 +171,19 @@
         "Kontrollimi i telefonit, i mesazheve ose i historikut të kërkimeve",
         "Kërkesa për të ditur në çdo moment ku je",
         "Kontrolli i parave, i fjalëkalimeve ose i njerëzve që takon",
-        "Goditja, shtyrja ose kërcënimi, qoftë edhe një herë"
-      ],
-      "note": "Një kontroll i tillë shpesh përkeqësohet me kohën. Të kërkosh këshillë herët është hap i arsyeshëm, jo tepri."
+        "Goditja, shtyrja ose kërcënimi, qoftë edhe një herë",
+        "Një kontroll i tillë shpesh përkeqësohet me kohën. Të kërkosh këshillë herët është hap i arsyeshëm, jo tepri."
+      ]
+    },
+    "teen": {
+      "title": "Dikush në internet po të shtyn? (për të rinjtë)",
+      "items": [
+        "Të kërkon t'i mbash bisedat sekret, ose të kalosh në një aplikacion tjetër.",
+        "Të bën komplimente, dhurata, kredi për lojëra ose para, pastaj kërkon diçka në këmbim.",
+        "Të kërkon foto, ose thotë se të gjithë e bëjnë.",
+        "Kërcënon se do të shpërndajë një foto ose bisedë nëse nuk bën atë që thotë.",
+        "Asgjë nga këto nuk është faji yt. Mos paguaj dhe mos dërgo më: bëj screenshot, shtoje këtu në Mesnatë, dhe tregoji një të rrituri që i beson ose ASTRA-s."
+      ]
     },
     "reach": {
       "title": "Si ta kontaktosh ASTRA-n pa lënë gjurmë",
@@ -161,8 +211,7 @@
         "Kontrollo kush mund ta shohë vendndodhjen tënde, vetëm kur është e sigurt ta bësh.",
         "Bie dakord me dikë që i beson për një fjalë kodi që do të thotë \"thirr për ndihmë\"."
       ]
-    },
-    "footer": "Asgjë që bën në këtë faqe nuk ruhet dhe nuk dërgohet askund."
+    }
   },
   "errors": {
     "validation": "Disa të dhëna mungojnë ose nuk janë në formën e pritur.",
@@ -185,7 +234,7 @@
     "usernameTaken": "Ky emër përdoruesi është i zënë.",
     "lastAdmin": "Administratori i fundit nuk mund të çaktivizohet.",
     "internal": "Diçka shkoi keq. Provo përsëri.",
-    "clientCodeInvalid": "Ky kod nuk funksionon. Kërkoji ASTRA-s një kod të ri."
+    "packNotFound": "Nuk ka paketë me këtë numër."
   },
   "common": {
     "yes": "Po",
@@ -218,7 +267,10 @@
     "lastProtocolNo": "Nr. i fundit i protokollit",
     "code": "Kodi i rastit",
     "records": "Regjistrime",
-    "lastSealAt": "Vula e fundit"
+    "lastSealAt": "Vula e fundit",
+    "fromPack": "Nga faqja e stikerëve",
+    "packLabel": "Numri i paketës",
+    "findPack": "Gjej rastin"
   },
   "newCase": {
     "consent": "Klientja ra dakord për këtë regjistrim dhe e di se çfarë do të ruhet.",
@@ -251,19 +303,6 @@
       "rejected": "i refuzuar",
       "expired": "i skaduar",
       "abandoned": "i ndalur"
-    },
-    "client": {
-      "title": "Qasja e saj",
-      "none": "Nuk ka kod hyrjeje.",
-      "active": "Kodi i hyrjes aktiv që nga {{date}} UTC.",
-      "locked": "U bllokua pas 5 përpjekjeve të gabuara. Krijo një kod të ri ose anuloje.",
-      "shown": "Jepja këtë kod personalisht. Shfaqet vetëm një herë:",
-      "where": "Ajo e hap te {{url}}",
-      "create": "Krijo kod hyrjeje",
-      "replace": "Krijo një kod të ri",
-      "cancel": "Anulo kodin",
-      "downloads": "Ajo mund t'i shkarkojë certifikatat e saj",
-      "deferNote": "Dikush mund t'ia kontrollojë telefonin: lejo shkarkimet vetëm nëse ajo ka një pajisje të sigurt."
     },
     "settings": {
       "title": "Cilësimet e rastit",
@@ -422,38 +461,6 @@
     "en": "English",
     "mk": "Македонски",
     "bcms": "BCMS"
-  },
-  "client": {
-    "title": "Regjistrimet e tua",
-    "privacy": "Asgjë nuk ruhet në këtë pajisje. Mbyllja e shfletuesit, shtypja e Esc dy herë ose Mbyll, ose 15 minuta pa përdorim të nxjerrin jashtë.",
-    "codeLabel": "Kodi i hyrjes",
-    "codeHint": "Kodi që të dha ASTRA, për shembull PR-7Q4K-H3XM-92PD.",
-    "signIn": "Hap",
-    "records": "Regjistrime të vulosura",
-    "empty": "Ende nuk ka regjistrime të vulosura.",
-    "back": "Kthehu te lista",
-    "downloadWarning": "Shkarkimi ruan një skedar në këtë pajisje. Nëse dikush e kontrollon këtë pajisje, lëre te ASTRA.",
-    "downloadsOff": "ASTRA i ruan certifikatat për ty. Pyet ASTRA-n nëse të duhet një kopje.",
-    "danger": {
-      "button": "Jam në rrezik: thirr ndihmë",
-      "note": "Hap thirrjen emergjente të telefonit tënd te {{number}}. Shtyp thirr për t'u lidhur.",
-      "noteSignedIn": "Hap thirrjen emergjente të telefonit tënd te {{number}} dhe njofton ASTRA-n me vendndodhjen tënde, nëse e lejon."
-    },
-    "send": {
-      "title": "Dërgoja ASTRA-s",
-      "file": "Dërgo një foto ose skedar",
-      "link": "Dërgo një lidhje",
-      "under18": "A tregon dikë nën 18 vjeç në mënyrë seksuale ose intime?",
-      "under18Stop": "Mos e dërgo këtu. Raportoje te njësia e policisë për krimin kibernetik ose te linja kombëtare: ata mund ta trajtojnë sipas ligjit.",
-      "linkLabel": "Ngjit lidhjen",
-      "submit": "Dërgo",
-      "sending": "Duke dërguar…",
-      "sent": "U dërgua te ASTRA. Tani mund ta mbyllësh këtë faqe.",
-      "badType": "Ky lloj skedari nuk mund të dërgohet. Dërgo një foto, pamje ekrani, PDF, tekst ose ZIP.",
-      "badSize": "Skedari është bosh ose më i madh se 20 MB.",
-      "badLink": "Kjo nuk duket si lidhje interneti. Duhet të fillojë me https://",
-      "failed": "Nuk u dërgua dot. Provo përsëri ose njofto ASTRA-n."
-    }
   },
   "countries": {
     "AL": "Shqipëria",
