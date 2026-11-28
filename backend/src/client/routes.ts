@@ -19,8 +19,9 @@ import {
   type Country,
   type CreateAlertResponse,
   type CreateClientCodeResponse,
+  type SealLinkResponse,
 } from '@deshmia/shared/api-types';
-import { INTAKE_MEDIA_TYPES } from '@deshmia/shared/bundle';
+import { INTAKE_MEDIA_TYPES, PLATFORMS } from '@deshmia/shared/bundle';
 import { bundleBuilder } from '../bundles/routes.ts';
 import { sha256Hex } from '../auth/sessions.ts';
 import { receiver } from '../captures/routes.ts';
@@ -86,6 +87,18 @@ export function clientAccess(deps: ClientDeps) {
      WHERE id = ? AND case_id = ?`,
   );
   const deleteUpload = db.prepare('DELETE FROM client_uploads WHERE id = ? AND case_id = ?');
+  const markChecked = db.prepare(
+    `UPDATE client_uploads SET checked_at = ?, opened_at = COALESCE(opened_at, ?)
+     WHERE id = ? AND case_id = ?`,
+  );
+  const setSource = db.prepare('UPDATE client_uploads SET source = ? WHERE id = ? AND case_id = ?');
+  const linkOf = db.prepare(
+    `SELECT body_enc, capture_id, source FROM client_uploads
+     WHERE id = ? AND case_id = ? AND kind = 'link'`,
+  );
+  const setCapture = db.prepare(
+    'UPDATE client_uploads SET capture_id = ? WHERE id = ? AND case_id = ?',
+  );
   const insertAlert = db.prepare(
     'INSERT INTO danger_alerts (id, case_id, location_enc, created_at) VALUES (?, ?, ?, ?)',
   );
@@ -449,20 +462,60 @@ export function clientAccess(deps: ClientDeps) {
       .send(decrypt(keyOf(caseId), row.body_enc, id));
   });
 
+  // The caseworker organizes: opened, checked, done, where it comes from, or delete
   router.post('/cases/:id/uploads/:uid', requireSession, (req, res) => {
-    const { action } = parse(uploadActionRequest, req.body);
+    const body = parse(uploadActionRequest, req.body);
     const caseId = String(req.params.id);
     const id = String(req.params.uid);
     const now = new Date().toISOString();
     const changed =
-      action === 'delete'
-        ? deleteUpload.run(id, caseId).changes
-        : action === 'done'
-          ? markDone.run(now, now, id, caseId).changes
-          : markOpened.run(now, id, caseId).changes;
+      body.action === 'source'
+        ? setSource.run(body.source, id, caseId).changes
+        : body.action === 'delete'
+          ? deleteUpload.run(id, caseId).changes
+          : body.action === 'done'
+            ? markDone.run(now, now, id, caseId).changes
+            : body.action === 'checked'
+              ? markChecked.run(now, now, id, caseId).changes
+              : markOpened.run(now, id, caseId).changes;
     if (!changed) throw new AppError('NOT_FOUND');
-    audit(req.caseworkerId!, `client.upload.${action}`, id);
+    audit(req.caseworkerId!, `client.upload.${body.action}`, id);
     res.sendStatus(204);
+  });
+
+  // After checking a link, the caseworker seals its exact address and the time (SPEC §5.6).
+  // Its content needs Capture (X, Telegram) or a screenshot sealed as a file
+  router.post('/cases/:id/uploads/:uid/seal', requireSession, async (req, res) => {
+    const caseId = String(req.params.id);
+    const id = String(req.params.uid);
+    const row = linkOf.get(id, caseId) as
+      { body_enc: Buffer; capture_id: string | null; source: string | null } | undefined;
+    if (!row) throw new AppError('NOT_FOUND');
+    if (row.capture_id) throw new AppError('VALIDATION'); // sealed already
+    const url = decrypt(keyOf(caseId), row.body_enc, id);
+    const fileSha256 = createHash('sha256').update(url).digest('hex');
+    const content: ManifestContent = {
+      mode: 'intake',
+      fields: {
+        file_sha256: fileSha256,
+        size_bytes: url.length,
+        media_type: 'text/plain',
+        // The sealed platform list has no X; the caseworker's source stays on the item
+        platform: (PLATFORMS as readonly string[]).includes(row.source ?? '')
+          ? (row.source as (typeof PLATFORMS)[number])
+          : 'other',
+      },
+      not_revealed: [],
+      captured_at: new Date().toISOString(),
+    };
+    const { wrapped_key } = caseKeyOf.get(caseId) as { wrapped_key: Buffer };
+    const target = `urn:sha256:${fileSha256}`;
+    const sealed = await sealReceived(req.caseworkerId!, caseId, wrapped_key, 'intake', target, {
+      content,
+    });
+    setCapture.run(sealed.captureId, id, caseId);
+    audit(req.caseworkerId!, 'client.upload.seal', id);
+    res.json({ sealId: sealed.sealId, status: sealed.status } satisfies SealLinkResponse);
   });
 
   return {

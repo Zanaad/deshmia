@@ -1,6 +1,6 @@
 // Case detail: capture rows with status words and "New capture" (SPEC §17.3 screen 4)
 import { PlusIcon } from '@phosphor-icons/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Link,
@@ -13,11 +13,15 @@ import {
   COUNTRIES,
   EMERGENCY_NUMBERS,
   messageKey,
+  SOURCES,
   type CaseDetailResponse,
   type CaptureStatus,
   type Country,
   type CreateClientCodeResponse,
+  type FromHerItem,
+  type SealResponse,
 } from '@deshmia/shared/api-types';
+import { sha256Hex } from '@deshmia/shared/canonical';
 import { API, api, ApiError } from '../api.ts';
 import { UtcTime } from '../components/HashText.tsx';
 import { Ledger } from '../components/Ledger.tsx';
@@ -161,75 +165,228 @@ function CaseSettings({ c }: { c: CaseDetailResponse }) {
   );
 }
 
-// What she sent (SPEC §5.6): files are sealed already; links wait to be captured
-function FromHer({ c }: { c: CaseDetailResponse }) {
+// Check one item she sent (SPEC §5.6): the content in place, and whether it is exactly what was
+// sealed. The fingerprint is computed here, in the caseworker's browser, from what is shown
+function CheckPanel({ c, u }: { c: CaseDetailResponse; u: FromHerItem }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { revalidate } = useRevalidator();
-  const act = (id: string, action: 'opened' | 'done' | 'delete') =>
-    void api(`/cases/${c.id}/uploads/${id}`, { action }).then(() => revalidate());
+  const [content, setContent] = useState<
+    { image: string } | { text: string } | { download: true } | undefined
+  >();
+  const [hash, setHash] = useState<string>();
+  const [seal, setSeal] = useState<SealResponse>();
+  const [busy, setBusy] = useState(false);
+  const fileUrl = `${API}/cases/${c.id}/uploads/${u.id}/file`;
+
+  useEffect(() => {
+    let live = true;
+    if (u.kind === 'link') {
+      void sha256Hex(new TextEncoder().encode(u.url!) as Uint8Array<ArrayBuffer>).then(setHash);
+      if (!u.openedAt) void api(`/cases/${c.id}/uploads/${u.id}`, { action: 'opened' });
+    } else {
+      void fetch(fileUrl, { credentials: 'include' }).then(async (res) => {
+        const bytes = new Uint8Array(await res.arrayBuffer());
+        if (!live) return;
+        setHash(await sha256Hex(bytes));
+        if (u.mediaType?.startsWith('image/')) {
+          // A data: URL: the console's CSP allows data: images, not blob:
+          const reader = new FileReader();
+          reader.onload = () => live && setContent({ image: String(reader.result) });
+          reader.readAsDataURL(new Blob([bytes], { type: u.mediaType }));
+        } else if (u.mediaType === 'text/plain') {
+          setContent({ text: new TextDecoder().decode(bytes) });
+        } else {
+          setContent({ download: true }); // PDF and ZIP are opened outside the app
+        }
+      });
+    }
+    return () => {
+      live = false;
+    };
+  }, [c.id, u.id, u.kind, u.url, u.mediaType, u.openedAt, fileUrl]);
+
+  useEffect(() => {
+    if (u.sealId) void api<SealResponse>(`/seals/${u.sealId}`).then(setSeal, () => undefined);
+  }, [u.sealId]);
+
+  const act = (body: object) =>
+    void api(`/cases/${c.id}/uploads/${u.id}`, body).then(() => revalidate());
+  const sealed = seal?.manifest.mode === 'intake' ? seal.manifest.fields.file_sha256 : undefined;
+  const capturable = u.platform === 'x' || u.platform === 'telegram' || u.source === 'x';
+
+  return (
+    <section className="check-panel">
+      <h3>
+        {t(u.kind === 'file' ? 'caseDetail.fromHer.file' : 'caseDetail.fromHer.link')} ·{' '}
+        <UtcTime iso={u.createdAt} />
+      </h3>
+
+      {u.kind === 'link' && (
+        <dl className="record">
+          <dt>{t('caseDetail.fromHer.website')}</dt>
+          {/* The host alone, so a look-alike address stands out */}
+          <dd>
+            <strong className="mono">{new URL(u.url!).hostname}</strong>
+          </dd>
+          <dt>{t('caseDetail.fromHer.address')}</dt>
+          <dd className="mono" style={{ overflowWrap: 'anywhere' }}>
+            <a href={u.url!} target="_blank" rel="noreferrer noopener">
+              {u.url}
+            </a>
+          </dd>
+        </dl>
+      )}
+      {content && 'image' in content && (
+        <img
+          src={content.image}
+          alt=""
+          style={{ maxWidth: '100%', border: '1px solid var(--rule)' }}
+        />
+      )}
+      {content && 'text' in content && (
+        <pre className="mono" style={{ maxHeight: 400, overflow: 'auto', whiteSpace: 'pre-wrap' }}>
+          {content.text}
+        </pre>
+      )}
+      {content && 'download' in content && (
+        <p>
+          <a className="button" href={fileUrl} download>
+            {t('caseDetail.fromHer.download')} ({u.mediaType})
+          </a>
+        </p>
+      )}
+      {u.kind === 'file' && !content && <p className="muted">{t('caseDetail.fromHer.loading')}</p>}
+
+      {/* Sealed: does what is shown match the sealed fingerprint? */}
+      {u.sealId ? (
+        seal &&
+        hash && (
+          <p className={hash === sealed ? 'intact' : 'broken'}>
+            {hash === sealed
+              ? `✓ ${t('caseDetail.fromHer.matches')}`
+              : `✕ ${t('caseDetail.fromHer.mismatch')}`}{' '}
+            · {t('caseDetail.fromHer.sealedAs', { protocolNo: seal.protocolNo })}{' '}
+            <UtcTime iso={seal.tsaGenTime} seconds /> ·{' '}
+            <Link to={`/seals/${u.sealId}`}>{t('caseDetail.openRecord')}</Link>
+          </p>
+        )
+      ) : (
+        <>
+          <p className="caution">⚠ {t('caseDetail.fromHer.notSealed')}</p>
+          <p className="muted">{t('caseDetail.fromHer.linkSealNote')}</p>
+          <div className="actions">
+            {capturable && (
+              <button
+                type="button"
+                onClick={() => navigate(`/cases/${c.id}/capture?url=${encodeURIComponent(u.url!)}`)}
+              >
+                {t('caseDetail.fromHer.capture')}
+              </button>
+            )}
+            <button
+              type="button"
+              className="primary"
+              disabled={busy}
+              onClick={() => {
+                setBusy(true);
+                void api(`/cases/${c.id}/uploads/${u.id}/seal`, {})
+                  .then(() => revalidate())
+                  .finally(() => setBusy(false));
+              }}
+            >
+              {t('caseDetail.fromHer.sealLink')}
+            </button>
+          </div>
+        </>
+      )}
+
+      {/* Organize: where it really comes from, then checked, then done */}
+      <label>
+        {t('caseDetail.fromHer.source')}
+        <select
+          value={u.source ?? ''}
+          onChange={(e) => e.target.value && act({ action: 'source', source: e.target.value })}
+        >
+          <option value="">—</option>
+          {SOURCES.map((s) => (
+            <option key={s} value={s}>
+              {t(`platforms.${s}`)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div className="actions">
+        {!u.checkedAt && (
+          <button type="button" onClick={() => act({ action: 'checked' })}>
+            {t('caseDetail.fromHer.markChecked')}
+          </button>
+        )}
+        {!u.doneAt && (
+          <button type="button" onClick={() => act({ action: 'done' })}>
+            {t('caseDetail.fromHer.markDone')}
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() =>
+            window.confirm(t('caseDetail.fromHer.confirmDelete')) && act({ action: 'delete' })
+          }
+        >
+          {t('caseDetail.fromHer.delete')}
+        </button>
+      </div>
+    </section>
+  );
+}
+
+// What she sent (SPEC §5.6): new → checked → done. The caseworker checks, seals and organizes
+function FromHer({ c }: { c: CaseDetailResponse }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState<string>();
   if (c.fromHer.length === 0) return null;
+  const item = c.fromHer.find((u) => u.id === open);
+  const state = (u: FromHerItem) =>
+    u.doneAt
+      ? { word: 'done', className: 'intact', glyph: '✓' }
+      : u.checkedAt
+        ? { word: 'checked', className: '', glyph: '•' }
+        : { word: 'new', className: 'caution', glyph: '…' };
   return (
     <section>
       <h2>{t('caseDetail.fromHer.title')}</h2>
       <Ledger
-        head={[t('caseDetail.date'), t('caseDetail.mode'), t('caseDetail.target'), '']}
+        head={[t('caseDetail.date'), t('caseDetail.mode'), t('caseDetail.status'), '']}
         rows={c.fromHer.map((u) => ({
           key: u.id,
           cells: [
+            <UtcTime iso={u.createdAt} />,
             <span className="stack">
-              <UtcTime iso={u.createdAt} />
-              {!u.openedAt && <span className="tag caution">{t('caseDetail.fromHer.new')}</span>}
-              {u.doneAt && <span className="tag intact">✓ {t('caseDetail.fromHer.done')}</span>}
-            </span>,
-            u.kind === 'file'
-              ? `${t('caseDetail.fromHer.file')} · ${u.mediaType}`
-              : `${t('caseDetail.fromHer.link')} · ${t(`linkPlatforms.${u.platform}`)}`,
-            u.kind === 'file' ? (
-              <a
-                href={`${API}/cases/${c.id}/uploads/${u.id}/file`}
-                target="_blank"
-                rel="noreferrer"
-                onClick={() => setTimeout(revalidate, 500)}
-              >
-                {t('caseDetail.fromHer.view')}
-              </a>
-            ) : (
-              <span className="mono clip" title={u.url ?? ''}>
-                {u.url}
+              <span>
+                {t(u.kind === 'file' ? 'caseDetail.fromHer.file' : 'caseDetail.fromHer.link')}
+                {u.source && ` · ${t(`platforms.${u.source}`)}`}
               </span>
-            ),
-            <span className="stack">
-              {u.sealId && <Link to={`/seals/${u.sealId}`}>{t('caseDetail.openRecord')}</Link>}
-              {/* X and public Telegram links are captured with proof; others stay noted links */}
-              {u.kind === 'link' && (u.platform === 'x' || u.platform === 'telegram') && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    act(u.id, 'opened');
-                    navigate(`/cases/${c.id}/capture?url=${encodeURIComponent(u.url!)}`);
-                  }}
-                >
-                  {t('caseDetail.fromHer.capture')}
-                </button>
-              )}
-              {!u.doneAt && (
-                <button type="button" onClick={() => act(u.id, 'done')}>
-                  {t('caseDetail.fromHer.markDone')}
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() =>
-                  window.confirm(t('caseDetail.fromHer.confirmDelete')) && act(u.id, 'delete')
-                }
-              >
-                {t('caseDetail.fromHer.delete')}
-              </button>
+              <span className="muted mono clip">
+                {u.kind === 'file' ? u.mediaType : new URL(u.url!).hostname}
+              </span>
             </span>,
+            <span className="stack">
+              <span className={`tag ${state(u).className}`}>
+                {state(u).glyph} {t(`caseDetail.fromHer.${state(u).word}`)}
+              </span>
+              <span className="muted">
+                {u.sealId
+                  ? `✓ ${t('caseDetail.fromHer.sealed')}`
+                  : t('caseDetail.fromHer.notSealedShort')}
+              </span>
+            </span>,
+            <button type="button" onClick={() => setOpen(open === u.id ? undefined : u.id)}>
+              {t(open === u.id ? 'caseDetail.fromHer.close' : 'caseDetail.fromHer.check')}
+            </button>,
           ],
         }))}
       />
+      {item && <CheckPanel key={item.id} c={c} u={item} />}
     </section>
   );
 }

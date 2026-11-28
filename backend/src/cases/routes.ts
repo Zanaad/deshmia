@@ -11,6 +11,7 @@ import {
   type FromHerItem,
   type LinkPlatform,
   type RecommendedMode,
+  type Source,
 } from '@deshmia/shared/api-types';
 import { decrypt, encrypt } from '../crypto/case-keys.ts';
 import { auditor, type Db } from '../db/index.ts';
@@ -48,7 +49,7 @@ export function casesRouter(db: Db, masterKey: Buffer, requireSession: RequestHa
   // What she sent (SPEC §5.6). File bodies stay out of the list; only links are read
   const fromHer = db.prepare(
     `SELECT u.id, u.kind, CASE WHEN u.kind = 'link' THEN u.body_enc END AS link_enc,
-       u.media_type, u.size_bytes, u.platform, u.created_at, u.opened_at, u.done_at,
+       u.media_type, u.size_bytes, u.platform, u.created_at, u.opened_at, u.done_at, u.source, u.checked_at,
        s.id AS seal_id
      FROM client_uploads u LEFT JOIN seals s ON s.capture_id = u.capture_id
      WHERE u.case_id = ? ORDER BY u.created_at DESC`,
@@ -108,6 +109,8 @@ export function casesRouter(db: Db, masterKey: Buffer, requireSession: RequestHa
       platform: LinkPlatform | null;
       created_at: string;
       opened_at: string | null;
+      source: Source | null;
+      checked_at: string | null;
       done_at: string | null;
       seal_id: string | null;
     };
@@ -137,6 +140,8 @@ export function casesRouter(db: Db, masterKey: Buffer, requireSession: RequestHa
         sealId: u.seal_id,
         createdAt: u.created_at,
         openedAt: u.opened_at,
+        source: u.source,
+        checkedAt: u.checked_at,
         doneAt: u.done_at,
       })),
     } satisfies CaseDetailResponse);

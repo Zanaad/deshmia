@@ -102,7 +102,8 @@
     "facebook": "Facebook",
     "tiktok": "TikTok",
     "telegram": "Telegram",
-    "other": "Other"
+    "other": "Other",
+    "x": "X"
   },
   "quickExit": {
     "close": "Close"
@@ -275,11 +276,27 @@
       "done": "done",
       "file": "File",
       "link": "Link",
-      "view": "View",
       "capture": "Capture now",
       "markDone": "Mark done",
       "delete": "Delete",
-      "confirmDelete": "Delete this item? A file's seal stays in the register."
+      "confirmDelete": "Delete this item? A file's seal stays in the register.",
+      "check": "Check",
+      "close": "Close",
+      "checked": "checked",
+      "website": "Website",
+      "address": "Full address",
+      "download": "Download to open",
+      "loading": "Loading…",
+      "matches": "Matches the seal: this is exactly what was sealed",
+      "mismatch": "Does not match the seal",
+      "sealedAs": "Sealed as {{protocolNo}} at",
+      "sealed": "sealed",
+      "notSealed": "This link is not sealed yet.",
+      "notSealedShort": "not sealed",
+      "linkSealNote": "Seal this link seals its exact address and the time. Its content needs Capture now (X, Telegram) or a screenshot sealed as a file.",
+      "sealLink": "Seal this link",
+      "source": "Where it comes from",
+      "markChecked": "Mark checked"
     }
   },
   "capture": {

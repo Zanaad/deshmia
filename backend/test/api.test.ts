@@ -604,6 +604,26 @@ it('her file and link reach the case, her danger alert reaches every staff scree
   ).toBe(204);
   const link = (await detail()).fromHer.find((u: { kind: string }) => u.kind === 'link');
   expect(link).toMatchObject({ url: 'https://mobile.x.com/a/status/1', platform: 'x' });
+  // The caseworker organizes and seals the link: its exact address, once (M10c)
+  const act = (id: string, body: unknown) => call('POST', `/cases/${caseId}/uploads/${id}`, body);
+  expect((await act(link.id, { action: 'source', source: 'whatsapp' })).status).toBe(204);
+  expect((await act(link.id, { action: 'source', source: 'myspace' })).status).toBe(400);
+  expect((await act(link.id, { action: 'checked' })).status).toBe(204);
+  const linkSeal = await call('POST', `/cases/${caseId}/uploads/${link.id}/seal`, {});
+  expect(linkSeal.json.status).toBe('sealed');
+  expect((await call('POST', `/cases/${caseId}/uploads/${link.id}/seal`, {})).status).toBe(400);
+  expect((await call('POST', `/cases/${caseId}/uploads/${file.id}/seal`, {})).status).toBe(404); // files are sealed on arrival
+  const linkHash = createHash('sha256').update('https://mobile.x.com/a/status/1').digest('hex');
+  const linkCapture = db
+    .prepare(
+      'SELECT p.mode, p.target_url FROM client_uploads u JOIN captures p ON p.id = u.capture_id WHERE u.id = ?',
+    )
+    .get(link.id);
+  expect(linkCapture).toEqual({ mode: 'intake', target_url: `urn:sha256:${linkHash}` });
+  expect((await detail()).fromHer.find((u: { id: string }) => u.id === link.id)).toMatchObject({
+    source: 'whatsapp',
+    checkedAt: expect.any(String),
+  });
   expect(
     (await call('POST', `/cases/${caseId}/uploads/${link.id}`, { action: 'done' })).status,
   ).toBe(204);

@@ -669,3 +669,11 @@ details.note ol {
   text-align: center;
   cursor: pointer;
 }
+
+/* The caseworker's check of one item she sent (SPEC §5.6) */
+.check-panel {
+  margin-top: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--edge);
+  background: var(--sheet);
+}

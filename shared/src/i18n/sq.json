@@ -102,7 +102,8 @@
     "facebook": "Facebook",
     "tiktok": "TikTok",
     "telegram": "Telegram",
-    "other": "Tjetër"
+    "other": "Tjetër",
+    "x": "X"
   },
   "quickExit": {
     "close": "Mbyll"
@@ -275,11 +276,27 @@
       "done": "e kryer",
       "file": "Skedar",
       "link": "Lidhje",
-      "view": "Shiko",
       "capture": "Regjistro tani",
       "markDone": "Shëno si të kryer",
       "delete": "Fshi",
-      "confirmDelete": "Ta fshij këtë? Vula e skedarit mbetet në regjistër."
+      "confirmDelete": "Ta fshij këtë? Vula e skedarit mbetet në regjistër.",
+      "check": "Kontrollo",
+      "close": "Mbyll",
+      "checked": "e kontrolluar",
+      "website": "Faqja",
+      "address": "Adresa e plotë",
+      "download": "Shkarkoje për ta hapur",
+      "loading": "Duke u ngarkuar…",
+      "matches": "Përputhet me vulën: kjo është pikërisht ajo që u vulos",
+      "mismatch": "Nuk përputhet me vulën",
+      "sealedAs": "U vulos si {{protocolNo}} më",
+      "sealed": "e vulosur",
+      "notSealed": "Kjo lidhje ende nuk është vulosur.",
+      "notSealedShort": "e pavulosur",
+      "linkSealNote": "Vulos këtë lidhje vulos adresën e saktë dhe kohën. Përmbajtja e saj kërkon Regjistro tani (X, Telegram) ose një pamje ekrani të vulosur si skedar.",
+      "sealLink": "Vulos këtë lidhje",
+      "source": "Nga vjen",
+      "markChecked": "Shëno si të kontrolluar"
     }
   },
   "capture": {

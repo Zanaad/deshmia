@@ -175,9 +175,13 @@ Speed over detail: she taps, sends and leaves. The caseworker sorts everything l
 1. **Her file.** "Send a photo or file" asks one question first: "Does it show anyone under 18 in a sexual or intimate way?" Yes → nothing is sent, and she's told to report it to the police or the hotline (invariant 12). No → her photos or files open; picking one sends it at once.
    - `POST /client/uploads/file`: the raw body, with `Content-Type` one of the §5.4 types, 1 B–20 MB.
    - The API seals its fingerprint as `intake` (platform `other`, "Received by ASTRA") in the same request, and stores the bytes in `client_uploads`, AES-256-GCM with the case key (aad = upload id). They are never logged; this is the one exception in invariant 14.
-2. **Her link.** "Send a link": she pastes it and taps Send. `POST /client/uploads/link { url }` accepts http(s) only. It's stored encrypted, with a platform guessed from the host (`guessPlatform`: x, telegram, instagram, facebook, tiktok, other). Links aren't sealed; the caseworker captures them.
+2. **Her link.** "Send a link": she pastes it and taps Send. `POST /client/uploads/link { url }` accepts http(s) only. It's stored encrypted, with a platform guessed from the host (`guessPlatform`: x, telegram, instagram, facebook, tiktok, other). Links aren't sealed on arrival: the caseworker checks them first (item 4).
 3. **Budget.** Files and links together: 10 a day per case.
-4. **"From her"** on the case page: date, new/done, type, and the file (opened in the staff browser; images inline, others as a download, with a `sandbox` CSP) or the link. A link to X or Telegram has "Capture now", which opens Capture with `?url=`. Mark done, or delete.
+4. **"From her"** on the case page (M10c): the caseworker **checks, seals and organizes**. Each row shows the date, the type with "where it comes from", the status *new → checked → done*, and sealed or not. **Check** opens a panel:
+   - **Content in place:** a photo as an image (`data:` URL, since the console's CSP allows no `blob:`), a `.txt` as text, a PDF or ZIP as a download (never opened in the app). A link shows the hostname alone and plainly, then the full address.
+   - **Seal check:** the staff browser computes the SHA-256 of what it shows (the file bytes, or the link text) and compares it with the seal's `fields.file_sha256` (`GET /seals/:id`): "✓ Matches the seal" or "✕ Does not match", plus the protocol no. and time.
+   - **Seal a link:** "Capture now" (X, Telegram) opens Capture with `?url=`. "Seal this link" (`POST /cases/:id/uploads/:uid/seal`) seals the exact address and the time as an `intake` record whose file is the link text (`text/plain`). It works once per link; its content still needs Capture or a screenshot sealed as a file.
+   - **Organize:** "Where it comes from" (`SOURCES`: whatsapp, viber, instagram, facebook, tiktok, telegram, x, other), mark checked, mark done, delete.
 5. **Under 18.** A case can be marked `client_under18`. It shows a child-protection note to the caseworker (guardian or child-protection service, per ASTRA's policy and the law). Nothing else changes.
 6. **Her country.** `cases.country` (AL, XK, MK, RS, BA, ME, HR) picks the danger button's number from `EMERGENCY_NUMBERS`. Those are filled only from §23 verified numbers; until then the button uses 112 and the case page shows "to be confirmed".
 7. **Danger button.** Always at the top of her page, before and after the code. It is a `tel:` link, so one tap opens the dialer with the number; she taps call. **A web page cannot call or send a location to the police itself.** The phone may share her location with the emergency service during the call (Advanced Mobile Location, where supported). Signed in, the same tap also does `POST /client/alert`, an urgent alert for ASTRA's 24/7 duty line. Her location (`POST /client/alert/:id/location { lat, lng, accuracy }`) follows if the browser gets her permission, within 10 minutes of the alert.
@@ -284,7 +288,8 @@ JSON in and out. Bodies are validated by the zod schemas in `shared/src/api-type
 | `POST /alerts/:id/seen` | session | — | `204` |
 | `POST /cases/:id/settings` | session | `{ under18, country }` | `204` |
 | `GET /cases/:id/uploads/:uid/file` | session | — | her file, decrypted |
-| `POST /cases/:id/uploads/:uid` | session | `{ action: "opened" \| "done" \| "delete" }` | `204` |
+| `POST /cases/:id/uploads/:uid` | session | `{ action: "opened" \| "checked" \| "done" \| "delete" }` or `{ action: "source", source }` | `204` |
+| `POST /cases/:id/uploads/:uid/seal` | session | — (links only, once) | `{ sealId, status }` |
 | `GET /keys` | none | — | Same JSON as `keys.json` (§13.2) |
 | `POST /internal/webhook` | `X-Deshmia-Webhook-Secret` | verifier payload | `204` |
 

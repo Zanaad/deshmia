@@ -63,6 +63,11 @@ const CLIENT_UPLOADS = `
   );
   CREATE INDEX danger_alerts_created ON danger_alerts(created_at);
 `;
+// user_version 6: the caseworker organizes what she sent: where it comes from, and checked
+const CLIENT_UPLOADS_ORGANIZED = `
+  ALTER TABLE client_uploads ADD COLUMN source TEXT;
+  ALTER TABLE client_uploads ADD COLUMN checked_at TEXT;
+`;
 
 export function openDb(path: string): Db {
   mkdirSync(dirname(path), { recursive: true });
@@ -85,6 +90,10 @@ export function openDb(path: string): Db {
   if (Number(version) < 5) {
     db.transaction(() => db.exec(CLIENT_UPLOADS))();
     db.pragma('user_version = 5');
+  }
+  if (Number(version) < 6) {
+    db.transaction(() => db.exec(CLIENT_UPLOADS_ORGANIZED))();
+    db.pragma('user_version = 6');
   }
   return db;
 }

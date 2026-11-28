@@ -102,7 +102,8 @@
     "facebook": "Facebook",
     "tiktok": "TikTok",
     "telegram": "Telegram",
-    "other": "Drugo"
+    "other": "Drugo",
+    "x": "X"
   },
   "quickExit": {
     "close": "Zatvori"
@@ -275,11 +276,27 @@
       "done": "završeno",
       "file": "Datoteka",
       "link": "Link",
-      "view": "Pogledaj",
       "capture": "Sačuvaj sada",
       "markDone": "Označi kao završeno",
       "delete": "Izbriši",
-      "confirmDelete": "Izbrisati ovo? Pečat datoteke ostaje u registru."
+      "confirmDelete": "Izbrisati ovo? Pečat datoteke ostaje u registru.",
+      "check": "Provjeri",
+      "close": "Zatvori",
+      "checked": "provjereno",
+      "website": "Web-stranica",
+      "address": "Puna adresa",
+      "download": "Preuzmi za otvaranje",
+      "loading": "Učitava se…",
+      "matches": "Podudara se s pečatom: ovo je tačno ono što je zapečaćeno",
+      "mismatch": "Ne podudara se s pečatom",
+      "sealedAs": "Zapečaćeno kao {{protocolNo}} u",
+      "sealed": "zapečaćeno",
+      "notSealed": "Ovaj link još nije zapečaćen.",
+      "notSealedShort": "nije zapečaćeno",
+      "linkSealNote": "Zapečati link pečati tačnu adresu i vrijeme. Za sadržaj je potrebno Sačuvaj sada (X, Telegram) ili snimak ekrana zapečaćen kao datoteka.",
+      "sealLink": "Zapečati link",
+      "source": "Odakle potiče",
+      "markChecked": "Označi kao provjereno"
     }
   },
   "capture": {

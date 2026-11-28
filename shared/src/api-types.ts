@@ -185,11 +185,32 @@ export interface FromHerItem {
   url: string | null;
   platform: LinkPlatform | null;
   sealId: string | null;
+  source: Source | null;
   createdAt: string;
   openedAt: string | null;
+  checkedAt: string | null;
   doneAt: string | null;
 }
-export const uploadActionRequest = z.object({ action: z.enum(['opened', 'done', 'delete']) });
+// Where an item really comes from, set by the caseworker when organizing it (SPEC §5.6)
+export const SOURCES = [
+  'whatsapp',
+  'viber',
+  'instagram',
+  'facebook',
+  'tiktok',
+  'telegram',
+  'x',
+  'other',
+] as const;
+export type Source = (typeof SOURCES)[number];
+export const uploadActionRequest = z.discriminatedUnion('action', [
+  z.object({ action: z.enum(['opened', 'checked', 'done', 'delete']) }),
+  z.object({ action: z.literal('source'), source: z.enum(SOURCES) }),
+]);
+export interface SealLinkResponse {
+  sealId: string | null;
+  status: CaptureStatus;
+}
 
 // Her access to her own case (SPEC §5.5): a code, never an account
 export interface ClientAccess {

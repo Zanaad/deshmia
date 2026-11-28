@@ -388,3 +388,47 @@ Status: built (2026-11-28). Awaiting review and commit. **Outside SPEC** (like M
   - `typecheck` clean; `npm test` 3 / 16 / 4. The new test covers settings, the 112 fallback, the file type check, the file reaching the sealer and being stored encrypted, the staff view with a `sandbox` CSP (not with her cookie), the link platform guess, `javascript:` refused, done/delete, the alert and its location, that her cookie can't read alerts, "seen", and deletion after 7 days.
   - `vite build` passes. In the browser (dev, signed out): the danger button is red, links to `tel:112` with the right note, the send buttons are hidden, and storage is empty.
 - **Not checked:** her signed-in screens and the staff "From her" / alert band by eye (they need a code and a staff sign-in), the Caddy routes (need `docker compose up`), and the geolocation prompt and the dialer on a real phone.
+
+---
+
+# M10c See, check and seal what she sends
+
+Status: proposed (2026-11-28). Awaiting approval. Extends M10b (PR #11).
+
+**Goal:** for everything she sends, the caseworker sees the actual content on the case page, sees that it is sealed, and sees the app confirm that what they're looking at is exactly what was sealed. Not just "mark done".
+
+**What it does:**
+1. **Links are sealed on arrival too**, like her files. The exact text of the link and the time ASTRA received it are sealed as "Received by ASTRA" (an intake record of the link text), so it's provable that she sent exactly this link at that time. The link's *content* is a separate step: X and public Telegram links get "Capture now" (sealed with proof from the source). Other platforms can't be captured with proof (outside SPEC), so the caseworker takes a screenshot and seals it as a file.
+2. **Open a row in "From her" to see it in place:**
+   - **Photo or screenshot:** shown on the page.
+   - **Text or chat export (.txt):** shown as plain text on the page.
+   - **PDF or ZIP:** a download button. They aren't opened inside the app, because a PDF or ZIP from outside can carry harmful content.
+   - **Link:** the full address, with the website name shown separately and plainly, so a look-alike address stands out. Plus "Capture now" for X and Telegram.
+3. **"✓ Matches the seal":** the caseworker's browser computes the fingerprint of what's on screen (the file, or the link text) and compares it with the fingerprint in the seal. It shows ✓ Matches the seal or ✕ Does not match, plus the protocol number and timestamp, with a link to the record.
+4. "Mark done" and "Delete" stay as they are.
+
+**Decisions:**
+- **D1** A link is sealed as an intake record whose "file" is the link text (`text/plain`). No new record type, so the verify page, the PDF and the register work unchanged.
+- **D2** Only photos and plain text are shown inside the page. PDFs and ZIPs are downloaded, then opened outside the app.
+- **D3** The check runs in the caseworker's browser, on what is actually shown, against the sealed fingerprint. The server isn't trusted to say "it matches".
+
+**Done when:** for a screenshot, a text file and a link she sent, the caseworker sees the content in place with "✓ Matches the seal" and the protocol number. A PDF or ZIP downloads. Every link she sends is sealed. Tests and typecheck pass.
+
+**Agreed changes (2026-11-28, with the user):** the caseworker checks and organizes what she sent.
+- Files are still sealed on arrival (that proves *when* she sent them). **Links are not sealed automatically**: after checking one, the caseworker uses "Capture now" (X, Telegram) or "Seal this link" (the exact address plus the time).
+- Each item gets **"Where it comes from"** (WhatsApp, Viber, Instagram, Facebook, TikTok, Telegram, X, other), set by the caseworker, and the status *new → checked → done*.
+- The check panel shows the content in place (photo, text; PDF/ZIP as a download) and "✓ Matches the seal" for sealed items.
+
+Status: built (2026-11-28) on PR #11. Awaiting review.
+
+**M10c build notes (2026-11-28):**
+- **Backend:** migration `user_version` 6 adds `client_uploads.source` and `checked_at`. `POST /cases/:id/uploads/:uid/seal` seals a link's exact text through `receiver()`, as an intake record (`text/plain`; platform `other` for X, since the sealed platform list has no X). Upload actions add `checked` and `source`.
+- **Case page:** "From her" lists date, type plus source, status *new → checked → done*, and sealed or not. **Check** opens a panel:
+  - the photo shown in place (a `data:` URL, as the console's CSP has no `blob:`), a `.txt` as text, a PDF or ZIP as a download;
+  - a link as the hostname alone, then the full address;
+  - "✓ Matches the seal", from a SHA-256 the browser computes and compares with the seal's fingerprint, plus the protocol no. and time;
+  - Capture now / Seal this link for unsealed links; "Where it comes from"; mark checked or done; delete.
+- **Checks:**
+  - `typecheck` clean; `npm test` 3 / 16 / 4. The M10b test now also covers setting a source (and refusing an unknown one), checked, sealing a link (once only), that the seal holds the link text's SHA-256, and that a file can't be "sealed" again.
+  - `vite build` passes.
+- **Not checked by eye:** the check panel itself (it needs a staff sign-in with data). Check it in `docker compose up`.
