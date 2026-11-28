@@ -9,7 +9,9 @@
     "verify": "Provjeri zapis",
     "password": "Promjena lozinke",
     "staff": "Osoblje",
-    "invite": "Pridružite se Dëshmiji"
+    "invite": "Pridružite se Dëshmiji",
+    "account": "Račun",
+    "guide": "Vodič"
   },
   "verify": {
     "intro": "Odaberite .deshmia datoteku. Provjerava se u ovom pregledniku i ne otprema se nigdje.",
@@ -318,7 +320,7 @@
     "understand": "Razumijem rizik",
     "url": "Adresa objave",
     "start": "Započni čuvanje",
-    "noBrowser": "Dodatak za čuvanje nije aktivan u ovom pregledniku. Otvorite ovu aplikaciju u Chrome profilu ASTRA capture, kao gore.",
+    "noBrowser": "Dodatak za čuvanje nije aktivan u ovom pregledniku. Pogledajte Vodič: Prije nego što počnete.",
     "notAvailable": "Ova vrsta čuvanja još nije dostupna.",
     "pluginFailed": "Preglednik za čuvanje je prijavio grešku, pa je čuvanje zaustavljeno.",
     "timeout": "Nema rezultata nakon 12 minuta, pa je čuvanje zaustavljeno.",
@@ -333,15 +335,7 @@
       "sealed": "zapečaćeno",
       "fetching": "preuzimanje javne stranice"
     },
-    "kit": {
-      "title": "Dodatak za čuvanje sa X-a",
-      "download": "Otvorite dodatak u Chrome Web Storeu",
-      "steps": [
-        "Jednom po računaru: u Chromeu kliknite na sliku profila gore desno, zatim Add, i napravite profil s imenom ASTRA capture. Google račun nije potreban.",
-        "U tom profilu otvorite vezu ispod i kliknite Add to Chrome.",
-        "Uvijek čuvajte iz tog profila: prijavite se u ovu aplikaciju i na X samo tamo."
-      ]
-    }
+    "noExtension": "Dodatak za čuvanje nije aktivan u ovom pregledniku. Podesite ga jednom:"
   },
   "seal": {
     "deferCaution": "Ne šaljite ovaj zapis na njen telefon ili e-poštu. Čuvajte ga u ASTRA-i.",
@@ -482,5 +476,80 @@
     "title": "OPASNOST: klijentkinja je pritisnula dugme za opasnost",
     "noLocation": "lokacija nije podijeljena",
     "seen": "Viđeno"
+  },
+  "guide": {
+    "intro": "Kratki koraci za socijalne radnike. „Prije nego što počnete“ pročitajte jednom, a ostalo kad vam zatreba.",
+    "contents": "Sadržaj",
+    "store": "Otvorite dodatak u Chrome Web Storeu",
+    "sections": {
+      "before": {
+        "title": "Prije nego što počnete (jednom po računaru)",
+        "steps": [
+          "U Chromeu kliknite na sliku profila gore desno, zatim Add, i napravite profil s imenom ASTRA capture. Google račun nije potreban.",
+          "U tom profilu otvorite vezu ispod i kliknite Add to Chrome.",
+          "Otvorite ovu aplikaciju u tom profilu ili je osvježite ako je već bila otvorena.",
+          "Objave sa X-a uvijek čuvajte iz tog profila: prijavite se u ovu aplikaciju i na X samo tamo."
+        ]
+      },
+      "case": {
+        "title": "Otvorite slučaj",
+        "steps": [
+          "Na stranici Registar slučajeva kliknite Novi slučaj.",
+          "Označite saglasnost samo ako je klijentkinja pristala i zna šta će se sačuvati.",
+          "Zajedno s njom odgovorite na tri sigurnosna pitanja. Ako njen račun ili telefon mogu biti praćeni, slučaj prikazuje upozorenje: čuvanje sada moglo bi upozoriti drugu osobu.",
+          "Kliknite Kreiraj slučaj. Slučaj dobija nasumičan kod. Nikada ne upisujte njeno ime u aplikaciju."
+        ]
+      },
+      "x": {
+        "title": "Sačuvajte objavu uz prijavu (X)",
+        "steps": [
+          "U slučaju kliknite Novo čuvanje i odgovorite na pitanje o sadržaju koji prikazuje osobu mlađu od 18 godina. Ako je odgovor da, stanite: prijavite to policijskoj jedinici za kibernetički kriminal i nacionalnoj liniji.",
+          "Izaberite Objava uz prijavu (X) i zalijepite adresu objave, na primjer https://x.com/ime/status/123.",
+          "Kliknite Započni čuvanje i ostavite karticu otvorenom. Traje oko jedne minute; dnevnik prikazuje svaki korak.",
+          "Ako slučaj prikazuje upozorenje, prvo označite Razumijem rizik ili koristite javnu vezu ili datoteku."
+        ]
+      },
+      "telegram": {
+        "title": "Sačuvajte javnu objavu s Telegrama",
+        "steps": [
+          "Izaberite Javni link (Telegram kanal) i zalijepite t.me vezu objave.",
+          "Kliknite Započni čuvanje. Server ASTRA-e preuzima javnu stranicu i pečati je. Nisu potrebni prijava ni dodatak.",
+          "Ovo radi samo za javne kanale, ne za privatne razgovore ili grupe."
+        ]
+      },
+      "file": {
+        "title": "Zapečatite datoteku koju donosi klijentkinja",
+        "steps": [
+          "Koristite ovo za snimke ekrana, izvoze razgovora ili PDF iz bilo koje aplikacije, poput WhatsAppa, Vibera ili Instagrama.",
+          "Izaberite Datoteka od klijentkinje, izaberite datoteku i odakle potiče, zatim kliknite Zapečati datoteku.",
+          "Datoteka nikada ne napušta ovaj računar: pečati se samo njen otisak. Čuvajte original uz slučaj, jer se zapis može provjeriti samo pomoću njega.",
+          "Kad se original čuva u ASTRA-i, ona ga može izbrisati s telefona."
+        ]
+      },
+      "after": {
+        "title": "Nakon pečaćenja",
+        "steps": [
+          "Stranica zapisa prikazuje pečat, broj protokola, sadržaj i vrijeme.",
+          "Preuzmi paket (.deshmia) je sam zapis. Preuzmi potvrdu (PDF) je verzija za štampu, na jeziku koji izaberete.",
+          "Pročitajte „Šta ovaj zapis dokazuje“ i „Šta ne dokazuje“ prije nego što ga nekome objasnite."
+        ]
+      },
+      "police": {
+        "title": "Predajte ga policiji ili sudu",
+        "steps": [
+          "Dajte im datoteku .deshmia i PDF, na USB-u ili putem vašeg uobičajenog sigurnog kanala.",
+          "Oni ga provjeravaju na stranici za provjeru: ubace datoteku .deshmia ili skeniraju QR kod na PDF-u. Ništa se ne otprema; provjera se izvršava u njihovom pregledniku.",
+          "NETAKNUT znači da se ništa nije promijenilo od pečaćenja. OŠTEĆEN pokazuje koja provjera nije uspjela i, kod objava, koji je detalj promijenjen."
+        ]
+      },
+      "safety": {
+        "title": "Sigurnost pred ekranom",
+        "steps": [
+          "Ako neko gleda u vaš ekran, pritisnite Esc dvaput ili kliknite Odjava. Slučaj odmah nestaje.",
+          "Nakon 5 minuta bez korištenja, aplikacija vas sama odjavljuje.",
+          "Ako slučaj prikazuje upozorenje, nikada ne šaljite njegove zapise na telefon ili e-mail klijentkinje. Čuvajte ih u ASTRA-i."
+        ]
+      }
+    }
   }
 }

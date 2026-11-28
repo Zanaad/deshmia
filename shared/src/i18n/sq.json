@@ -9,7 +9,9 @@
     "verify": "Verifiko një regjistrim",
     "password": "Ndrysho fjalëkalimin",
     "staff": "Stafi",
-    "invite": "Bashkohu me Dëshmia"
+    "invite": "Bashkohu me Dëshmia",
+    "account": "Llogaria",
+    "guide": "Udhëzuesi"
   },
   "verify": {
     "intro": "Zgjidh një skedar .deshmia. Ai kontrollohet në këtë shfletues dhe nuk ngarkohet askund.",
@@ -318,7 +320,7 @@
     "understand": "E kuptoj rrezikun",
     "url": "Adresa e postimit",
     "start": "Fillo regjistrimin",
-    "noBrowser": "Shtesa e regjistrimit nuk është aktive në këtë shfletues. Hape këtë aplikacion te profili ASTRA capture në Chrome, si më lart.",
+    "noBrowser": "Shtesa e regjistrimit nuk është aktive në këtë shfletues. Shihni Udhëzuesin: Para se të filloni.",
     "notAvailable": "Ky lloj regjistrimi nuk është ende i disponueshëm.",
     "pluginFailed": "Shfletuesi i regjistrimit raportoi një gabim, prandaj regjistrimi u ndal.",
     "timeout": "Asnjë rezultat pas 12 minutash, prandaj regjistrimi u ndal.",
@@ -333,15 +335,7 @@
       "sealed": "u vulos",
       "fetching": "duke marrë faqen publike"
     },
-    "kit": {
-      "title": "Shtesa e regjistrimit për X",
-      "download": "Hap shtesën në Chrome Web Store",
-      "steps": [
-        "Një herë për çdo kompjuter: në Chrome, kliko foton e profilit lart djathtas, pastaj Add, dhe krijo një profil me emrin ASTRA capture. Nuk nevojitet llogari Google.",
-        "Në atë profil, hap lidhjen më poshtë dhe kliko Add to Chrome.",
-        "Regjistro gjithmonë nga ai profil: hyr në këtë aplikacion dhe në X vetëm aty."
-      ]
-    }
+    "noExtension": "Shtesa e regjistrimit nuk është aktive në këtë shfletues. Konfigurojeni një herë:"
   },
   "seal": {
     "deferCaution": "Mos ia dërgo këtë regjistrim në telefon ose email. Mbaje te ASTRA.",
@@ -482,5 +476,80 @@
     "title": "RREZIK: një kliente shtypi butonin e rrezikut",
     "noLocation": "pa vendndodhje",
     "seen": "U pa"
+  },
+  "guide": {
+    "intro": "Hapa të shkurtër për punonjësit e rasteve. Lexoni “Para se të filloni” një herë; pjesën tjetër kur ju duhet.",
+    "contents": "Përmbajtja",
+    "store": "Hapni shtesën në Chrome Web Store",
+    "sections": {
+      "before": {
+        "title": "Para se të filloni (një herë për çdo kompjuter)",
+        "steps": [
+          "Në Chrome, klikoni foton e profilit lart djathtas, pastaj Add, dhe krijoni një profil me emrin ASTRA capture. Nuk nevojitet llogari Google.",
+          "Në atë profil, hapni lidhjen më poshtë dhe klikoni Add to Chrome.",
+          "Hapni këtë aplikacion në atë profil, ose ringarkojeni nëse ishte i hapur.",
+          "Regjistroni postimet nga X gjithmonë nga ai profil: hyni në këtë aplikacion dhe në X vetëm aty."
+        ]
+      },
+      "case": {
+        "title": "Hapni një rast",
+        "steps": [
+          "Te Regjistri i rasteve, klikoni Rast i ri.",
+          "Shënoni pëlqimin vetëm nëse klientja ra dakord dhe e di se çfarë do të ruhet.",
+          "U përgjigjuni bashkë me të tri pyetjeve të sigurisë. Nëse llogaria ose telefoni i saj mund të përgjohen, rasti shfaq një paralajmërim: regjistrimi tani mund ta alarmojë personin tjetër.",
+          "Klikoni Krijo rastin. Rasti merr një kod të rastësishëm. Mos e shkruani kurrë emrin e saj në aplikacion."
+        ]
+      },
+      "x": {
+        "title": "Regjistroni një postim me hyrje (X)",
+        "steps": [
+          "Te rasti, klikoni Regjistrim i ri dhe përgjigjuni pyetjes për përmbajtje që tregon dikë nën 18 vjeç. Nëse përgjigjja është po, ndaluni: raportojeni te njësia e policisë për krimin kibernetik dhe te linja kombëtare.",
+          "Zgjidhni Postim me hyrje (X) dhe ngjitni adresën e postimit, për shembull https://x.com/emri/status/123.",
+          "Klikoni Fillo regjistrimin dhe mbajeni skedën të hapur. Zgjat rreth një minutë; regjistri tregon çdo hap.",
+          "Nëse rasti shfaq paralajmërim, shënoni më parë E kuptoj rrezikun, ose përdorni një lidhje publike ose një skedar."
+        ]
+      },
+      "telegram": {
+        "title": "Regjistroni një postim publik në Telegram",
+        "steps": [
+          "Zgjidhni Lidhje publike (kanal Telegram) dhe ngjitni lidhjen t.me të postimit.",
+          "Klikoni Fillo regjistrimin. Serveri i ASTRA-s merr faqen publike dhe e vulos. Nuk nevojitet hyrje as shtesë.",
+          "Funksionon vetëm për kanale publike, jo për biseda ose grupe private."
+        ]
+      },
+      "file": {
+        "title": "Vulosni një skedar që sjell klientja",
+        "steps": [
+          "Përdoreni për pamje ekrani, eksporte bisedash ose PDF nga çdo aplikacion, si WhatsApp, Viber ose Instagram.",
+          "Zgjidhni Skedar nga klientja, zgjidhni skedarin dhe nga vjen, pastaj klikoni Vulos skedarin.",
+          "Skedari nuk largohet kurrë nga ky kompjuter: vuloset vetëm gjurma e tij. Ruajeni origjinalin me rastin, sepse regjistrimi mund të kontrollohet vetëm me të.",
+          "Pasi origjinali ruhet në ASTRA, ajo mund ta fshijë nga telefoni."
+        ]
+      },
+      "after": {
+        "title": "Pas vulosjes",
+        "steps": [
+          "Faqja e regjistrimit tregon vulën, numrin e protokollit, përmbajtjen dhe kohën.",
+          "Shkarko paketën (.deshmia) është vetë regjistrimi. Shkarko certifikatën (PDF) është versioni për printim, në gjuhën që zgjidhni.",
+          "Lexoni “Çfarë vërteton ky regjistrim” dhe “Çfarë nuk vërteton” para se t’ia shpjegoni dikujt."
+        ]
+      },
+      "police": {
+        "title": "Dorëzojeni te policia ose gjykata",
+        "steps": [
+          "Jepuni skedarin .deshmia dhe PDF-në, në një USB ose përmes kanalit tuaj të zakonshëm të sigurt.",
+          "Ata e kontrollojnë në faqen e verifikimit: hedhin skedarin .deshmia, ose skanojnë kodin QR në PDF. Asgjë nuk ngarkohet; kontrolli bëhet në shfletuesin e tyre.",
+          "I PAPREKUR do të thotë se asgjë nuk ka ndryshuar që nga vulosja. I DËMTUAR tregon cili kontroll dështoi dhe, për postimet, cili detaj u ndryshua."
+        ]
+      },
+      "safety": {
+        "title": "Siguria para ekranit",
+        "steps": [
+          "Nëse dikush shikon ekranin tuaj, shtypni Esc dy herë ose klikoni Dil. Rasti zhduket menjëherë.",
+          "Pas 5 minutash pa përdorim, aplikacioni ju nxjerr vetë.",
+          "Nëse një rast shfaq paralajmërim, mos ia dërgoni kurrë regjistrimet në telefonin ose email-in e klientes. Mbajini në ASTRA."
+        ]
+      }
+    }
   }
 }

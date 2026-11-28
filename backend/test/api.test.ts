@@ -115,7 +115,10 @@ it('logs in with a hashed session cookie, refuses bad credentials, and ends sess
   expect(db.prepare('SELECT COUNT(*) AS n FROM sessions WHERE id_hash = ?').get(sid)).toEqual({
     n: 0,
   });
-  expect(await call('GET', '/auth/me')).toMatchObject({ status: 200, json: { username: 'ana' } });
+  expect(await call('GET', '/auth/me')).toMatchObject({
+    status: 200,
+    json: { username: 'ana', createdAt: expect.any(String) },
+  });
 
   // Expired and logged-out sessions are refused
   db.prepare("UPDATE sessions SET expires_at = '2000-01-01T00:00:00.000Z'").run();
@@ -416,7 +419,7 @@ it('admin from .env, forced password change, invites, roles and deactivation', a
     (await call('POST', '/auth/password', { current: 'first password!', next: 'boss password 2' }))
       .status,
   ).toBe(204);
-  expect((await call('GET', '/auth/me')).json).toEqual({ username: 'boss', role: 'admin' });
+  expect((await call('GET', '/auth/me')).json).toMatchObject({ username: 'boss', role: 'admin' });
   const bossCookie = cookie;
 
   const { token } = (await call('POST', '/invites', { role: 'caseworker' })).json;

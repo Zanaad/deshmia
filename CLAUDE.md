@@ -6,6 +6,7 @@ Seals abusive X and Telegram posts into tamper-evident `.deshmia` bundles for th
 
 - Load the `code-rules` skill before the first Edit/Write of any task, and run its checklist before reporting done.
 - One milestone at a time (SPEC §22). Write its plan in `docs/PLAN.md`, wait for approval, build, then stop and report.
+- `docs/PLAN.md`: one section per milestone (goal, what it does, decisions, done when), in plain language. No build notes, file lists or test counts: put those in the commit message. The gaps table stays last.
 - SPEC vs. `vendor/tlsn-extension/` conflict: the source wins. Stop and report; don't redesign.
 - Need a SPEC §23 human output (fixture, key, certificate)? Stop and ask.
 - **Never commit, push, stage, branch, stash or otherwise change git state.** The devs commit and push themselves.

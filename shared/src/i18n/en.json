@@ -9,7 +9,9 @@
     "verify": "Verify a record",
     "password": "Change password",
     "staff": "Staff",
-    "invite": "Join Dëshmia"
+    "invite": "Join Dëshmia",
+    "account": "Account",
+    "guide": "Guide"
   },
   "verify": {
     "intro": "Choose a .deshmia file. It is checked in this browser and is not uploaded anywhere.",
@@ -318,7 +320,7 @@
     "understand": "I understand the risk",
     "url": "Post address",
     "start": "Start capture",
-    "noBrowser": "The capture extension is not active in this browser. Open this app in the ASTRA capture Chrome profile, as shown above.",
+    "noBrowser": "The capture extension is not active in this browser. See the Guide: Before you start.",
     "notAvailable": "This capture type is not available yet.",
     "pluginFailed": "The capture browser reported an error, so the capture was stopped.",
     "timeout": "No result after 12 minutes, so the capture was stopped.",
@@ -333,15 +335,7 @@
       "sealed": "sealed",
       "fetching": "fetching the public page"
     },
-    "kit": {
-      "title": "Capture extension for X",
-      "download": "Open the extension in the Chrome Web Store",
-      "steps": [
-        "Once per computer: in Chrome, click the profile picture at the top right, then Add, and create a profile named ASTRA capture. No Google account is needed.",
-        "In that profile, open the link below and click Add to Chrome.",
-        "Always capture from that profile: sign in to this app and to X there, and nowhere else."
-      ]
-    }
+    "noExtension": "The capture extension is not active in this browser. Set it up once:"
   },
   "seal": {
     "deferCaution": "Don't send this record to her phone or email. Keep it at ASTRA.",
@@ -482,5 +476,80 @@
     "title": "DANGER: a client pressed the danger button",
     "noLocation": "no location shared",
     "seen": "Seen"
+  },
+  "guide": {
+    "intro": "Short steps for caseworkers. Read “Before you start” once; the rest when you need it.",
+    "contents": "Contents",
+    "store": "Open the extension in the Chrome Web Store",
+    "sections": {
+      "before": {
+        "title": "Before you start (once per computer)",
+        "steps": [
+          "In Chrome, click the profile picture at the top right, then Add, and create a profile named ASTRA capture. No Google account is needed.",
+          "In that profile, open the link below and click Add to Chrome.",
+          "Open this app in that profile, or reload it if it was already open.",
+          "Always capture X posts from that profile: sign in to this app and to X there, and nowhere else."
+        ]
+      },
+      "case": {
+        "title": "Open a case",
+        "steps": [
+          "In the Case register, click New case.",
+          "Tick the consent box only if the client agreed and knows what will be stored.",
+          "Answer the three safety questions with her. If her account or phone may be watched, the case shows a warning: capturing now could alert the other person.",
+          "Click Create case. The case gets a random code. Never write her name anywhere in the app."
+        ]
+      },
+      "x": {
+        "title": "Capture a logged-in post (X)",
+        "steps": [
+          "In the case, click New capture and answer the question about content showing anyone under 18. If the answer is yes, stop: report it to the police cybercrime unit and the national hotline.",
+          "Choose Logged-in post (X) and paste the post address, for example https://x.com/name/status/123.",
+          "Click Start capture and keep the tab open. It takes about a minute; the log shows each step.",
+          "If the case shows a warning, tick I understand the risk first, or use a public link or a file instead."
+        ]
+      },
+      "telegram": {
+        "title": "Capture a public Telegram post",
+        "steps": [
+          "Choose Public link (Telegram channel) and paste the post's t.me link.",
+          "Click Start capture. ASTRA's server fetches the public page and seals it. No login and no extension are needed.",
+          "This works only for public channels, not for private chats or groups."
+        ]
+      },
+      "file": {
+        "title": "Seal a file the client brings",
+        "steps": [
+          "Use this for screenshots, chat exports or PDFs from any app, such as WhatsApp, Viber or Instagram.",
+          "Choose File from the client, pick the file and where it comes from, then click Seal file.",
+          "The file never leaves this computer: only its fingerprint is sealed. Keep the original with the case, because the record can only be checked against it.",
+          "Once the original is kept at ASTRA, she can delete it from her phone."
+        ]
+      },
+      "after": {
+        "title": "After sealing",
+        "steps": [
+          "The record page shows the stamp, the protocol number, the content and the time.",
+          "Download bundle (.deshmia) is the record itself. Download certificate (PDF) is the printable version, in the language you choose.",
+          "Read “What this record proves” and “What it does not prove” before you explain the record to anyone."
+        ]
+      },
+      "police": {
+        "title": "Give it to the police or a court",
+        "steps": [
+          "Give them the .deshmia file and the PDF, on a USB stick or through your usual secure channel.",
+          "They check it on the verify page: they drop the .deshmia file in, or scan the QR code on the PDF. Nothing is uploaded; the check runs in their browser.",
+          "INTACT means nothing has changed since sealing. BROKEN shows which check failed and, for posts, which detail was changed."
+        ]
+      },
+      "safety": {
+        "title": "Staying safe at the screen",
+        "steps": [
+          "If someone looks at your screen, press Esc twice or click Sign out. The case disappears at once.",
+          "After 5 minutes without use, the app signs you out by itself.",
+          "If a case shows a warning, never send its records to the client's phone or email. Keep them at ASTRA."
+        ]
+      }
+    }
   }
 }

@@ -45,6 +45,7 @@ export type Role = (typeof ROLES)[number];
 export interface MeResponse {
   username: string;
   role: Role;
+  createdAt: string;
 }
 const username = z.string().regex(/^[a-z0-9._-]{3,32}$/);
 const newPassword = z.string().min(12).max(256);

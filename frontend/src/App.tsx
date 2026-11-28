@@ -103,7 +103,8 @@ function ConsoleLayout() {
                 summary={<UserCircleIcon size={24} weight="light" aria-hidden />}
               >
                 <p className="menu-note">{t('console.signedInAs', { username: me.username })}</p>
-                <Link to="/password">{t('pages.password')}</Link>
+                <Link to="/password">{t('pages.account')}</Link>
+                <Link to="/guide">{t('pages.guide')}</Link>
               </Menu>
             )}
             {!signedOut && <QuickExit console />}
@@ -171,6 +172,7 @@ const router = createBrowserRouter(
             { path: '/invite', lazy: () => import('./routes/Invite.tsx') },
             { path: '/password', lazy: () => import('./routes/Password.tsx') },
             { path: '/staff', lazy: () => import('./routes/Staff.tsx') },
+            { path: '/guide', lazy: () => import('./routes/Guide.tsx') },
             { path: '/', lazy: () => import('./routes/Register.tsx') },
             { path: '/cases/new', lazy: () => import('./routes/NewCase.tsx') },
             { path: '/cases/:id', lazy: () => import('./routes/CaseDetail.tsx') },

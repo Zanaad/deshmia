@@ -101,7 +101,7 @@ frontend/
   src/
     main.tsx  App.tsx  api.ts
     routes/Login.tsx Register.tsx NewCase.tsx CaseDetail.tsx Capture.tsx Seal.tsx Verify.tsx
-    routes/Password.tsx Invite.tsx Staff.tsx
+    routes/Password.tsx Invite.tsx Staff.tsx Guide.tsx
     safe/SafeStep.tsx           # the safe first step page and its entry (§17.4)
     capture/runPlugin.ts        # templating + execCode (§6.2)
     verify/verifyBundle.ts      # the five checks (§15), pure function
@@ -256,7 +256,7 @@ JSON in and out. Bodies are validated by the zod schemas in `shared/src/api-type
 | `GET /health` | none | — | `ok` (text) |
 | `POST /auth/login` | none | `{ username, password }` | `204` + cookie |
 | `POST /auth/logout` | session | — | `204` |
-| `GET /auth/me` | session | — | `{ username, role }` |
+| `GET /auth/me` | session | — | `{ username, role, createdAt }` |
 | `POST /auth/password` | session | `{ current, next }` (next ≥ 12 chars) | `204`; ends the user's other sessions |
 | `POST /invites` | admin | `{ role }` | `{ token, expiresAt }` |
 | `POST /invites/accept` | none | `{ token, username, password }` | `204` + cookie |
@@ -545,7 +545,7 @@ Contents: title, protocol number, case code, mode, server name, every `fields` v
 
 ### 17.1 Routes
 
-`/login` and `/invite` (no auth), `/password`, `/staff` (admins), `/` case register, `/cases/new`, `/cases/:id` case detail, `/cases/:id/capture`, `/seals/:id`, and `/verify` (no auth). If `location.origin === VERIFY_ORIGIN`, render only `/verify`; console routes are lazy-imported so that host never loads them. The console calls the API on its own host under `/api` (Caddy strips the prefix; Vite's dev server proxies it), so the `SameSite=Strict` session cookie is first-party everywhere, including `*.localhost`. Build-time env: `VITE_API_ORIGIN` (`/api`), `VITE_VERIFY_ORIGIN`, `VITE_NOTARY_ORIGIN`, `VITE_QUICK_EXIT_URL`, `VITE_SHOW_SAMPLES`.
+`/login` and `/invite` (no auth), `/password`, `/guide`, `/staff` (admins), `/` case register, `/cases/new`, `/cases/:id` case detail, `/cases/:id/capture`, `/seals/:id`, and `/verify` (no auth). If `location.origin === VERIFY_ORIGIN`, render only `/verify`; console routes are lazy-imported so that host never loads them. The console calls the API on its own host under `/api` (Caddy strips the prefix; Vite's dev server proxies it), so the `SameSite=Strict` session cookie is first-party everywhere, including `*.localhost`. Build-time env: `VITE_API_ORIGIN` (`/api`), `VITE_VERIFY_ORIGIN`, `VITE_NOTARY_ORIGIN`, `VITE_QUICK_EXIT_URL`, `VITE_SHOW_SAMPLES`.
 
 `api.ts` is a typed fetch wrapper: credentials included, and the error envelope becomes an `ApiError`. Use component state and router loaders, no state library. A 401 redirects to `/login`.
 
@@ -575,7 +575,7 @@ Contents: title, protocol number, case code, mode, server name, every `fields` v
 
 Calm, short, procedural. Never "victim"; use "client" or "person".
 
-1. **Login:** username, password, one button. **Invite:** username, password twice. **Change password:** current, new twice. **Staff** (admins): role + "Create invite link", the link to copy, and a ledger of colleagues with a two-step Deactivate.
+1. **Login:** username, password, one button. **Invite:** username, password twice. **Account** (`/password`): username, role and member since, then change password (current, new twice). **Staff** (admins): role + "Create invite link", the link to copy, and a ledger of colleagues with a two-step Deactivate.
 2. **Case register:** a ledger (last protocol no., case code, records, last seal date) and "New case". Empty state: "No cases yet. Each case gets a random code. No names are stored."
 3. **New case:**
    - Consent: "The client agreed to this capture and knows what will be stored."
@@ -585,7 +585,7 @@ Calm, short, procedural. Never "victim"; use "client" or "person".
 5. **Capture:**
    - First "Does this content show anyone under 18 in a sexual or intimate way?". On yes: "Do not capture this. Report it to the police cybercrime unit and the national hotline. Dëshmia will not store it." Under-18 clients are allowed (§5.6); only this content is refused.
    - Then the tabs "Logged-in post (X)" and "Public link (Telegram channel)": URL field, Start, and a live mono log (`waiting for capture browser … proving … received … sealed`). A third tab, "File from the client", per §5.4.
-   - The X tab has a "Capture extension for X" box (open while `window.tlsn` is missing): the three steps of §20.5 and a link to the Web Store listing.
+   - While `window.tlsn` is missing, the X tab shows one line linking to the Guide's "Before you start".
    - Rejections show the error's sentence.
 6. **Seal:** the record sheet with the stamp, fields, hash and TSA time; "Download certificate (PDF)" with a language picker; "Download bundle (.deshmia)". Then:
    - **What this record proves.** The named server sent this content to the capture session. The content has not changed since sealing. It existed no later than the timestamp time. ASTRA's verifier took part as a witness.
@@ -594,6 +594,7 @@ Calm, short, procedural. Never "victim"; use "client" or "person".
    - The trust label (§5.4) sits under the mode.
    - On a `defer` case, in `--caution`: "Don't send this record to her phone or email. Keep it at ASTRA."
 7. **Verify:** an in-tray drop zone ("Drop a .deshmia file here"), then the stamp (`intact`/`broken`), the five step lines, the fields (changed ones highlighted), `not_revealed`, the protocol no. and the OpenSSL commands. Sample links when `VITE_SHOW_SAMPLES=true`.
+8. **Guide** (`/guide`, in the account menu): short numbered steps for caseworkers, text only, in all four languages: before you start (§20.5, with the Web Store link), open a case, capture X, Telegram and a file, after sealing, giving it to the police or a court, staying safe at the screen.
 
 ### 17.4 Safe first step (hackathon Case 1)
 
