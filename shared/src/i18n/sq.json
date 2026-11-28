@@ -56,6 +56,9 @@
     "drop": "Lësho këtu një skedar .deshmia, ose zgjidh një.",
     "notRevealed": "Nuk u zbulua",
     "notRevealedNone": "Asgjë nuk u mbajt fshehur.",
+    "changedField": "ndryshuar pas vulosjes",
+    "sealedValue": "Përgjigjja e vulosur thotë:",
+    "bodyChanged": "Vetë përgjigjja e vulosur është ndryshuar, prandaj të dhënat nuk mund të krahasohen me të.",
     "dirs": {
       "sent": "dërguar",
       "recv": "marrë"

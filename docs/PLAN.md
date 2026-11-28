@@ -208,3 +208,38 @@ Status: done.
 - Before launch, the real key replaces the local one in the verify page's key list.
 
 **Done when:** the four files show the expected result on the verify page.
+
+---
+
+# M9 Show what was changed, and a safer retry
+
+Status: built (2026-11-28). Awaiting review and commit.
+
+**Goal:** when someone edits a sealed record, the verify page shows *which* detail they changed, as SPEC §15 step 2 and §17.3 screen 7 ask ("any differing field is listed", "changed ones highlighted"). This is the field-diff part of M7 that was never built. Also, one bad record can no longer stop the timestamp retry for every other record.
+
+**What it does:**
+1. **The verifier names the changed fields.** It already re-reads an X or Telegram post's details from the sealed response (M4, M5); it will now return which ones differ, not just pass or fail. If the sealed response itself was altered, it says that instead.
+2. **The verify page highlights them.** Each changed field shows in red, labelled "changed after sealing". For example, in the "Edited sample" the Text field is marked, showing "I know you work hard" where the sealed response says "I know where you work". The verdict and the five checks stay as they are.
+3. **The retry survives a bad record.** Today, if one waiting record can't be decrypted, the 1-minute retry stops for every record until the server restarts. After M9 it skips that record and carries on.
+
+**Decisions:**
+- **D1** The highlighting is shown only for X and Telegram records. Client files (intake) have no sealed response to compare against; their check is the File match from M3.
+- **D2** The page shows what the sealed response says next to each changed field, so the reader sees both versions. This is safe: the sealed response is already inside the file being checked, so nothing new is revealed.
+- **D3** The new texts ("changed after sealing", "the sealed response itself was changed") are added in all four languages. As before, a native speaker checks them later.
+
+**Done when:**
+- The "Edited sample" shows BROKEN at Integrity, with the Text field marked as changed, showing both versions.
+- An edited Telegram record is marked the same way.
+- A test shows that one unreadable waiting record doesn't stop another record from being sealed by the retry.
+- Typecheck and all tests pass.
+
+**Build notes:**
+- **Verifier:** step 2 now returns which fields differ from the sealed response (`changed`), and whether the sealed response itself was altered (`bodyAltered`). The verdict logic is unchanged: integrity fails exactly when it did before.
+- **Verify page:** a changed field turns red with "✕ changed after sealing", plus what the sealed response says. An altered response gets one red line instead, since there's nothing trustworthy to compare against. The seal sheet uses the same `FieldRows` without changes.
+- **Retry:** each waiting record is retried on its own, and `retrying` is always reset (`try/finally`). An unreadable record stays pending and no longer blocks the others or later sweeps.
+- **Texts:** three new strings in all four languages, for the native-speaker review.
+- **Checks:**
+  - `typecheck` clean; `npm test` 3 / 13 / 4.
+  - New assertions: the edited X post names `full_text` with the sealed text; an edited Telegram post names `post_text`; an edited response is reported as altered; an unreadable record doesn't stop another from being sealed.
+  - The "Edited sample" names `full_text` with "I know where you work…"; the other samples have no changes.
+- **Not done here:** Prettier can't parse `backend/test/fixtures/telegram-post.html` (a captured Telegram page with a stray quote). `npm run format` reports it as an error but formats everything else. Adding the fixture to a `.prettierignore` would quiet it.
