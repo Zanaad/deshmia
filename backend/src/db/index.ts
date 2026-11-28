@@ -13,6 +13,19 @@ const INDEXES = `
   CREATE INDEX IF NOT EXISTS sessions_expires ON sessions(expires_at);
   CREATE INDEX IF NOT EXISTS capture_tokens_expires ON capture_tokens(expires_at);
 `;
+// user_version 3: admin and caseworker roles, invites
+const ROLES = `
+  ALTER TABLE caseworkers ADD COLUMN role TEXT NOT NULL DEFAULT 'caseworker'
+    CHECK (role IN ('admin','caseworker'));
+  ALTER TABLE caseworkers ADD COLUMN must_change_password INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE caseworkers ADD COLUMN deactivated_at TEXT;
+  CREATE TABLE invites (
+    token_hash TEXT PRIMARY KEY, role TEXT NOT NULL CHECK (role IN ('admin','caseworker')),
+    created_by TEXT NOT NULL REFERENCES caseworkers(id),
+    created_at TEXT NOT NULL, expires_at TEXT NOT NULL, used_at TEXT
+  );
+  CREATE INDEX sessions_caseworker ON sessions(caseworker_id);
+`;
 
 export function openDb(path: string): Db {
   mkdirSync(dirname(path), { recursive: true });
@@ -23,6 +36,10 @@ export function openDb(path: string): Db {
   if (Number(version) < 2) {
     db.exec(INDEXES);
     db.pragma('user_version = 2');
+  }
+  if (Number(version) < 3) {
+    db.transaction(() => db.exec(ROLES))();
+    db.pragma('user_version = 3');
   }
   return db;
 }

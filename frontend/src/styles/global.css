@@ -38,6 +38,14 @@ label {
   font-size: 13px;
 }
 
+/* Login and account forms */
+.form {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 320px;
+  margin-top: var(--space-3);
+}
+
 input[type='text'],
 input[type='password'],
 input[type='url'] {

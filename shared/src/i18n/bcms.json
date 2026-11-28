@@ -6,7 +6,10 @@
     "caseDetail": "Slučaj",
     "capture": "Sačuvaj objavu",
     "seal": "Zapečaćeni zapis",
-    "verify": "Provjeri zapis"
+    "verify": "Provjeri zapis",
+    "password": "Promjena lozinke",
+    "staff": "Osoblje",
+    "invite": "Pridružite se Dëshmiji"
   },
   "verify": {
     "intro": "Odaberite .deshmia datoteku. Provjerava se u ovom pregledniku i ne otprema se nigdje.",
@@ -173,6 +176,11 @@
     "policyIdMismatch": "Sačuvana objava nije ona koja je tražena.",
     "policyBodyNotJson": "Odgovor se nije mogao pročitati.",
     "tsaUnavailable": "Nijedan izdavalac vremenskog pečata nije bio dostupan, pa zapis nije zapečaćen.",
+    "forbidden": "Ovo može uraditi samo administrator.",
+    "passwordChangeRequired": "Prvo izaberite novu lozinku.",
+    "inviteInvalid": "Ovaj link za poziv nije važeći. Možda je istekao ili je već iskorišten.",
+    "usernameTaken": "Ovo korisničko ime je zauzeto.",
+    "lastAdmin": "Posljednji administrator ne može biti deaktiviran.",
     "internal": "Nešto je pošlo po zlu. Pokušajte ponovo."
   },
   "common": {
@@ -182,7 +190,9 @@
   },
   "console": {
     "language": "Jezik",
-    "home": "Registar slučajeva"
+    "home": "Registar slučajeva",
+    "account": "Račun",
+    "signOut": "Odjava"
   },
   "stamp": {
     "idle": "Još nije zapečaćen",
@@ -320,6 +330,36 @@
         "Da je razgovor ili snimak ekrana autentičan.",
         "Ko ju je napisao."
       ]
+    }
+  },
+  "account": {
+    "passwordNote": "Najmanje 12 znakova. Nakon promjene ostali uređaji se odjavljuju.",
+    "current": "Trenutna lozinka",
+    "new": "Nova lozinka",
+    "repeat": "Ponovite novu lozinku",
+    "save": "Sačuvaj lozinku",
+    "tooShort": "Lozinka mora imati najmanje 12 znakova.",
+    "differ": "Dvije lozinke nisu iste.",
+    "inviteNote": "Kolega iz ASTRA-e vas je pozvao. Izaberite korisničko ime i lozinku.",
+    "usernameRule": "Od 3 do 32 znaka: mala slova, brojevi, tačka, crtica ili donja crta.",
+    "join": "Napravi račun"
+  },
+  "staff": {
+    "invite": "Pozovite kolegu",
+    "inviteNote": "Link radi jednom i 24 sata. Dajte ga kolegi lično ili putem kanala koji čita samo on ili ona.",
+    "createInvite": "Napravi link za poziv",
+    "link": "Link za poziv",
+    "colleagues": "Kolege",
+    "role": "Uloga",
+    "since": "Od",
+    "status": "Status",
+    "active": "aktivan",
+    "inactive": "deaktiviran",
+    "deactivate": "Deaktiviraj",
+    "confirmDeactivate": "Potvrdi: deaktiviraj",
+    "roles": {
+      "admin": "Administrator",
+      "caseworker": "Radnik na slučajevima"
     }
   }
 }

@@ -13,6 +13,11 @@ const HTTP: Partial<Record<ErrorCode, number>> = {
   TARGET_URL_INVALID: 400,
   WITNESS_HOST_BLOCKED: 400,
   WITNESS_FETCH_FAILED: 502,
+  FORBIDDEN: 403,
+  PASSWORD_CHANGE_REQUIRED: 403,
+  INVITE_INVALID: 404,
+  USERNAME_TAKEN: 409,
+  LAST_ADMIN: 409,
 };
 
 export class AppError extends Error {

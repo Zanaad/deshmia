@@ -1,5 +1,5 @@
 // Router: the verify host renders only /verify; console routes are lazy-loaded (SPEC §17.1)
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   createBrowserRouter,
@@ -9,7 +9,8 @@ import {
   useLocation,
   useRouteError,
 } from 'react-router';
-import { ApiError } from './api.ts';
+import type { MeResponse } from '@deshmia/shared/api-types';
+import { api, ApiError } from './api.ts';
 import { QuickExit } from './components/QuickExit.tsx';
 import { Sheet } from './components/Sheet.tsx';
 import { applyLang, LANGS, type Lang } from './i18n/index.ts';
@@ -19,6 +20,12 @@ function ConsoleLayout() {
   const { t, i18n } = useTranslation();
   const { pathname } = useLocation();
   const [lang, setLang] = useState(i18n.language as Lang);
+  const [me, setMe] = useState<MeResponse>();
+  // Signed-out pages must not trigger the 401 redirect
+  const signedOut = pathname === '/login' || pathname === '/invite';
+  useEffect(() => {
+    if (!signedOut) void api<MeResponse>('/auth/me').then(setMe, () => undefined);
+  }, [signedOut]);
 
   function switchTo(code: Lang) {
     applyLang(code);
@@ -53,6 +60,18 @@ function ConsoleLayout() {
         >
           Dëshmia
         </Link>
+        {me && !signedOut && (
+          <nav aria-label={t('console.account')} style={{ display: 'flex', gap: 'var(--space-1)' }}>
+            {me.role === 'admin' && <Link to="/staff">{t('pages.staff')}</Link>}
+            <Link to="/password">{t('pages.password')}</Link>
+            <button
+              type="button"
+              onClick={() => void api('/auth/logout', {}).then(() => location.replace('/login'))}
+            >
+              {t('console.signOut')}
+            </button>
+          </nav>
+        )}
         <nav aria-label={t('console.language')}>
           {LANGS.map((code) => (
             <button
@@ -66,7 +85,7 @@ function ConsoleLayout() {
             </button>
           ))}
         </nav>
-        <QuickExit autoLock={pathname !== '/login'} />
+        <QuickExit autoLock={!signedOut} />
       </header>
       <Outlet />
     </>
@@ -99,6 +118,9 @@ const router = createBrowserRouter(
           HydrateFallback: () => null,
           children: [
             { path: '/login', lazy: () => import('./routes/Login.tsx') },
+            { path: '/invite', lazy: () => import('./routes/Invite.tsx') },
+            { path: '/password', lazy: () => import('./routes/Password.tsx') },
+            { path: '/staff', lazy: () => import('./routes/Staff.tsx') },
             { path: '/', lazy: () => import('./routes/Register.tsx') },
             { path: '/cases/new', lazy: () => import('./routes/NewCase.tsx') },
             { path: '/cases/:id', lazy: () => import('./routes/CaseDetail.tsx') },

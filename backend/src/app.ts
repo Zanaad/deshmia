@@ -5,6 +5,7 @@ import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
 import { authRouter } from './auth/routes.ts';
 import { sessions } from './auth/sessions.ts';
+import { staffRouter } from './auth/staff.ts';
 import { bundlesRouter } from './bundles/routes.ts';
 import { capturesRouter } from './captures/routes.ts';
 import { captureStatus } from './captures/status.ts';
@@ -86,6 +87,7 @@ export function createApp(deps: AppDeps) {
   });
   app.use(
     authRouter(db, auth, tokens),
+    staffRouter(db, auth),
     casesRouter(db, masterKey, auth.require),
     capturesRouter({
       db,

@@ -1,4 +1,4 @@
-// Typed fetch wrapper: credentials included, §9 envelope -> ApiError, 401 -> /login (SPEC §17.1)
+// Typed fetch wrapper: credentials included, §9 envelope -> ApiError, 401 -> /login, forced password change -> /password
 import type { ErrorCode, ErrorEnvelope } from '@deshmia/shared/api-types';
 
 export const API = String(import.meta.env.VITE_API_ORIGIN ?? '/api');
@@ -29,6 +29,7 @@ export async function api<T = void>(path: string, body?: unknown): Promise<T> {
       code: 'INTERNAL',
       messageKey: 'errors.internal',
     };
+    if (code === 'PASSWORD_CHANGE_REQUIRED') location.replace('/password');
     throw new ApiError(code, messageKey, res.status);
   }
   return (res.status === 204 ? undefined : await res.json()) as T;

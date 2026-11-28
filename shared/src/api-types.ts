@@ -18,6 +18,11 @@ export const ERROR_CODES = [
   'POLICY_ID_MISMATCH',
   'POLICY_BODY_NOT_JSON',
   'TSA_UNAVAILABLE',
+  'FORBIDDEN',
+  'PASSWORD_CHANGE_REQUIRED',
+  'INVITE_INVALID',
+  'USERNAME_TAKEN',
+  'LAST_ADMIN',
   'INTERNAL',
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
@@ -34,8 +39,31 @@ export const loginRequest = z.object({
   username: z.string().min(1).max(64),
   password: z.string().min(1).max(256),
 });
+export const ROLES = ['admin', 'caseworker'] as const;
+export type Role = (typeof ROLES)[number];
 export interface MeResponse {
   username: string;
+  role: Role;
+}
+const username = z.string().regex(/^[a-z0-9._-]{3,32}$/);
+const newPassword = z.string().min(12).max(256);
+export const changePasswordRequest = z.object({
+  current: z.string().min(1).max(256),
+  next: newPassword,
+});
+export const createInviteRequest = z.object({ role: z.enum(ROLES) });
+// The link is built by the browser as /invite#<token>, so the token never reaches a server log
+export interface CreateInviteResponse {
+  token: string;
+  expiresAt: string;
+}
+export const acceptInviteRequest = z.object({
+  token: z.string().max(64),
+  username,
+  password: newPassword,
+});
+export interface StaffResponse {
+  staff: { id: string; username: string; role: Role; active: boolean; createdAt: string }[];
 }
 
 export type RecommendedMode = 'mpc-tls' | 'defer';

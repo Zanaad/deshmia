@@ -27,15 +27,7 @@ export function Component() {
   return (
     <Sheet>
       <h1>{t('pages.login')}</h1>
-      <form
-        onSubmit={(e) => void submit(e)}
-        style={{
-          display: 'grid',
-          gap: 'var(--space-2)',
-          maxWidth: 320,
-          marginTop: 'var(--space-3)',
-        }}
-      >
+      <form onSubmit={(e) => void submit(e)} className="form">
         <label>
           {t('login.username')}
           <input name="username" type="text" autoComplete="username" required />
