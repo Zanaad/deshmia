@@ -192,7 +192,8 @@
     "language": "Language",
     "home": "Case register",
     "account": "Account",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "signedInAs": "Signed in as {{username}}"
   },
   "stamp": {
     "idle": "Not sealed yet",
@@ -204,7 +205,8 @@
   "login": {
     "username": "Username",
     "password": "Password",
-    "submit": "Sign in"
+    "submit": "Sign in",
+    "subtitle": "ASTRA evidence register"
   },
   "register": {
     "newCase": "New case",
@@ -361,5 +363,11 @@
       "admin": "Admin",
       "caseworker": "Caseworker"
     }
+  },
+  "languages": {
+    "sq": "Shqip",
+    "en": "English",
+    "mk": "Македонски",
+    "bcms": "BCMS"
   }
 }

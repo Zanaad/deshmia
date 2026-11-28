@@ -42,7 +42,7 @@ export function Component() {
     >
       <h1>{t('pages.seal')}</h1>
       {seal.recommendedMode === 'defer' && <p className="caution">⚠ {t('seal.deferCaution')}</p>}
-      <dl>
+      <dl className="record">
         <dt>{t('verify.protocolNo')}</dt>
         <dd className="mono">{seal.protocolNo}</dd>
         <dt>{t('seal.caseCode')}</dt>
@@ -73,17 +73,20 @@ export function Component() {
           <UtcTime iso={seal.tsaGenTime} seconds />
         </dd>
       </dl>
-      <p>
-        <a href={`${API}/seals/${seal.id}/bundle`} download>
-          <DownloadSimpleIcon size={20} weight="light" aria-hidden /> {t('seal.downloadBundle')}
+      <div className="actions">
+        <a className="button" href={`${API}/seals/${seal.id}/bundle`} download>
+          <DownloadSimpleIcon size={20} weight="light" aria-hidden />
+          {t('seal.downloadBundle')}
         </a>
-      </p>
-      {/* The PDF language is chosen per download; it defaults to the console's (SPEC §17.3 screen 6) */}
-      <p>
-        <a href={`${API}/seals/${seal.id}/certificate.pdf?lang=${pdfLang}`} download>
-          <DownloadSimpleIcon size={20} weight="light" aria-hidden />{' '}
+        {/* The PDF language is chosen per download; it defaults to the console's (SPEC §17.3 screen 6) */}
+        <a
+          className="button"
+          href={`${API}/seals/${seal.id}/certificate.pdf?lang=${pdfLang}`}
+          download
+        >
+          <DownloadSimpleIcon size={20} weight="light" aria-hidden />
           {t('seal.downloadCertificate')}
-        </a>{' '}
+        </a>
         <select
           aria-label={t('console.language')}
           value={pdfLang}
@@ -95,7 +98,7 @@ export function Component() {
             </option>
           ))}
         </select>
-      </p>
+      </div>
 
       <h2>{t('seal.proves.title')}</h2>
       <ul>

@@ -8,6 +8,7 @@ import '@fontsource/ibm-plex-sans/600.css';
 import '../styles/tokens.css';
 import '../styles/global.css';
 import { applyLang, LANGS, type Lang } from '../i18n/index.ts';
+import { LangMenu } from '../components/Menu.tsx';
 import { QuickExit } from '../components/QuickExit.tsx';
 import { Sheet } from '../components/Sheet.tsx';
 
@@ -46,55 +47,55 @@ function SafeStep() {
   }
 
   return (
-    <Sheet>
-      <QuickExit />
-      <nav aria-label={t('safe.language')}>
-        {LANGS.map((code) => (
-          <button
-            key={code}
-            type="button"
-            aria-pressed={lang === code}
-            onClick={() => switchTo(code)}
-            style={{ marginRight: 'var(--space-1)', fontWeight: lang === code ? 600 : 400 }}
-          >
-            {code.toUpperCase()}
-          </button>
-        ))}
-      </nav>
+    <>
+      {/* No name or logo: the bar holds only the language and the way out */}
+      <header className="header">
+        <div className="header-inner">
+          <div className="header-tools">
+            <LangMenu lang={lang} onChange={switchTo} />
+            <QuickExit />
+          </div>
+        </div>
+      </header>
+      <Sheet>
+        <h1>{t('safe.title')}</h1>
+        <p className="lead">{t('safe.intro')}</p>
+        <p className="note">{t('safe.privacy')}</p>
 
-      <h1 style={{ marginTop: 'var(--space-3)' }}>{t('safe.title')}</h1>
-      <p>{t('safe.intro')}</p>
-      <p style={{ color: 'var(--ink-muted)' }}>{t('safe.privacy')}</p>
+        <h2>{t('safe.now.title')}</h2>
+        <dl className="contacts">
+          {CONTACTS.map(({ key, number }) => (
+            <div key={key}>
+              <dt>{t(`safe.contacts.${key}`)}</dt>
+              <dd>
+                {number ? (
+                  <a href={`tel:${number}`} className="mono">
+                    {number}
+                  </a>
+                ) : (
+                  <span className="tag caution">{t('safe.toConfirm')}</span>
+                )}
+              </dd>
+            </div>
+          ))}
+        </dl>
 
-      <h2>{t('safe.now.title')}</h2>
-      <ul>
-        {CONTACTS.map(({ key, number }) => (
-          <li key={key}>
-            {t(`safe.contacts.${key}`)}:{' '}
-            {number ? (
-              <strong style={{ fontFamily: 'var(--font-mono)' }}>{number}</strong>
-            ) : (
-              <em style={{ color: 'var(--caution)' }}>{t('safe.toConfirm')}</em>
-            )}
-          </li>
-        ))}
-      </ul>
+        <h2>{t('safe.signs.title')}</h2>
+        <List k="safe.signs.items" />
+        <p>{t('safe.signs.note')}</p>
 
-      <h2>{t('safe.signs.title')}</h2>
-      <List k="safe.signs.items" />
-      <p>{t('safe.signs.note')}</p>
+        <h2>{t('safe.reach.title')}</h2>
+        <List k="safe.reach.items" />
 
-      <h2>{t('safe.reach.title')}</h2>
-      <List k="safe.reach.items" />
+        <h2>{t('safe.evidence.title')}</h2>
+        <List k="safe.evidence.items" />
 
-      <h2>{t('safe.evidence.title')}</h2>
-      <List k="safe.evidence.items" />
+        <h2>{t('safe.steps.title')}</h2>
+        <List k="safe.steps.items" />
 
-      <h2>{t('safe.steps.title')}</h2>
-      <List k="safe.steps.items" />
-
-      <p style={{ color: 'var(--ink-muted)' }}>{t('safe.footer')}</p>
-    </Sheet>
+        <p className="muted">{t('safe.footer')}</p>
+      </Sheet>
+    </>
   );
 }
 

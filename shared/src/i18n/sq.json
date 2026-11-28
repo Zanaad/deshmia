@@ -192,7 +192,8 @@
     "language": "Gjuha",
     "home": "Regjistri i rasteve",
     "account": "Llogaria",
-    "signOut": "Dil"
+    "signOut": "Dil",
+    "signedInAs": "Jeni brenda si {{username}}"
   },
   "stamp": {
     "idle": "Ende i pavulosur",
@@ -204,7 +205,8 @@
   "login": {
     "username": "Emri i përdoruesit",
     "password": "Fjalëkalimi",
-    "submit": "Hyr"
+    "submit": "Hyr",
+    "subtitle": "Regjistri i provave i ASTRA-s"
   },
   "register": {
     "newCase": "Rast i ri",
@@ -361,5 +363,11 @@
       "admin": "Administrator",
       "caseworker": "Punonjës rasti"
     }
+  },
+  "languages": {
+    "sq": "Shqip",
+    "en": "English",
+    "mk": "Македонски",
+    "bcms": "BCMS"
   }
 }

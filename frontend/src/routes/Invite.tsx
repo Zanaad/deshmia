@@ -29,7 +29,7 @@ export function Component() {
   }
 
   return (
-    <Sheet>
+    <Sheet narrow>
       <h1>{t('pages.invite')}</h1>
       <p className="muted">{t('account.inviteNote')}</p>
       <form onSubmit={(e) => void submit(e)} className="form">

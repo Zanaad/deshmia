@@ -25,8 +25,25 @@ export function Component() {
   }
 
   return (
-    <Sheet>
-      <h1>{t('pages.login')}</h1>
+    <Sheet narrow>
+      {/* A small seal: the app's mark, drawn like the stamp */}
+      <svg width="56" height="56" viewBox="0 0 56 56" aria-hidden style={{ color: 'var(--stamp)' }}>
+        <circle cx="28" cy="28" r="26" fill="none" stroke="currentColor" strokeWidth="1.5" />
+        <circle cx="28" cy="28" r="21" fill="none" stroke="currentColor" strokeWidth="0.75" />
+        <text
+          x="28"
+          y="36"
+          textAnchor="middle"
+          fill="currentColor"
+          fontFamily="var(--font-serif)"
+          fontSize="24"
+          fontWeight="600"
+        >
+          D
+        </text>
+      </svg>
+      <h1 style={{ marginTop: 'var(--space-2)' }}>{t('pages.login')}</h1>
+      <p className="muted">{t('login.subtitle')}</p>
       <form onSubmit={(e) => void submit(e)} className="form">
         <label>
           {t('login.username')}

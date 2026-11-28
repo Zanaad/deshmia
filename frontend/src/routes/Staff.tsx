@@ -52,18 +52,18 @@ export function Component() {
 
       <h2>{t('staff.invite')}</h2>
       <p className="muted">{t('staff.inviteNote')}</p>
-      <p>
+      <div className="actions">
         <select value={role} onChange={(e) => setRole(e.target.value as Role)}>
           {ROLES.map((r) => (
             <option key={r} value={r}>
               {t(`staff.roles.${r}`)}
             </option>
           ))}
-        </select>{' '}
+        </select>
         <button type="button" className="primary" onClick={() => void createInvite()}>
           {t('staff.createInvite')}
         </button>
-      </p>
+      </div>
       {invite && (
         <label>
           {t('staff.link')}
@@ -86,7 +86,9 @@ export function Component() {
             <span className="mono">{s.username}</span>,
             t(`staff.roles.${s.role}`),
             <UtcTime iso={s.createdAt} />,
-            t(s.active ? 'staff.active' : 'staff.inactive'),
+            <span className={`tag ${s.active ? 'intact' : 'muted'}`}>
+              {s.active ? '✓' : '–'} {t(s.active ? 'staff.active' : 'staff.inactive')}
+            </span>,
             s.active &&
               (confirming === s.id ? (
                 <button type="button" className="broken" onClick={() => void deactivate(s.id)}>

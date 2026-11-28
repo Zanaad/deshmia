@@ -10,6 +10,10 @@
   --intact: #1e6b3a;
   --broken: #a3261b;
   --caution: #7a5a00;
+  /* Derived shades: input fields, the stamp on hover, table heads */
+  --field: #ffffff;
+  --stamp-dark: #173b84;
+  --paper-deep: #ece7dc;
 
   --font-serif: 'Source Serif 4', Georgia, serif;
   --font-sans: 'IBM Plex Sans', system-ui, sans-serif;

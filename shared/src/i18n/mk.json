@@ -192,7 +192,8 @@
     "language": "Јазик",
     "home": "Регистар на случаи",
     "account": "Сметка",
-    "signOut": "Одјава"
+    "signOut": "Одјава",
+    "signedInAs": "Најавени сте како {{username}}"
   },
   "stamp": {
     "idle": "Сè уште не е запечатен",
@@ -204,7 +205,8 @@
   "login": {
     "username": "Корисничко име",
     "password": "Лозинка",
-    "submit": "Најави се"
+    "submit": "Најави се",
+    "subtitle": "Регистар на докази на ASTRA"
   },
   "register": {
     "newCase": "Нов случај",
@@ -361,5 +363,11 @@
       "admin": "Администратор",
       "caseworker": "Работник на случаи"
     }
+  },
+  "languages": {
+    "sq": "Shqip",
+    "en": "English",
+    "mk": "Македонски",
+    "bcms": "BCMS"
   }
 }

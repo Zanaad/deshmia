@@ -192,7 +192,8 @@
     "language": "Jezik",
     "home": "Registar slučajeva",
     "account": "Račun",
-    "signOut": "Odjava"
+    "signOut": "Odjava",
+    "signedInAs": "Prijavljeni ste kao {{username}}"
   },
   "stamp": {
     "idle": "Još nije zapečaćen",
@@ -204,7 +205,8 @@
   "login": {
     "username": "Korisničko ime",
     "password": "Lozinka",
-    "submit": "Prijavi se"
+    "submit": "Prijavi se",
+    "subtitle": "ASTRA-in registar dokaza"
   },
   "register": {
     "newCase": "Novi slučaj",
@@ -361,5 +363,11 @@
       "admin": "Administrator",
       "caseworker": "Radnik na slučajevima"
     }
+  },
+  "languages": {
+    "sq": "Shqip",
+    "en": "English",
+    "mk": "Македонски",
+    "bcms": "BCMS"
   }
 }

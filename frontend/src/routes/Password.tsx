@@ -28,7 +28,7 @@ export function Component() {
   }
 
   return (
-    <Sheet>
+    <Sheet narrow>
       <h1>{t('pages.password')}</h1>
       <p className="muted">{t('account.passwordNote')}</p>
       <form onSubmit={(e) => void submit(e)} className="form">

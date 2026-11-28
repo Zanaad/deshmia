@@ -48,16 +48,16 @@ export function Component() {
     <Sheet>
       <h1>{t('pages.newCase')}</h1>
       <fieldset>
-        <label style={{ fontSize: 15 }}>
+        <label>
           <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />{' '}
           {t('newCase.consent')}
         </label>
       </fieldset>
       {QUESTIONS.map((q) => (
         <fieldset key={q}>
-          <legend style={{ padding: 0 }}>{t(`newCase.questions.${q}`)}</legend>
+          <legend>{t(`newCase.questions.${q}`)}</legend>
           {([true, false] as const).map((value) => (
-            <label key={String(value)} style={{ marginRight: 'var(--space-3)', fontSize: 15 }}>
+            <label key={String(value)} style={{ marginRight: 'var(--space-3)' }}>
               <input
                 type="radio"
                 name={q}

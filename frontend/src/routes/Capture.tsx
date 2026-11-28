@@ -172,7 +172,7 @@ export function Component() {
       <p className="mono">{c.code}</p>
 
       <fieldset>
-        <legend style={{ padding: 0 }}>{t('capture.under18')}</legend>
+        <legend>{t('capture.under18')}</legend>
         <button
           type="button"
           aria-pressed={minor === true}
@@ -224,7 +224,7 @@ export function Component() {
           {c.recommendedMode === 'defer' && (
             <fieldset>
               <p className="caution">⚠ {t('newCase.caution')}</p>
-              <label style={{ fontSize: 15 }}>
+              <label>
                 <input
                   type="checkbox"
                   checked={understood}

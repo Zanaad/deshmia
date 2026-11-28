@@ -1,9 +1,11 @@
 // Router: the verify host renders only /verify; console routes are lazy-loaded (SPEC §17.1)
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { UserCircleIcon } from '@phosphor-icons/react';
 import {
   createBrowserRouter,
   Link,
+  NavLink,
   Outlet,
   RouterProvider,
   useLocation,
@@ -11,9 +13,10 @@ import {
 } from 'react-router';
 import type { MeResponse } from '@deshmia/shared/api-types';
 import { api, ApiError } from './api.ts';
+import { LangMenu, Menu } from './components/Menu.tsx';
 import { QuickExit } from './components/QuickExit.tsx';
 import { Sheet } from './components/Sheet.tsx';
-import { applyLang, LANGS, type Lang } from './i18n/index.ts';
+import { chooseLang, type Lang } from './i18n/index.ts';
 import { Verify } from './routes/Verify.tsx';
 
 function ConsoleLayout() {
@@ -28,66 +31,66 @@ function ConsoleLayout() {
   }, [signedOut]);
 
   function switchTo(code: Lang) {
-    applyLang(code);
+    chooseLang(code);
     setLang(code);
-    try {
-      localStorage.setItem('lang', code);
-    } catch {
-      // storage blocked: the choice lasts for this page only
-    }
   }
 
   return (
     <>
-      <header
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 'var(--space-1)',
-          maxWidth: 760,
-          margin: 'var(--space-2) auto 0',
-        }}
-      >
-        <Link
-          to="/"
-          style={{
-            fontFamily: 'var(--font-serif)',
-            fontWeight: 600,
-            color: 'var(--ink)',
-            textDecoration: 'none',
-            marginRight: 'auto',
-          }}
-        >
-          Dëshmia
-        </Link>
-        {me && !signedOut && (
-          <nav aria-label={t('console.account')} style={{ display: 'flex', gap: 'var(--space-1)' }}>
-            {me.role === 'admin' && <Link to="/staff">{t('pages.staff')}</Link>}
-            <Link to="/password">{t('pages.password')}</Link>
-            <button
-              type="button"
-              onClick={() => void api('/auth/logout', {}).then(() => location.replace('/login'))}
-            >
-              {t('console.signOut')}
-            </button>
-          </nav>
-        )}
-        <nav aria-label={t('console.language')}>
-          {LANGS.map((code) => (
-            <button
-              key={code}
-              type="button"
-              aria-pressed={lang === code}
-              onClick={() => switchTo(code)}
-              style={{ fontWeight: lang === code ? 600 : 400, marginRight: 4 }}
-            >
-              {code.toUpperCase()}
-            </button>
-          ))}
-        </nav>
-        <QuickExit autoLock={!signedOut} />
+      <header className="header">
+        <div className="header-inner">
+          <Link to="/" className="brand">
+            Dëshmia
+          </Link>
+          {me && !signedOut && (
+            <nav aria-label={t('console.account')} className="header-nav">
+              <NavLink to="/" end>
+                {t('console.home')}
+              </NavLink>
+              {me.role === 'admin' && <NavLink to="/staff">{t('pages.staff')}</NavLink>}
+            </nav>
+          )}
+          <div className="header-tools">
+            <LangMenu lang={lang} onChange={switchTo} />
+            {me && !signedOut && (
+              <Menu
+                label={t('console.account')}
+                summary={<UserCircleIcon size={24} weight="light" aria-hidden />}
+              >
+                <p className="menu-note">{t('console.signedInAs', { username: me.username })}</p>
+                <Link to="/password">{t('pages.password')}</Link>
+              </Menu>
+            )}
+            {!signedOut && <QuickExit console />}
+          </div>
+        </div>
       </header>
       <Outlet />
+    </>
+  );
+}
+
+// The public verifier: the name and a language choice, nothing else (SPEC §15)
+function VerifyLayout() {
+  const { i18n } = useTranslation();
+  const [lang, setLang] = useState(i18n.language as Lang);
+  return (
+    <>
+      <header className="header">
+        <div className="header-inner">
+          <span className="brand">Dëshmia</span>
+          <div className="header-tools">
+            <LangMenu
+              lang={lang}
+              onChange={(code) => {
+                chooseLang(code);
+                setLang(code);
+              }}
+            />
+          </div>
+        </div>
+      </header>
+      <Verify />
     </>
   );
 }
@@ -109,9 +112,9 @@ const verifyHost = location.origin === import.meta.env.VITE_VERIFY_ORIGIN;
 
 const router = createBrowserRouter(
   verifyHost
-    ? [{ path: '*', element: <Verify /> }]
+    ? [{ path: '*', element: <VerifyLayout /> }]
     : [
-        { path: '/verify', element: <Verify /> },
+        { path: '/verify', element: <VerifyLayout /> },
         {
           element: <ConsoleLayout />,
           errorElement: <RouteError />,
