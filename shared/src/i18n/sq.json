@@ -250,7 +250,6 @@
       "badSize": "Skedari është bosh ose më i madh se 50 MB.",
       "seal": "Vulos skedarin"
     },
-    "telegramLater": "Lidhjet publike të Telegram-it do të jenë të disponueshme në një version të mëvonshëm.",
     "understand": "E kuptoj rrezikun",
     "url": "Adresa e postimit",
     "start": "Fillo regjistrimin",
@@ -266,7 +265,8 @@
       "received": "u mor",
       "hashing": "duke llogaritur gjurmën",
       "timestamp": "në pritje të autoritetit të vulës kohore",
-      "sealed": "u vulos"
+      "sealed": "u vulos",
+      "fetching": "duke marrë faqen publike"
     }
   },
   "seal": {

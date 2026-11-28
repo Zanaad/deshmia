@@ -250,7 +250,6 @@
       "badSize": "The file is empty or larger than 50 MB.",
       "seal": "Seal file"
     },
-    "telegramLater": "Public Telegram links will be available in a later version.",
     "understand": "I understand the risk",
     "url": "Post address",
     "start": "Start capture",
@@ -266,7 +265,8 @@
       "received": "received",
       "hashing": "computing fingerprint",
       "timestamp": "waiting for the timestamp authority",
-      "sealed": "sealed"
+      "sealed": "sealed",
+      "fetching": "fetching the public page"
     }
   },
   "seal": {

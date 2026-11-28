@@ -1,4 +1,4 @@
-// Capture creation (mpc-tls token, intake seal; witness in M5), polling, abandon (SPEC §5, §8)
+// Capture creation (mpc-tls token; witness and intake sealed in the request), polling, abandon (SPEC §5, §8)
 import { randomBytes } from 'node:crypto';
 import { Router, type RequestHandler } from 'express';
 import {
@@ -6,15 +6,19 @@ import {
   createCaptureRequest,
   X_POST_URL,
   type CaptureStatusResponse,
-  type CreateIntakeCaptureResponse,
   type CreateMpcTlsCaptureResponse,
+  type CreateSealedCaptureResponse,
+  type ErrorCode,
 } from '@deshmia/shared/api-types';
+import { TELEGRAM_POST_URL } from '@deshmia/shared/telegram-post';
 import { decrypt, encrypt } from '../crypto/case-keys.ts';
 import { auditor, type Db } from '../db/index.ts';
 import { AppError, limit, parse } from '../errors.ts';
+import { checkWitness } from '../policy/witness.ts';
 import type { Sealer } from '../seal/index.ts';
 import type { ManifestContent } from '../seal/manifest.ts';
 import type { CaptureStatusOps } from './status.ts';
+import type { FetchWitness } from '../witness/fetch.ts';
 import type { CaptureTokens } from './tokens.ts';
 
 export interface CaptureRouteDeps {
@@ -26,10 +30,12 @@ export interface CaptureRouteDeps {
   status: CaptureStatusOps;
   notaryOrigin: string;
   xApiHost: string | undefined;
+  fetchWitness: FetchWitness;
 }
 
 export function capturesRouter(deps: CaptureRouteDeps): Router {
   const { db, masterKey, seal, requireSession, tokens, status, notaryOrigin, xApiHost } = deps;
+  const { fetchWitness } = deps;
   const caseExists = db.prepare('SELECT 1 FROM cases WHERE id = ?');
   const caseKey = db.prepare('SELECT wrapped_key FROM cases WHERE id = ?');
   const insert = db.prepare(
@@ -37,9 +43,10 @@ export function capturesRouter(deps: CaptureRouteDeps): Router {
      VALUES (?, ?, 'mpc-tls', ?, 'pending', ?)`,
   );
   // Content is stored encrypted (SPEC §12.3) so the sweep can retry the TSA (§12.5)
-  const insertIntake = db.prepare(
-    `INSERT INTO captures (id, case_id, mode, target_url, status, revealed_enc, created_at, received_at)
-     VALUES (?, ?, 'intake', ?, 'pending', ?, ?, ?)`,
+  const insertReceived = db.prepare(
+    `INSERT INTO captures (id, case_id, mode, target_url, status, reject_reason, revealed_enc,
+       created_at, received_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   const poll = db.prepare(
     `SELECT p.status, p.reject_reason AS rejectReason, s.id AS sealId
@@ -55,13 +62,61 @@ export function capturesRouter(deps: CaptureRouteDeps): Router {
   });
   // The extension turns https: into wss and anything else into ws (SPEC §2)
   const wsOrigin = notaryOrigin.replace(/^http/, 'ws');
-  // SPEC §18: intake has its own hourly budget
-  const captureLimit = limit(3600_000, 20, true);
-  const intakeLimit = limit(3600_000, 30, true);
+  // SPEC §18: witness and intake have their own hourly budgets
+  const limits: Record<string, RequestHandler> = {
+    'mpc-tls': limit(3600_000, 20, true),
+    witness: limit(3600_000, 10, true),
+    intake: limit(3600_000, 30, true),
+  };
   const limitByMode: RequestHandler = (req, res, next) => {
     const mode = (req.body as { mode?: unknown } | undefined)?.mode;
-    return (mode === 'intake' ? intakeLimit : captureLimit)(req, res, next);
+    return (limits[String(mode)] ?? limits['mpc-tls']!)(req, res, next);
   };
+
+  // Witness and intake: stored, judged and sealed in this request (SPEC §5.2, §5.4)
+  async function sealReceived(
+    caseworkerId: string,
+    caseId: string,
+    wrappedKey: Buffer,
+    mode: 'witness' | 'intake',
+    targetUrl: string,
+    result: { code: ErrorCode } | { content: ManifestContent },
+  ): Promise<CreateSealedCaptureResponse> {
+    const captureId = randomBytes(16).toString('hex');
+    const content = 'content' in result ? result.content : undefined;
+    const now = content?.captured_at ?? new Date().toISOString();
+    const enc = content
+      ? encrypt(
+          decrypt(masterKey, wrappedKey, caseId),
+          Buffer.from(JSON.stringify(content)),
+          captureId,
+        )
+      : null;
+    const code = 'code' in result ? result.code : null;
+    insertReceived.run(
+      captureId,
+      caseId,
+      mode,
+      targetUrl,
+      code ? 'rejected' : 'pending',
+      code,
+      enc,
+      now,
+      now,
+    );
+    audit(caseworkerId, 'capture.create', captureId);
+    if (!content) {
+      audit(caseworkerId, 'capture.rejected', captureId);
+      return { captureId, status: 'rejected', rejectReason: code, sealId: null };
+    }
+    const sealed = await seal(captureId, content);
+    return {
+      captureId,
+      status: sealed.status,
+      rejectReason: sealed.status === 'rejected' ? sealed.rejectReason : null,
+      sealId: sealed.status === 'sealed' ? sealed.sealId : null,
+    };
+  }
   const router = Router();
 
   router.post('/cases/:id/captures', requireSession, limitByMode, async (req, res) => {
@@ -71,8 +126,6 @@ export function capturesRouter(deps: CaptureRouteDeps): Router {
     if (body.mode === 'intake') {
       const owner = caseKey.get(caseId) as { wrapped_key: Buffer } | undefined;
       if (!owner) throw new AppError('NOT_FOUND');
-      const captureId = randomBytes(16).toString('hex');
-      const now = new Date().toISOString();
       // Only the hash and these facts exist server-side (CLAUDE.md invariant 14)
       const content: ManifestContent = {
         mode: 'intake',
@@ -83,24 +136,37 @@ export function capturesRouter(deps: CaptureRouteDeps): Router {
           platform: body.platform,
         },
         not_revealed: [],
-        captured_at: now,
+        captured_at: new Date().toISOString(),
       };
-      const key = decrypt(masterKey, owner.wrapped_key, caseId);
-      const enc = encrypt(key, Buffer.from(JSON.stringify(content)), captureId);
-      insertIntake.run(captureId, caseId, `urn:sha256:${body.fileSha256}`, enc, now, now);
-      audit(req.caseworkerId!, 'capture.create', captureId);
-      const result = await seal(captureId, content);
-      return void res.json({
-        captureId,
-        status: result.status,
-        rejectReason: result.status === 'rejected' ? result.rejectReason : null,
-        sealId: result.status === 'sealed' ? result.sealId : null,
-      } satisfies CreateIntakeCaptureResponse);
+      const target = `urn:sha256:${body.fileSha256}`;
+      return void res.json(
+        await sealReceived(req.caseworkerId!, caseId, owner.wrapped_key, 'intake', target, {
+          content,
+        }),
+      );
     }
 
     const { mode, targetUrl } = body;
-    // Witness mode arrives in M5; mpc-tls needs X_API_HOST from M4 (no open relay without it)
-    if (mode === 'witness' || !xApiHost) return void res.sendStatus(501);
+    if (mode === 'witness') {
+      if (!TELEGRAM_POST_URL.test(targetUrl)) throw new AppError('TARGET_URL_INVALID');
+      const owner = caseKey.get(caseId) as { wrapped_key: Buffer } | undefined;
+      if (!owner) throw new AppError('NOT_FOUND');
+      // A failed fetch stores nothing and answers with its error (SPEC §9)
+      const page = await fetchWitness(targetUrl);
+      const result = checkWitness(targetUrl, page);
+      return void res.json(
+        await sealReceived(
+          req.caseworkerId!,
+          caseId,
+          owner.wrapped_key,
+          'witness',
+          targetUrl,
+          result,
+        ),
+      );
+    }
+    // mpc-tls needs X_API_HOST (no open relay without it)
+    if (!xApiHost) return void res.sendStatus(501);
     if (!X_POST_URL.test(targetUrl)) throw new AppError('TARGET_URL_INVALID');
     if (!caseExists.get(caseId)) throw new AppError('NOT_FOUND');
     const captureId = randomBytes(16).toString('hex');

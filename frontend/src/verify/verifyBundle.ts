@@ -1,8 +1,9 @@
-// The five bundle checks, pure function: no network, no DOM (SPEC §15)
+// The five bundle checks, pure function: no network (SPEC §15)
 import { bundleSchema, type Bundle, type KeysJson } from '@deshmia/shared/bundle';
 import { canonicalBytes, sha256Hex } from '@deshmia/shared/canonical';
 import { rfc7638Thumbprint } from '@deshmia/shared/jwk';
 import { parseTsaResponse, type TsaInfo } from '@deshmia/shared/tsa';
+import { telegramPostFields, type HtmlNode } from '@deshmia/shared/telegram-post';
 import { xPostFields } from '@deshmia/shared/x-post';
 
 export const STEPS = ['format', 'integrity', 'signer', 'signature', 'time'] as const;
@@ -19,15 +20,32 @@ export interface Verification {
 
 export const fromB64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
-// Step 2 also re-derives: the body matches its hash, and an X post's fields match the body (SPEC §13.1)
+// The browser's own HTML reader for the shared Telegram paths; the API uses cheerio
+export function readHtml(html: string): HtmlNode {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  doc.querySelectorAll('br').forEach((br) => br.replaceWith('\n'));
+  const wrap = (el: Document | Element): HtmlNode => ({
+    find: (selector) => [...el.querySelectorAll(selector)].map(wrap),
+    attr: (name) => ('getAttribute' in el ? (el.getAttribute(name) ?? undefined) : undefined),
+    text: () => el.textContent ?? '',
+  });
+  return wrap(doc);
+}
+
+// Step 2 also re-derives: the body matches its hash, and the post's fields match the body (SPEC §13.1)
 async function bodyConsistent(bundle: Bundle): Promise<boolean> {
   const { manifest } = bundle;
   if (manifest.mode === 'intake') return true; // no response: only the file's hash is sealed (SPEC §5.4)
   const body = fromB64(manifest.response.body_b64);
   if ((await sha256Hex(body)) !== manifest.response.body_sha256) return false;
-  if (manifest.mode !== 'mpc-tls') return true; // witness fields: M5
   try {
-    const fields = xPostFields(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(body)));
+    const fields =
+      manifest.mode === 'witness'
+        ? telegramPostFields(
+            readHtml(new TextDecoder('utf-8', { ignoreBOM: true }).decode(body)),
+            manifest.request.url,
+          )
+        : xPostFields(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(body)));
     return canonicalJson(fields) === canonicalJson(manifest.fields);
   } catch {
     return false;

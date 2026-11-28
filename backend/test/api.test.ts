@@ -8,11 +8,13 @@ import type { CreateMpcTlsCaptureResponse } from '@deshmia/shared/api-types';
 import { createApp } from '../src/app.ts';
 import { decrypt } from '../src/crypto/case-keys.ts';
 import { openDb } from '../src/db/index.ts';
+import { AppError } from '../src/errors.ts';
 import type { Sealer } from '../src/seal/index.ts';
 
 const webhookFixture = JSON.parse(
   readFileSync(new URL('fixtures/webhook.json', import.meta.url), 'utf8'),
 );
+const telegramPage = readFileSync(new URL('fixtures/telegram-post.html', import.meta.url));
 const db = openDb(':memory:');
 const masterKey = randomBytes(32);
 // Stands in for the M1 sealer (tested in seal.test.ts): records each call, then seals or fails the TSA like §12.5
@@ -35,6 +37,11 @@ const { app, sweep } = createApp({
   notaryOrigin: 'http://notary.localhost',
   verifyOrigin: 'http://verify.localhost',
   xApiHost: 'x.com',
+  // witness/fetch is tested in policy.test.ts
+  fetchWitness: async (url) => {
+    if (url.includes('blocked')) throw new AppError('WITNESS_HOST_BLOCKED');
+    return telegramPage;
+  },
   webhookSecret: 'w'.repeat(32),
   production: false,
   logLevel: 'silent',
@@ -343,4 +350,40 @@ it('seals intake from four fields only, and the sweep retries the TSA (SPEC §5.
   tsaUp = true;
   await sweep();
   expect((await call('GET', `/captures/${held.captureId}`)).json.status).toBe('sealed');
+});
+
+it('seals a public Telegram post in the request, and rejects a missing one (SPEC §5.2, §11.3)', async () => {
+  const caseId = (
+    await call('POST', '/cases', {
+      consent: true,
+      safety: { sharedPassword: false, hisEmailOrPhone: false, safeNow: true },
+    })
+  ).json.id;
+  const post = (targetUrl: string) =>
+    call('POST', `/cases/${caseId}/captures`, { mode: 'witness', targetUrl });
+  const count = () => (db.prepare('SELECT COUNT(*) AS n FROM captures').get() as { n: number }).n;
+
+  expect((await post('https://t.me/durov/575')).json.error.code).toBe('TARGET_URL_INVALID');
+  const before = count();
+  const blocked = await post('https://t.me/s/blocked/1');
+  expect([blocked.status, blocked.json.error.code]).toEqual([400, 'WITNESS_HOST_BLOCKED']);
+  expect(count()).toBe(before); // a failed fetch stores nothing
+
+  const ok = (await post('https://t.me/s/durov/575')).json;
+  expect(ok).toMatchObject({ status: 'sealed', sealId: `seal-${ok.captureId}` });
+  const missing = (await post('https://t.me/s/durov/123')).json;
+  expect(missing).toMatchObject({ status: 'rejected', rejectReason: 'POLICY_ID_MISMATCH' });
+  const rows = db
+    .prepare('SELECT mode, status, revealed_enc FROM captures WHERE id IN (?, ?)')
+    .all(ok.captureId, missing.captureId) as {
+    mode: string;
+    status: string;
+    revealed_enc: Buffer | null;
+  }[];
+  expect(rows.map((r) => [r.mode, r.status, r.revealed_enc === null])).toEqual(
+    expect.arrayContaining([
+      ['witness', 'sealed', false],
+      ['witness', 'rejected', true],
+    ]),
+  );
 });

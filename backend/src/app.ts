@@ -14,6 +14,7 @@ import type { Db } from './db/index.ts';
 import { errorHandler } from './errors.ts';
 import { keysRouter } from './keys/routes.ts';
 import type { Sealer } from './seal/index.ts';
+import type { FetchWitness } from './witness/fetch.ts';
 import { webhook } from './webhook/routes.ts';
 
 export interface AppDeps {
@@ -25,6 +26,7 @@ export interface AppDeps {
   xApiHost: string | undefined;
   webhookSecret: string;
   seal: Sealer;
+  fetchWitness: FetchWitness;
   production: boolean;
   logLevel: string;
 }
@@ -94,6 +96,7 @@ export function createApp(deps: AppDeps) {
       status,
       notaryOrigin,
       xApiHost,
+      fetchWitness: deps.fetchWitness,
     }),
     bundlesRouter(db, masterKey, auth.require, deps.verifyOrigin),
     keysRouter(db),

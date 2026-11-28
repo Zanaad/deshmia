@@ -7,11 +7,12 @@ import {
   X_POST_URL,
   type CaptureStatusResponse,
   type CaseDetailResponse,
-  type CreateIntakeCaptureResponse,
   type CreateMpcTlsCaptureResponse,
+  type CreateSealedCaptureResponse,
 } from '@deshmia/shared/api-types';
 import { INTAKE_MAX_BYTES, INTAKE_MEDIA_TYPES, PLATFORMS } from '@deshmia/shared/bundle';
 import { sha256Hex } from '@deshmia/shared/canonical';
+import { TELEGRAM_POST_URL } from '@deshmia/shared/telegram-post';
 import { api, ApiError } from '../api.ts';
 import { runPlugin } from '../capture/runPlugin.ts';
 import { DividerTabs } from '../components/DividerTabs.tsx';
@@ -25,6 +26,9 @@ const MAX_MS = 12 * 60_000;
 // Windows browsers report .zip files under the legacy type
 const mediaTypeOf = (file: File) =>
   file.type === 'application/x-zip-compressed' ? 'application/zip' : file.type;
+// Links copied from Telegram lack the /s/ of the public web view the API fetches
+const publicTelegramUrl = (url: string) =>
+  url.replace(/^https:\/\/t\.me\/(?!s\/)/, 'https://t.me/s/');
 
 export function Component() {
   const { t } = useTranslation();
@@ -111,7 +115,30 @@ export function Component() {
     });
   }
 
-  async function sealFile() {
+  // Witness and intake seal in the request; a pending result waits on the TSA (SPEC §12.5)
+  async function sealNow(step: string, body: () => Promise<object>) {
+    setRunning(true);
+    say(step);
+    let result: CreateSealedCaptureResponse;
+    try {
+      result = await api<CreateSealedCaptureResponse>(`/cases/${c.id}/captures`, await body());
+    } catch (err) {
+      return failWith(err);
+    }
+    if (result.status !== 'pending') return settle(result);
+    say('timestamp');
+    poll(result.captureId);
+  }
+
+  function sealTelegram() {
+    setError(undefined);
+    setLog([]);
+    const targetUrl = publicTelegramUrl(url);
+    if (!TELEGRAM_POST_URL.test(targetUrl)) return setError('errors.targetUrlInvalid');
+    void sealNow('fetching', async () => ({ mode: 'witness', targetUrl }));
+  }
+
+  function sealFile() {
     setError(undefined);
     setLog([]);
     if (!file) return;
@@ -120,25 +147,14 @@ export function Component() {
       return setError('capture.file.badType');
     }
     if (file.size < 1 || file.size > INTAKE_MAX_BYTES) return setError('capture.file.badSize');
-    setRunning(true);
-    say('hashing');
-    let result: CreateIntakeCaptureResponse;
-    try {
-      // Only hash, size, type and platform leave this browser; the name is never read (inv. 14)
-      const fileSha256 = await sha256Hex(new Uint8Array(await file.arrayBuffer()));
-      result = await api<CreateIntakeCaptureResponse>(`/cases/${c.id}/captures`, {
-        mode: 'intake',
-        fileSha256,
-        sizeBytes: file.size,
-        mediaType,
-        platform,
-      });
-    } catch (err) {
-      return failWith(err);
-    }
-    if (result.status !== 'pending') return settle(result);
-    say('timestamp'); // the TSA is retried each minute (SPEC §12.5)
-    poll(result.captureId);
+    // Only hash, size, type and platform leave this browser; the name is never read (inv. 14)
+    void sealNow('hashing', async () => ({
+      mode: 'intake',
+      fileSha256: await sha256Hex(new Uint8Array(await file.arrayBuffer())),
+      sizeBytes: file.size,
+      mediaType,
+      platform,
+    }));
   }
 
   return (
@@ -177,8 +193,30 @@ export function Component() {
         </p>
       )}
 
+      {/* A public page: no client account is touched, so defer cases need no risk tick */}
       {minor === false && tab === 'telegram' && (
-        <p className="muted">{t('capture.telegramLater')}</p>
+        <>
+          <label>
+            {t('capture.url')}
+            <input
+              type="url"
+              value={url}
+              placeholder="https://t.me/…/…"
+              onChange={(e) => setUrl(e.target.value.trim())}
+              disabled={running}
+            />
+          </label>
+          <p>
+            <button
+              type="button"
+              className="primary"
+              disabled={running || !url}
+              onClick={sealTelegram}
+            >
+              {t('capture.start')}
+            </button>
+          </p>
+        </>
       )}
 
       {minor === false && tab === 'x' && (
@@ -251,7 +289,7 @@ export function Component() {
               type="button"
               className="primary"
               disabled={running || !file}
-              onClick={() => void sealFile()}
+              onClick={sealFile}
             >
               {t('capture.file.seal')}
             </button>
