@@ -37,13 +37,66 @@
       },
       "signature": {
         "name": "Nënshkrimi",
-        "check": "nënshkrimi i ASTRA-s mbi përmbajtjen është i vlefshëm"
+        "check": "nënshkrimi mbi përmbajtjen përputhet me çelësin në skedar"
       },
       "time": {
         "name": "Koha",
         "check": "një autoritet i pavarur i vulës kohore konfirmon kur u vulos"
       }
+    },
+    "samples": {
+      "title": "Provo një shembull:",
+      "intact": "Shembull i paprekur",
+      "edited": "Shembull i ndryshuar",
+      "foreign-key": "Shembull me çelës të huaj",
+      "intake": "Shembull skedari",
+      "intakeFile": "Kontrollo me skedarin e shembullit"
+    },
+    "demoKey": "Ky është një shembull i vulosur me çelësin demonstrues të ASTRA-s, jo një regjistrim i vërtetë.",
+    "drop": "Lësho këtu një skedar .deshmia, ose zgjidh një.",
+    "notRevealed": "Nuk u zbulua",
+    "notRevealedNone": "Asgjë nuk u mbajt fshehur.",
+    "dirs": {
+      "sent": "dërguar",
+      "recv": "marrë"
+    },
+    "openssl": "Kontrollo vulën kohore me OpenSSL",
+    "export": "Eksporto skedarët për OpenSSL",
+    "file": {
+      "check": "Skedari origjinal (opsional)",
+      "intro": "Zgjidh skedarin origjinal për të kontrolluar që është ai që u vulos. Ai nuk ngarkohet.",
+      "match": "PËRPUTHET",
+      "noMatch": "NUK PËRPUTHET",
+      "matchNote": "Ky është skedari që u vulos.",
+      "noMatchNote": "Ky nuk është skedari që u vulos."
     }
+  },
+  "certificate": {
+    "title": "Certifikatë e një regjistrimi të vulosur",
+    "intro": "Kjo certifikatë përshkruan një regjistrim të vulosur nga Dëshmia. Skedari .deshmia është vetë regjistrimi; kushdo mund ta kontrollojë në adresën më poshtë.",
+    "record": "Regjistrimi",
+    "content": "Përmbajtja",
+    "seal": "Vula",
+    "keyId": "Çelësi",
+    "thumbprint": "Gjurma e çelësit (RFC 7638)",
+    "check": "Si ta kontrollosh këtë regjistrim",
+    "checkOnline": "Hap këtë adresë dhe zgjidh skedarin .deshmia. Ai kontrollohet në shfletues dhe nuk ngarkohet.",
+    "checkOpenssl": "Ose kontrollo vulën kohore në mënyrë të pavarur me OpenSSL:",
+    "page": "Faqja {{n}} nga {{total}}"
+  },
+  "trust": {
+    "mpc-tls": "Vërtetuar në burim",
+    "witness": "Marrë nga një faqe publike",
+    "intake": "Pranuar nga ASTRA"
+  },
+  "platforms": {
+    "whatsapp": "WhatsApp",
+    "viber": "Viber",
+    "instagram": "Instagram",
+    "facebook": "Facebook",
+    "tiktok": "TikTok",
+    "telegram": "Telegram",
+    "other": "Tjetër"
   },
   "quickExit": {
     "close": "Mbyll"
@@ -156,7 +209,7 @@
       "safeNow": "A është ajo në një vend të sigurt tani?"
     },
     "create": "Krijo rastin",
-    "caution": "Regjistrimi tani mund ta alarmojë personin tjetër. Nëse postimi është publik, përdor mundësinë e lidhjes publike. Përndryshe, mendo ta regjistrosh më vonë nga një mjedis më i sigurt.",
+    "caution": "Regjistrimi tani mund ta alarmojë personin tjetër. Nëse postimi është publik, përdor mundësinë e lidhjes publike, ose vulos si skedar një pamje ekrani që sjell ajo. Përndryshe, mendo ta regjistrosh më vonë nga një mjedis më i sigurt.",
     "openCase": "Hap rastin"
   },
   "caseDetail": {
@@ -167,9 +220,11 @@
     "target": "Postimi",
     "status": "Gjendja",
     "openRecord": "Hap regjistrimin",
+    "file": "Skedar",
     "modes": {
       "mpc-tls": "Postim me hyrje (X)",
-      "witness": "Lidhje publike (Telegram)"
+      "witness": "Lidhje publike (Telegram)",
+      "intake": "Skedar nga klientja"
     },
     "statuses": {
       "pending": "në proces",
@@ -184,7 +239,16 @@
     "under18Stop": "Mos e regjistro këtë. Raportoje te njësia e policisë për krimin kibernetik dhe te linja kombëtare. Dëshmia nuk do ta ruajë.",
     "tabs": {
       "x": "Postim me hyrje (X)",
-      "telegram": "Lidhje publike (kanal Telegram)"
+      "telegram": "Lidhje publike (kanal Telegram)",
+      "file": "Skedar nga klientja"
+    },
+    "file": {
+      "choose": "Skedari",
+      "platform": "Nga vjen",
+      "note": "Skedari mbetet në këtë kompjuter. Dërgohet dhe vuloset vetëm gjurma e tij. Ruaje origjinalin bashkë me rastin.",
+      "badType": "Ky lloj skedari nuk mund të vuloset. Përdor PNG, JPEG, WebP, PDF, tekst të thjeshtë ose ZIP.",
+      "badSize": "Skedari është bosh ose më i madh se 50 MB.",
+      "seal": "Vulos skedarin"
     },
     "telegramLater": "Lidhjet publike të Telegram-it do të jenë të disponueshme në një version të mëvonshëm.",
     "understand": "E kuptoj rrezikun",
@@ -200,6 +264,8 @@
       "waiting": "në pritje të shfletuesit të regjistrimit",
       "proving": "duke vërtetuar",
       "received": "u mor",
+      "hashing": "duke llogaritur gjurmën",
+      "timestamp": "në pritje të autoritetit të vulës kohore",
       "sealed": "u vulos"
     }
   },
@@ -207,6 +273,7 @@
     "deferCaution": "Mos ia dërgo këtë regjistrim në telefon ose email. Mbaje te ASTRA.",
     "caseCode": "Kodi i rastit",
     "downloadBundle": "Shkarko paketën (.deshmia)",
+    "downloadCertificate": "Shkarko certifikatën (PDF)",
     "fields": {
       "post_id": "ID e postimit",
       "author_id": "ID e autorit",
@@ -218,7 +285,11 @@
       "channel": "Kanali",
       "author_name": "Autori",
       "posted_at": "Postuar më",
-      "post_text": "Teksti"
+      "post_text": "Teksti",
+      "file_sha256": "Gjurma e skedarit (SHA-256)",
+      "size_bytes": "Madhësia (bajt)",
+      "media_type": "Lloji i skedarit",
+      "platform": "Nga"
     },
     "proves": {
       "title": "Çfarë vërteton ky regjistrim",
@@ -227,6 +298,10 @@
         "Përmbajtja nuk ka ndryshuar që nga vulosja.",
         "Ajo ekzistonte jo më vonë se koha e vulës kohore.",
         "Verifikuesi i ASTRA-s mori pjesë si dëshmitar."
+      ],
+      "intake": [
+        "ASTRA mori një skedar me pikërisht këtë përmbajtje jo më vonë se koha e vulës kohore.",
+        "Skedari nuk ka ndryshuar që atëherë."
       ]
     },
     "notProves": {
@@ -236,6 +311,11 @@
         "Që llogaria i përket një personi të caktuar.",
         "Asgjë brenda bisedave në Viber, WhatsApp ose Telegram privat.",
         "Që postimi shkeli një ligj të caktuar."
+      ],
+      "intake": [
+        "Nga vjen skedari.",
+        "Që biseda ose pamja e ekranit është e vërtetë.",
+        "Kush e shkroi."
       ]
     }
   }

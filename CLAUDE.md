@@ -40,7 +40,8 @@ docker compose up --build -d
 11. No client names anywhere.
 12. Under-18 answer yes: nothing is captured or stored (SPEC §17.3).
 13. The backend never generates a signing key itself and won't start without one (SPEC §12.2).
+14. Intake: the file's bytes never leave the browser. The API receives only its hash, size, type and platform (SPEC §5.4).
 
 ## Out of scope
 
-Other platforms (Instagram, Facebook, TikTok, Viber, WhatsApp, private Telegram), mobile apps, media downloads, blockchain/IPFS, multiple NGOs/roles/registration/SSO, AI features, takedown requests, anything not in SPEC.
+Other platforms as capture sources (Instagram, Facebook, TikTok, Viber, WhatsApp, private Telegram; a client's file from any of them can be sealed with intake), mobile apps, media downloads, blockchain/IPFS, multiple NGOs/roles/registration/SSO, AI features, takedown requests, anything not in SPEC.

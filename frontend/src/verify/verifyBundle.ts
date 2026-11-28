@@ -14,13 +14,15 @@ export interface Verification {
   steps: { name: StepName; ok: boolean | null }[]; // null: not run, the file did not parse
   bundle?: Bundle;
   time?: TsaInfo;
+  keyId?: string; // the keys.json entry that matched step 3
 }
 
-const fromB64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+export const fromB64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
 // Step 2 also re-derives: the body matches its hash, and an X post's fields match the body (SPEC §13.1)
 async function bodyConsistent(bundle: Bundle): Promise<boolean> {
   const { manifest } = bundle;
+  if (manifest.mode === 'intake') return true; // no response: only the file's hash is sealed (SPEC §5.4)
   const body = fromB64(manifest.response.body_b64);
   if ((await sha256Hex(body)) !== manifest.response.body_sha256) return false;
   if (manifest.mode !== 'mpc-tls') return true; // witness fields: M5
@@ -58,6 +60,15 @@ function readToken(bundle: Bundle): TsaInfo | undefined {
   }
 }
 
+// Optional File check for intake bundles; never part of INTACT/BROKEN (SPEC §15)
+export async function fileMatches(
+  bundle: Bundle,
+  bytes: Uint8Array<ArrayBuffer>,
+): Promise<boolean> {
+  const { manifest } = bundle;
+  return manifest.mode === 'intake' && (await sha256Hex(bytes)) === manifest.fields.file_sha256;
+}
+
 export async function verifyBundle(text: string, keys: KeysJson): Promise<Verification> {
   let parsed;
   try {
@@ -79,17 +90,18 @@ export async function verifyBundle(text: string, keys: KeysJson): Promise<Verifi
   // The signer window uses the TSA-signed time, not the editable gen_time field
   const at = Date.parse(token?.genTime ?? bundle.timestamp.gen_time);
   const thumbprint = await rfc7638Thumbprint(bundle.public_key_jwk);
+  const signer = keys.keys.find(
+    (k) =>
+      k.thumbprint === thumbprint &&
+      Date.parse(k.valid_from) <= at &&
+      (k.valid_to === null || at <= Date.parse(k.valid_to)),
+  );
 
   const results: Record<StepName, boolean> = {
     format: true,
     integrity:
       (await sha256Hex(bytes)) === bundle.manifest_sha256 && (await bodyConsistent(bundle)),
-    signer: keys.keys.some(
-      (k) =>
-        k.thumbprint === thumbprint &&
-        Date.parse(k.valid_from) <= at &&
-        (k.valid_to === null || at <= Date.parse(k.valid_to)),
-    ),
+    signer: signer !== undefined,
     signature: await signatureValid(bundle, bytes),
     time:
       token !== undefined &&
@@ -103,5 +115,6 @@ export async function verifyBundle(text: string, keys: KeysJson): Promise<Verifi
     steps: STEPS.map((name) => ({ name, ok: results[name] })),
     bundle,
     time: token,
+    keyId: signer?.key_id,
   };
 }

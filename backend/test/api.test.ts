@@ -8,25 +8,34 @@ import type { CreateMpcTlsCaptureResponse } from '@deshmia/shared/api-types';
 import { createApp } from '../src/app.ts';
 import { decrypt } from '../src/crypto/case-keys.ts';
 import { openDb } from '../src/db/index.ts';
+import type { Sealer } from '../src/seal/index.ts';
 
 const webhookFixture = JSON.parse(
   readFileSync(new URL('fixtures/webhook.json', import.meta.url), 'utf8'),
 );
-const sealed: string[] = [];
 const db = openDb(':memory:');
 const masterKey = randomBytes(32);
-const { app } = createApp({
+// Stands in for the M1 sealer (tested in seal.test.ts): records each call, then seals or fails the TSA like §12.5
+const sealed: string[] = [];
+let tsaUp = true;
+const seal: Sealer = async (captureId) => {
+  sealed.push(captureId);
+  if (!tsaUp) {
+    db.prepare('UPDATE captures SET tsa_attempts = tsa_attempts + 1 WHERE id = ?').run(captureId);
+    return { status: 'pending' };
+  }
+  db.prepare("UPDATE captures SET status = 'sealed' WHERE id = ?").run(captureId);
+  return { status: 'sealed', sealId: `seal-${captureId}` };
+};
+const { app, sweep } = createApp({
   db,
   masterKey,
+  seal,
   appOrigin: 'http://app.localhost',
   notaryOrigin: 'http://notary.localhost',
+  verifyOrigin: 'http://verify.localhost',
   xApiHost: 'x.com',
   webhookSecret: 'w'.repeat(32),
-  // Records what reaches the sealer; sealing itself is covered in seal.test.ts
-  seal: async (captureId: string) => {
-    sealed.push(captureId);
-    return { status: 'pending' };
-  },
   production: false,
   logLevel: 'silent',
 });
@@ -263,4 +272,75 @@ it('gates the verifier per SPEC §7: session once, then verifier and proxy, unti
   const noHost = captureTokens(db, undefined);
   expect(noHost.check(`/t/${fourth.token}/session`)).toBe(true);
   expect(noHost.check(`/t/${fourth.token}/proxy?token=x.com`)).toBe(false);
+});
+
+it('seals intake from four fields only, and the sweep retries the TSA (SPEC §5.4, §12.5)', async () => {
+  const caseId = (
+    await call('POST', '/cases', {
+      consent: true,
+      safety: { sharedPassword: true, hisEmailOrPhone: false, safeNow: true },
+    })
+  ).json.id;
+  const file = {
+    mode: 'intake',
+    fileSha256: 'a'.repeat(64),
+    sizeBytes: 1234,
+    mediaType: 'image/png',
+    platform: 'whatsapp',
+  };
+  const post = (body: unknown, id = caseId) => call('POST', `/cases/${id}/captures`, body);
+
+  // A file name, an uppercase hash, an unlisted type, an empty or oversized file
+  for (const bad of [
+    { ...file, fileName: 'ana.png' },
+    { ...file, fileSha256: 'A'.repeat(64) },
+    { ...file, mediaType: 'image/gif' },
+    { ...file, sizeBytes: 0 },
+    { ...file, sizeBytes: 50 * 1024 * 1024 + 1 },
+  ]) {
+    expect((await post(bad)).json.error.code).toBe('VALIDATION');
+  }
+  expect((await post(file, 'nope')).json.error.code).toBe('NOT_FOUND');
+
+  const ok = (await post(file)).json;
+  expect(ok).toEqual({
+    captureId: expect.any(String),
+    status: 'sealed',
+    rejectReason: null,
+    sealId: `seal-${ok.captureId}`,
+  });
+  const row = db
+    .prepare('SELECT mode, target_url, revealed_enc, received_at FROM captures WHERE id = ?')
+    .get(ok.captureId) as {
+    mode: string;
+    target_url: string;
+    revealed_enc: Buffer;
+    received_at: string;
+  };
+  expect(row).toMatchObject({ mode: 'intake', target_url: `urn:sha256:${'a'.repeat(64)}` });
+  const { wrapped_key } = db.prepare('SELECT wrapped_key FROM cases WHERE id = ?').get(caseId) as {
+    wrapped_key: Buffer;
+  };
+  const stored = decrypt(decrypt(masterKey, wrapped_key, caseId), row.revealed_enc, ok.captureId);
+  expect(JSON.parse(stored.toString('utf8'))).toEqual({
+    mode: 'intake',
+    fields: {
+      file_sha256: 'a'.repeat(64),
+      size_bytes: 1234,
+      media_type: 'image/png',
+      platform: 'whatsapp',
+    },
+    not_revealed: [],
+    captured_at: row.received_at,
+  });
+
+  // Both TSAs down: pending, never expired; the next sweep seals it
+  tsaUp = false;
+  const held = (await post({ ...file, fileSha256: 'b'.repeat(64) })).json;
+  expect(held.status).toBe('pending');
+  await sweep();
+  expect((await call('GET', `/captures/${held.captureId}`)).json.status).toBe('pending');
+  tsaUp = true;
+  await sweep();
+  expect((await call('GET', `/captures/${held.captureId}`)).json.status).toBe('sealed');
 });

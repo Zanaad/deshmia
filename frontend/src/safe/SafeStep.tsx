@@ -7,8 +7,7 @@ import '@fontsource/ibm-plex-sans/400.css';
 import '@fontsource/ibm-plex-sans/600.css';
 import '../styles/tokens.css';
 import '../styles/global.css';
-import i18n from 'i18next';
-import '../i18n/index.ts';
+import { applyLang, LANGS, type Lang } from '../i18n/index.ts';
 import { QuickExit } from '../components/QuickExit.tsx';
 import { Sheet } from '../components/Sheet.tsx';
 
@@ -20,16 +19,9 @@ const CONTACTS: { key: string; number: string | null }[] = [
   { key: 'astra', number: null },
 ];
 
-const LANGS = [
-  ['sq', 'SQ'],
-  ['en', 'EN'],
-] as const;
-type Lang = (typeof LANGS)[number][0];
-
 const fromUrl = new URLSearchParams(location.search).get('lang');
-const initial: Lang = LANGS.find(([code]) => code === fromUrl)?.[0] ?? 'sq';
-void i18n.changeLanguage(initial);
-document.documentElement.lang = initial;
+const initial: Lang = LANGS.find((code) => code === fromUrl) ?? 'sq';
+applyLang(initial);
 
 function List({ k }: { k: string }) {
   const { t } = useTranslation();
@@ -47,8 +39,7 @@ function SafeStep() {
   const [lang, setLang] = useState<Lang>(initial);
 
   function switchTo(code: Lang) {
-    void i18n.changeLanguage(code);
-    document.documentElement.lang = code;
+    applyLang(code);
     // In-page switch: no reload, no request, and no extra history entry
     history.replaceState(null, '', `?lang=${code}`);
     setLang(code);
@@ -58,7 +49,7 @@ function SafeStep() {
     <Sheet>
       <QuickExit />
       <nav aria-label={t('safe.language')}>
-        {LANGS.map(([code, label]) => (
+        {LANGS.map((code) => (
           <button
             key={code}
             type="button"
@@ -66,7 +57,7 @@ function SafeStep() {
             onClick={() => switchTo(code)}
             style={{ marginRight: 'var(--space-1)', fontWeight: lang === code ? 600 : 400 }}
           >
-            {label}
+            {code.toUpperCase()}
           </button>
         ))}
       </nav>

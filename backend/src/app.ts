@@ -21,6 +21,7 @@ export interface AppDeps {
   masterKey: Buffer;
   appOrigin: string;
   notaryOrigin: string;
+  verifyOrigin: string;
   xApiHost: string | undefined;
   webhookSecret: string;
   seal: Sealer;
@@ -29,7 +30,7 @@ export interface AppDeps {
 }
 
 export function createApp(deps: AppDeps) {
-  const { db, masterKey, appOrigin, notaryOrigin, xApiHost } = deps;
+  const { db, masterKey, seal, appOrigin, notaryOrigin, xApiHost } = deps;
   const app = express();
   app.set('trust proxy', 1); // only Caddy reaches the api (SPEC §20.1); rate limits need the client IP
 
@@ -77,23 +78,33 @@ export function createApp(deps: AppDeps) {
     db,
     masterKey,
     tokens,
-    seal: deps.seal,
+    seal,
     secret: deps.webhookSecret,
     xApiHost,
   });
   app.use(
     authRouter(db, auth, tokens),
     casesRouter(db, masterKey, auth.require),
-    capturesRouter({ db, requireSession: auth.require, tokens, status, notaryOrigin, xApiHost }),
-    bundlesRouter(db, masterKey, auth.require),
+    capturesRouter({
+      db,
+      masterKey,
+      seal,
+      requireSession: auth.require,
+      tokens,
+      status,
+      notaryOrigin,
+      xApiHost,
+    }),
+    bundlesRouter(db, masterKey, auth.require, deps.verifyOrigin),
     keysRouter(db),
     hook.router,
   );
   app.use(errorHandler);
-  // The 1-minute sweep: expiry, old sessions, and the TSA retry (SPEC §5.3, §12.5)
+  // The 1-minute sweep: expiry, old sessions, and the TSA retry for every mode (SPEC §5.3, §12.5).
+  // It returns the retry, so tests can await it
   const sweep = () => {
     status.sweep();
-    void hook.retry();
+    return hook.retry();
   };
   return { app, sweep };
 }

@@ -1,10 +1,15 @@
 // Seal detail, .deshmia bundle and PDF certificate downloads (SPEC §8)
 import { Router, type RequestHandler } from 'express';
-import type { RecommendedMode, SealResponse } from '@deshmia/shared/api-types';
+import {
+  certificateQuery,
+  type RecommendedMode,
+  type SealResponse,
+} from '@deshmia/shared/api-types';
 import type { Bundle } from '@deshmia/shared/bundle';
 import { decrypt } from '../crypto/case-keys.ts';
 import { auditor, type Db } from '../db/index.ts';
-import { AppError, notImplemented } from '../errors.ts';
+import { AppError, parse } from '../errors.ts';
+import { certificatePdf } from '../pdf/certificate.ts';
 
 interface SealRow {
   manifest_jcs: string;
@@ -54,7 +59,12 @@ export function bundleBuilder(db: Db, masterKey: Buffer) {
   };
 }
 
-export function bundlesRouter(db: Db, masterKey: Buffer, requireSession: RequestHandler): Router {
+export function bundlesRouter(
+  db: Db,
+  masterKey: Buffer,
+  requireSession: RequestHandler,
+  verifyOrigin: string,
+): Router {
   const sealFor = bundleBuilder(db, masterKey);
   const audit = auditor(db);
   const find = (id: unknown) => {
@@ -89,6 +99,15 @@ export function bundlesRouter(db: Db, masterKey: Buffer, requireSession: Request
       .send(JSON.stringify(bundle));
   });
 
-  router.get('/seals/:id/certificate.pdf', notImplemented); // M7
+  router.get('/seals/:id/certificate.pdf', requireSession, async (req, res) => {
+    const { lang } = parse(certificateQuery, req.query);
+    const { bundle, caseCode, recommendedMode } = find(req.params.id);
+    const pdf = await certificatePdf({ bundle, caseCode, recommendedMode, lang, verifyOrigin });
+    audit(req.caseworkerId!, 'certificate.download', String(req.params.id));
+    res
+      .attachment(`${bundle.manifest.protocol_no.replaceAll('/', '-')}.pdf`)
+      .type('application/pdf')
+      .send(Buffer.from(pdf));
+  });
   return router;
 }

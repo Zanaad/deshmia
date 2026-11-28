@@ -1,1 +1,16 @@
-{ "keys": [] }
+{
+  "keys": [
+    {
+      "key_id": "demo-2026-11",
+      "thumbprint": "yPR6bu0aKR0QFk8nmkVjjFnhTX-ugRi1kptCuHlDGRQ",
+      "jwk": {
+        "kty": "EC",
+        "x": "jWCHlyKiD5zHEeWcxfP6d6XWquArkcZllWw0fZnC0Vw",
+        "y": "6d4WOKAkNJIAs2fG1wg9nh4SMF0Z5-k5yZbv0H6L95M",
+        "crv": "P-256"
+      },
+      "valid_from": "2026-11-27T22:00:14.000Z",
+      "valid_to": "2026-11-27T22:02:14.000Z"
+    }
+  ]
+}

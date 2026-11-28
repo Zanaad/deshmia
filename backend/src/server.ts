@@ -1,4 +1,4 @@
-// Starts the API: env, DB, signing key check, the 1-minute sweep, port 3000
+// Starts the API: env, DB, signing key check, the sealer, the 1-minute sweep, port 3000
 import { createApp } from './app.ts';
 import { config } from './config.ts';
 import { openDb } from './db/index.ts';
@@ -20,11 +20,12 @@ const { app, sweep } = createApp({
   masterKey: config.DESHMIA_MASTER_KEY,
   appOrigin: config.APP_ORIGIN,
   notaryOrigin: config.NOTARY_ORIGIN,
+  verifyOrigin: config.VERIFY_ORIGIN,
   xApiHost: config.X_API_HOST,
   webhookSecret: config.WEBHOOK_SECRET,
   seal,
   production: config.NODE_ENV === 'production',
   logLevel: config.NODE_ENV === 'test' ? 'silent' : 'info',
 });
-setInterval(() => sweep(), 60_000);
+setInterval(() => void sweep(), 60_000);
 app.listen(3000);

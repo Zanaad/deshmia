@@ -57,7 +57,45 @@ const witnessManifest = z.strictObject({
   not_revealed: z.tuple([]),
 });
 
-export const manifestSchema = z.discriminatedUnion('mode', [mpcTlsManifest, witnessManifest]);
+// SPEC §5.4: a client's file, of which only the hash and these facts are sealed
+export const INTAKE_MEDIA_TYPES = [
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+  'application/pdf',
+  'text/plain',
+  'application/zip',
+] as const;
+export const PLATFORMS = [
+  'whatsapp',
+  'viber',
+  'instagram',
+  'facebook',
+  'tiktok',
+  'telegram',
+  'other',
+] as const;
+export const INTAKE_MAX_BYTES = 50 * 1024 * 1024;
+
+export const intakeFields = z.strictObject({
+  file_sha256: hex64,
+  size_bytes: z.number().int().min(1).max(INTAKE_MAX_BYTES),
+  media_type: z.enum(INTAKE_MEDIA_TYPES),
+  platform: z.enum(PLATFORMS),
+});
+
+const intakeManifest = z.strictObject({
+  ...chainFields,
+  mode: z.literal('intake'),
+  fields: intakeFields,
+  not_revealed: z.tuple([]),
+});
+
+export const manifestSchema = z.discriminatedUnion('mode', [
+  mpcTlsManifest,
+  witnessManifest,
+  intakeManifest,
+]);
 export type Manifest = z.infer<typeof manifestSchema>;
 
 export const ecPublicJwkSchema = z.strictObject({
@@ -80,6 +118,10 @@ export const bundleSchema = z.strictObject({
   public_key_jwk: ecPublicJwkSchema,
 });
 export type Bundle = z.infer<typeof bundleSchema>;
+
+// SPEC §15: the TSA check anyone can run, shown on the verify page and the PDF
+export const opensslVerifyCommand = (manifestSha256: string) =>
+  `openssl ts -verify -digest ${manifestSha256} -in timestamp.tsr -CAfile cacert.pem`;
 
 // keys.json and GET /keys (SPEC §13.2)
 export const keysJsonSchema = z.object({

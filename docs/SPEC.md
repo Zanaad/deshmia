@@ -2,7 +2,7 @@
 
 Source of truth for **what** to build. CLAUDE.md holds the rules for how. `docs/PLAN.md` holds the per-milestone plans. Where this spec and the upstream TLSNotary source disagree, the source wins: stop and report.
 
-**Terms.** *Caseworker*: ASTRA staff, the only user account. *Client*: the person whose abuse is documented, never named. *Case*: one client's captures, identified by a code like `PR-7Q4K`. *Capture*: one attempt to record one post (§5.3). *Seal*: a capture turned into a signed, timestamped, chained record. *Bundle*: the `.deshmia` file a seal produces (§13). *Capture token*: a one-time secret that authorises one mpc-tls capture.
+**Terms.** *Caseworker*: ASTRA staff, the only user account. *Client*: the person whose abuse is documented, never named. *Case*: one client's captures, identified by a code like `PR-7Q4K`. *Capture*: one attempt to record one post or one client file (§5.3). *Seal*: a capture turned into a signed, timestamped, chained record. *Bundle*: the `.deshmia` file a seal produces (§13). *Capture token*: a one-time secret that authorises one mpc-tls capture.
 
 ## 1. Architecture
 
@@ -143,7 +143,19 @@ pending ──webhook ok──▶ sealed
    └─console reports plugin error──▶ abandoned
 ```
 
-Witness captures go straight to `sealed` or `rejected`.
+Witness and intake captures go straight to `sealed` or `rejected`, unless the TSA retry (§12.5) holds them `pending`.
+
+### 5.4 intake (a file the client brought)
+
+For screenshots, chat exports and PDFs, e.g. from Viber, WhatsApp or private chats. **The file's bytes never leave the caseworker's browser** (CLAUDE.md invariant 14); ASTRA keeps the original in its own case storage, next to the bundle.
+
+1. Under-18 question (§17.3). Yes → stop; the file is not even hashed.
+2. Tab "File from the client": a file input and a platform select. The browser checks type and size, then computes SHA-256 with WebCrypto. The file name is never read.
+3. `POST /cases/:id/captures { mode: "intake", fileSha256, sizeBytes, mediaType, platform }`. The API seals in the same request and returns the status.
+
+Limits: `mediaType` is `image/png`, `image/jpeg`, `image/webp`, `application/pdf`, `text/plain` or `application/zip`; size 1 B–50 MB (WebCrypto hashes in memory); `platform` is `whatsapp`, `viber`, `instagram`, `facebook`, `tiktok`, `telegram` or `other`. No file name and no free text: both often carry names (invariant 11). Offered on `defer` cases without the risk tick: it touches no client account.
+
+**Trust ladder**, shown on the seal sheet and the verifier: `mpc-tls` "Proven at source", `witness` "Fetched from a public page", `intake` "Received by ASTRA".
 
 ## 6. The deshmia-x plugin
 
@@ -217,7 +229,7 @@ JSON in and out. Bodies are validated by the zod schemas in `shared/src/api-type
 | `GET /cases` | session | — | `{ cases: [{ id, code, createdAt, sealCount, lastSealAt, lastProtocolNo }] }` |
 | `POST /cases` | session | `{ consent: true, safety: { sharedPassword, hisEmailOrPhone, safeNow } }` (booleans) | `{ id, code, recommendedMode: "mpc-tls" \| "defer" }` |
 | `GET /cases/:id` | session | — | `{ id, code, recommendedMode, captures: [{ id, mode, status, targetUrl, createdAt, rejectReason?, sealId? }] }` |
-| `POST /cases/:id/captures` | session | `{ mode, targetUrl }` | mpc-tls: `{ captureId, token, verifierUrl, proxyUrl, expiresAt }`. witness: `{ captureId, status, sealId?, rejectReason? }` |
+| `POST /cases/:id/captures` | session | `{ mode, targetUrl }`; intake: `{ mode, fileSha256, sizeBytes, mediaType, platform }` (§5.4) | mpc-tls: `{ captureId, token, verifierUrl, proxyUrl, expiresAt }`. witness and intake: `{ captureId, status, sealId?, rejectReason? }` |
 | `GET /captures/:id` | session | — | `{ status, rejectReason?, sealId? }` |
 | `POST /captures/:id/abandon` | session | `{ reason }` (≤ 200 chars) | `204` |
 | `GET /seals/:id` | session | — | `{ id, protocolNo, caseCode, mode, manifest, tsaGenTime, keyId }` |
@@ -276,8 +288,8 @@ CREATE TABLE cases (
 );
 CREATE TABLE captures (
   id TEXT PRIMARY KEY, case_id TEXT NOT NULL REFERENCES cases(id),
-  mode TEXT NOT NULL CHECK (mode IN ('mpc-tls','witness')),
-  target_url TEXT NOT NULL,
+  mode TEXT NOT NULL CHECK (mode IN ('mpc-tls','witness','intake')),
+  target_url TEXT NOT NULL,            -- intake: urn:sha256:<hex>
   status TEXT NOT NULL CHECK (status IN ('pending','sealed','rejected','expired','abandoned')),
   server_name TEXT, verifier_session_id TEXT,
   revealed_enc BLOB,                   -- §12.3
@@ -372,7 +384,7 @@ Steps 1–6 run under one in-process mutex.
 5. In one transaction: assign `protocol_no`, insert the seal, set the capture to `sealed`.
 6. Delete the temp files.
 
-If both TSAs fail: stay `pending`, increment `tsa_attempts`, retry each minute. After 10 attempts, reject with `TSA_UNAVAILABLE`.
+If both TSAs fail: stay `pending`, increment `tsa_attempts`, retry each minute. After 10 attempts, reject with `TSA_UNAVAILABLE`. The retry (`webhook/routes.ts`, run by the 1-minute sweep) covers every mode: it picks `pending` captures with `tsa_attempts > 0` and `revealed_enc` set. `revealed_enc` holds the manifest content without the chain fields, so the retry decrypts it and seals again. Every mode stores that same shape.
 
 ## 13. Formats
 
@@ -417,6 +429,8 @@ If both TSAs fail: stay `pending`, increment `tsa_attempts`, retry each minute. 
 
 **Witness:** `mode: "witness"`, `server_name: "t.me"`, `request: { method: "GET", url }`. `response` holds `status`, `body_b64` (HTML ≤ 2 MB) and `body_sha256`. `fields` holds `channel`, `post_id`, `author_name`, `posted_at`, `post_text` and `media_urls`. `not_revealed: []`.
 
+**Intake:** `mode: "intake"`, no `server_name`, `request` or `response`. `fields` holds `file_sha256`, `size_bytes`, `media_type` and `platform` (§5.4). `not_revealed: []`. `captured_at` is when ASTRA received the hash.
+
 ### 13.2 keys.json
 
 ```json
@@ -444,11 +458,13 @@ A pure function returning one result per step. The page shows every step's line.
 4. **Signature:** WebCrypto ECDSA P-256 / SHA-256 over the canonical bytes.
 5. **Time:** the TSA token's message imprint equals `manifest_sha256`. Show `genTime` and the TSA name.
 
-`INTACT` only if all five pass, otherwise `BROKEN` with the first failing step. The page also shows `not_revealed`, the protocol number and `openssl ts -verify -digest <manifest_sha256> -in timestamp.tsr -CAfile <tsa ca>`, plus an "Export files for OpenSSL" button (TSA response + canonical manifest).
+`INTACT` only if all five pass, otherwise `BROKEN` with the first failing step.
+
+**File (intake only, optional):** the person drops the original file next to the bundle. The page hashes it locally and shows `✓ MATCH` or `✕ NO MATCH` ("This is not the file that was sealed") against `fields.file_sha256`. It never changes `INTACT`/`BROKEN`, which is about the record. The page also shows `not_revealed`, the protocol number and `openssl ts -verify -digest <manifest_sha256> -in timestamp.tsr -CAfile <tsa ca>`, plus an "Export files for OpenSSL" button (TSA response + canonical manifest).
 
 ## 16. PDF certificate (`pdf/certificate.ts`)
 
-A4, pdf-lib + fontkit, with embedded IBM Plex Sans and Mono subsets for Latin. `lang` is `sq` or `en` (default `en`), with strings from `shared/src/i18n`.
+A4, pdf-lib + fontkit, with IBM Plex Sans (400, 600) and Mono (400) embedded as subsets from IBM's full TTFs in `backend/src/pdf/fonts/` (Latin, Latin Extended and Cyrillic; OFL). `lang` is any of `LANGS` (default `en`), with strings from `shared/src/i18n`.
 
 Contents: title, protocol number, case code, mode, server name, every `fields` value, `manifest_sha256` in groups of 4, TSA name and time, key ID and thumbprint, a QR code to `VERIFY_ORIGIN`, the OpenSSL command, and the proves / does-not-prove text (§17.3). Long text continues on page 2.
 
@@ -478,7 +494,7 @@ Contents: title, protocol number, case code, mode, server name, every `fields` v
   - Broken: a 400 ms crack stroke, halves shift 3 px apart, color switches to `--broken`.
   - Reduced motion: final states only.
 - **Quick exit:** on every console route. Esc twice within 1 s, or "Close" at top right, clears sessionStorage and calls `location.replace(VITE_QUICK_EXIT_URL)`. Auto-lock after 5 minutes idle (logout → `/login`).
-- **Language switch** at top right, `SQ | EN`, stored in localStorage (inside try/catch).
+- **Language switch** at top right, `SQ | EN | MK | BCMS`, stored in localStorage (inside try/catch). `LANGS` in `shared/src/api-types.ts` is the one list. `mk` is Macedonian (Cyrillic); `bcms` is one Bosnian/Croatian/Montenegrin/Serbian locale in Latin script, ijekavian. `<html lang>` and the PDF use `HTML_LANG`, which tags `bcms` as `hbs` (BCP 47). Staff are addressed formally; the safe page speaks to the woman informally, in feminine forms.
 
 ### 17.3 Screens and copy
 
@@ -489,15 +505,17 @@ Calm, short, procedural. Never "victim"; use "client" or "person".
 3. **New case:**
    - Consent: "The client agreed to this capture and knows what will be stored."
    - Questions: "Does anyone else know the password to her account?", "Does the other person control her email or phone number?", "Is she somewhere safe right now?"
-   - On `defer`, show in `--caution`: "Capturing now may alert the other person. If the post is public, use the public link option. Otherwise, consider capturing later from a safer setup."
+   - On `defer`, show in `--caution`: "Capturing now may alert the other person. If the post is public, use the public link option, or seal a screenshot she brings as a file. Otherwise, consider capturing later from a safer setup."
 4. **Case detail:** capture rows with status words, and "New capture".
 5. **Capture:**
    - First "Does this content show a person under 18?". On yes: "Do not capture this. Report it to the police cybercrime unit and the national hotline. Dëshmia will not store it."
-   - Then the tabs "Logged-in post (X)" and "Public link (Telegram channel)": URL field, Start, and a live mono log (`waiting for capture browser … proving … received … sealed`).
+   - Then the tabs "Logged-in post (X)" and "Public link (Telegram channel)": URL field, Start, and a live mono log (`waiting for capture browser … proving … received … sealed`). A third tab, "File from the client", per §5.4.
    - Rejections show the error's sentence.
 6. **Seal:** the record sheet with the stamp, fields, hash and TSA time; "Download certificate (PDF)" with a language picker; "Download bundle (.deshmia)". Then:
    - **What this record proves.** The named server sent this content to the capture session. The content has not changed since sealing. It existed no later than the timestamp time. ASTRA's verifier took part as a witness.
    - **What it does not prove.** Who physically typed the post. That the account belongs to a specific person. Anything inside Viber, WhatsApp or private Telegram chats. That the post broke a specific law.
+   - **Intake records instead:** *proves* ASTRA received a file with exactly this content no later than the timestamp time, and it has not changed since. *Does not prove* where the file came from, that the chat or screenshot is genuine, or who wrote it.
+   - The trust label (§5.4) sits under the mode.
    - On a `defer` case, in `--caution`: "Don't send this record to her phone or email. Keep it at ASTRA."
 7. **Verify:** an in-tray drop zone ("Drop a .deshmia file here"), then the stamp (`intact`/`broken`), the five step lines, the fields (changed ones highlighted), `not_revealed`, the protocol no. and the OpenSSL commands. Sample links when `VITE_SHOW_SAMPLES=true`.
 
@@ -508,7 +526,7 @@ For a person whose partner checks her phone, search history and call log, and ma
 - **Host:** `SAFE_HOST` serves only `safe.html`, a separate Vite entry, so console and verifier code never load there.
 - **Disguise:** a neutral tab title and inline icon, so a history entry looks ordinary. `QuickExit` (Esc twice or "Close") is on the page.
 - **Leaves nothing:** no cookies, no local or session storage, no forms, no requests after load (the language switch is in-page and uses `history.replaceState`). Caddy sends `Cache-Control: no-store`. One line says that no website can fully hide a visit on a device someone else checks.
-- **Language:** `?lang=` (`sq` default, or `en`), both complete.
+- **Language:** `?lang=` (`sq` default, or `en`, `mk`, `bcms`), all complete.
 - **Sections:** in danger now (emergency numbers first); signs of escalating control; reaching ASTRA without a trace in the call log; your evidence can live with ASTRA, not on your phone (sealed records of public posts; notes for private chats); small safety steps.
 - **Contacts:** phone numbers and ASTRA's contact text come only from §23. Until then they render as a visible "to be confirmed" placeholder; none are invented.
 
@@ -520,7 +538,7 @@ The never-break rules are in CLAUDE.md. Concrete settings:
 - **CSP** (production frontend build): `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' <API_ORIGIN>; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`.
 - **Safe host:** the same headers, `Cache-Control: no-store`, and the CSP above with `connect-src 'none'` and `form-action 'none'`.
 - **CORS:** only `APP_ORIGIN`, with credentials.
-- **Rate limits:** login 5/min/IP; capture creation 20/h per caseworker; witness 10/h per caseworker; `/auth/capture-token` 60/min/IP.
+- **Rate limits:** login 5/min/IP; capture creation 20/h per caseworker; witness 10/h per caseworker; intake 30/h per caseworker; `/auth/capture-token` 60/min/IP.
 - **Logs:** redact `X-Forwarded-Uri` (it contains tokens).
 
 ## 19. Configuration (`.env.example`)
@@ -600,7 +618,8 @@ EC2 `t3.medium`, Ubuntu 24.04, `eu-central-1`. Port 22 open to team IPs only; 80
 | `crypto/case-keys` | Wrap/unwrap round-trip; wrong AAD fails |
 | `captures/tokens` + `/auth/capture-token` | Each §7 row, plus expiry and consumption |
 | `witness/fetch` | Blocks `127.0.0.1`, `169.254.169.254`, `10.0.0.1` and off-list redirects; size and timeout limits |
-| `verifyBundle` | Intact passes; one changed byte in `full_text` fails step 2; foreign key fails 3; bad signature fails 4; wrong TSA token fails 5 |
+| `verifyBundle` | Intact passes; one changed byte in `full_text` fails step 2; foreign key fails 3; bad signature fails 4; wrong TSA token fails 5; an intake manifest passes step 1 and one with a file name fails it; the File check matches the original and not a one-byte change |
+| intake captures | Validation (hash, type, size, unknown keys such as a file name); `revealed_enc` holds only the four fields; the sweep retry seals a `pending` capture |
 | Stamp | Each state renders; reduced motion has no animation |
 
 ## 22. Milestones
@@ -612,11 +631,13 @@ EC2 `t3.medium`, Ubuntu 24.04, `eu-central-1`. Port 22 open to team IPs only; 80
 - **M2 Verifier page v0.** `verifyBundle` (steps 1–5, without field re-derivation) and a plain `/verify`. *Check:* an M1 bundle is INTACT; an edited one is BROKEN at step 2.
 - **M2b Safe first step (Case 1).** §17.4 and `QuickExit` (without auto-lock). *Check:* on `info.localhost` the title is neutral, nothing is stored or requested after load, Esc twice leaves and Back does not return, both languages render, and Caddy sends `Cache-Control: no-store`.
 - **M3 Auth, cases, captures, token gate, webhook, policy.** Needs `webhook.json`. *Check:* the §21 tests pass; with a local verifier, each §7 row behaves as specified.
+- **M3c Sealed intake.** §5.4, the intake manifest, the third capture tab, the trust label and the verifier's File check. The TSA retry is M3b's, which covers intake too. *Check:* a PNG seals in the browser, the request carries only the four fields, and the downloaded bundle is INTACT with ✓ MATCH for the original.
 - **M4 Plugin.** Needs `x-post-response.json` + notes. Adds field re-derivation to step 2. *Check:* a real X post seals end to end locally.
 - **M5 Witness mode.** Needs `telegram-post.html`. *Check:* a real public `t.me/s/...` post seals; the blocked-IP tests pass.
 - **M6 Console UI.** Screens 1–6, stamp, i18n (`en` and `sq` complete), quick exit, auto-lock. *Check:* the full mpc-tls flow in the browser with the stamp animation.
 - **M7 PDF + verifier polish.** The certificate in `sq` and `en`; verify screen with stamp states and the field diff. *Check:* the PDF renders ë and ç; the QR opens the verifier.
-- **M8 Demo assets.** `make-samples.ts` writes three bundles to `frontend/public/samples/`: one intact, one with "I know where you work" changed to "I know you work hard" in `full_text`, and one signed with a throwaway key. *Check:* INTACT, BROKEN at step 2, BROKEN at step 3.
+- **M7b Macedonian and BCMS.** `mk` and `bcms` everywhere `sq` and `en` are: console, verify page, safe page, PDF. One `LANGS` list; the full Plex TTFs in the PDF. *Check:* all four locale files have the same keys; every screen and the PDF render in all four with no missing glyphs.
+- **M8 Demo assets.** `make-samples.ts` writes three bundles to `frontend/public/samples/`: one intact, one with "I know where you work" changed to "I know you work hard" in `full_text`, and one signed with a throwaway key. Plus `intake.deshmia` with its original `intake.txt`. *Check:* INTACT, BROKEN at step 2, BROKEN at step 3; the intake sample is INTACT and ✓ MATCH with `intake.txt`.
 
 Polish, only on request: a public chain-head page, a Discord DM plugin.
 
@@ -633,5 +654,5 @@ Polish, only on request: a public chain-head page, a Discord DM plugin.
 | First caseworker | Demo | `docker compose run --rm api npm run create-caseworker -- <name>` |
 | DNS | Deploy | A records for `app.`, `api.`, `notary.`, `verify.` → the EC2 IP |
 | Neutral domain | Deploy | Register a domain for `SAFE_HOST` that names neither ASTRA nor Dëshmia; point it at the EC2 IP |
-| Safe-page contacts | M2b demo | Verified emergency, police and helpline numbers per country, and ASTRA's SOS line and contact text → `CONTACTS` in `frontend/src/safe/SafeStep.tsx` |
-| Language review | M2b demo | A native speaker checks the `sq` strings |
+| Safe-page contacts | M2b demo | Verified emergency, police and helpline numbers per country (incl. North Macedonia, Serbia, Bosnia and Herzegovina, Croatia, Montenegro), and ASTRA's SOS line and contact text → `CONTACTS` in `frontend/src/safe/SafeStep.tsx` |
+| Language review | M2b demo / M7b | Native speakers check the `sq`, `mk` and `bcms` strings, first the safe page and the proves / does-not-prove text |

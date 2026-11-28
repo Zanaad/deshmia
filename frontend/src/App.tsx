@@ -12,7 +12,7 @@ import {
 import { ApiError } from './api.ts';
 import { QuickExit } from './components/QuickExit.tsx';
 import { Sheet } from './components/Sheet.tsx';
-import { LANGS, type Lang } from './i18n/index.ts';
+import { applyLang, LANGS, type Lang } from './i18n/index.ts';
 import { Verify } from './routes/Verify.tsx';
 
 function ConsoleLayout() {
@@ -21,8 +21,7 @@ function ConsoleLayout() {
   const [lang, setLang] = useState(i18n.language as Lang);
 
   function switchTo(code: Lang) {
-    void i18n.changeLanguage(code);
-    document.documentElement.lang = code;
+    applyLang(code);
     setLang(code);
     try {
       localStorage.setItem('lang', code);
