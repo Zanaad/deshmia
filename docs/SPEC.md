@@ -35,13 +35,13 @@ X cookies exist only in the capture profile. Revealed content exists only in the
 
 ## 2. Hosts and origins
 
-| Variable        | Production                                              | Local                     | Serves                                           |
-| --------------- | ------------------------------------------------------- | ------------------------- | ------------------------------------------------ |
-| `APP_ORIGIN`    | `https://app.deshmia.org`                               | `http://app.localhost`    | Console                                          |
-| `API_ORIGIN`    | `https://api.deshmia.org`                               | `http://api.localhost`    | API (the console uses `<APP_ORIGIN>/api`, §17.1) |
-| `NOTARY_ORIGIN` | `https://notary.deshmia.org`                            | `http://notary.localhost` | Verifier behind the token gate                   |
-| `VERIFY_ORIGIN` | `https://verify.deshmia.org`                            | `http://verify.localhost` | Public verifier (same frontend build)            |
-| `SAFE_HOST`     | a neutral domain naming neither ASTRA nor Dëshmia (§23) | `http://info.localhost`   | The sticker maker (§17.4)                        |
+| Variable        | Production                                              | Local                       | Serves                                           |
+| --------------- | ------------------------------------------------------- | --------------------------- | ------------------------------------------------ |
+| `APP_ORIGIN`    | `https://app.deshmia.org`                               | `http://app.localhost`      | Console                                          |
+| `API_ORIGIN`    | `https://api.deshmia.org`                               | `http://api.localhost`      | API (the console uses `<APP_ORIGIN>/api`, §17.1) |
+| `NOTARY_ORIGIN` | `https://notary.deshmia.org`                            | `http://notary.localhost`   | Verifier behind the token gate                   |
+| `VERIFY_ORIGIN` | `https://verify.deshmia.org`                            | `http://verify.localhost`   | Public verifier (same frontend build)            |
+| `SAFE_HOST`     | a neutral domain naming neither ASTRA nor Dëshmia (§23) | `http://stickers.localhost` | The sticker maker (§17.4)                        |
 
 `NOTARY_ORIGIN` must be `http(s)://`: the extension turns `https:` into `wss` and anything else into `ws`. Chrome resolves `*.localhost` to 127.0.0.1. Local Caddy serves plain HTTP on port 80.
 
@@ -584,7 +584,7 @@ Contents: title, protocol number, case code, mode, server name, every `fields` v
   - Broken: a 400 ms crack stroke, halves shift 3 px apart, color switches to `--broken`.
   - Reduced motion: final states only.
 - **Quick exit:** on the console it is the "Sign out" button: it, or Esc twice within 1 s, clears sessionStorage, logs out and replaces the page with `/login`, which shows no case data. Auto-lock does the same after 5 minutes idle. On the sticker maker, Esc twice resets it to an empty page (§17.4).
-- **Language menu** at top right on the console and verify pages (the sticker maker has a plain select): a globe with the current code, opening a list of codes and native names with a tick (no flags: Albanian and BCMS span several countries). Stored in localStorage (inside try/catch), except on the safe page. `LANGS` in `shared/src/api-types.ts` is the one list. `mk` is Macedonian (Cyrillic); `bcms` is one Bosnian/Croatian/Montenegrin/Serbian locale in Latin script, ijekavian. `<html lang>` and the PDF use `HTML_LANG`, which tags `bcms` as `hbs` (BCP 47). Staff are addressed formally; the safe page speaks to the woman informally, in feminine forms.
+- **Language menu** at top right on the console and verify pages (the sticker maker has a plain select): a globe with the current code, opening a list of codes and native names with a tick (no flags: Albanian and BCMS span several countries). English by default. Stored in localStorage (inside try/catch), except on the safe page. `LANGS` in `shared/src/api-types.ts` is the one list. `mk` is Macedonian (Cyrillic); `bcms` is one Bosnian/Croatian/Montenegrin/Serbian locale in Latin script, ijekavian. `<html lang>` and the PDF use `HTML_LANG`, which tags `bcms` as `hbs` (BCP 47). Staff are addressed formally; the safe page speaks to the woman informally, in feminine forms.
 
 ### 17.3 Screens and copy
 
@@ -723,7 +723,7 @@ EC2 `t3.medium`, Ubuntu 24.04, `eu-central-1`. Port 22 open to team IPs only; 80
 
 - **M0 Scaffold (full skeleton).** Every folder and file in §4 exists with a one-line purpose comment. Every §8 endpoint is registered and returns 501, except `/health` and the deny-all `/auth/capture-token` stub. Every route renders as an empty page. Also: Compose, Caddyfile with all four hosts, `.env.example`, `tokens.css`, fonts. _Check:_ compose up locally; `http://api.localhost/health` is ok; a stubbed endpoint returns 501; every route renders.
 - **M1 Seal core.** `shared/` (bundle, canonical, tsa, jwk), keygen and create-caseworker, case keys, `seal/*`, bundle endpoint, driven from a `manifest.json` fixture written from §13.1. _Check:_ the §21 tests for these modules pass, including the tamper test.
-- **M2 Verifier page v0 and safe first step (Case 1).** `verifyBundle` (steps 1–5, without field re-derivation) and a plain `/verify`; §17.4 and `QuickExit` (without auto-lock). _Check:_ an M1 bundle is INTACT; an edited one is BROKEN at step 2; on `info.localhost` the title is neutral, nothing is stored or requested after load, Esc twice leaves and Back does not return, both languages render, and Caddy sends `Cache-Control: no-store`.
+- **M2 Verifier page v0 and safe first step (Case 1).** `verifyBundle` (steps 1–5, without field re-derivation) and a plain `/verify`; §17.4 and `QuickExit` (without auto-lock). _Check:_ an M1 bundle is INTACT; an edited one is BROKEN at step 2; on `SAFE_HOST` the title is neutral, nothing is stored or requested after load, Esc twice leaves and Back does not return, both languages render, and Caddy sends `Cache-Control: no-store`.
 - **M3 Auth, cases, captures, token gate, webhook, policy, sealed intake.** Needs `webhook.json`. Includes §5.4, the intake manifest, the third capture tab, the trust label, the verifier's File check and the TSA retry (§12.5, every mode). _Check:_ the §21 tests pass; with a local verifier, each §7 row behaves as specified; a PNG seals in the browser, the request carries only the four fields, and the downloaded bundle is INTACT with ✓ MATCH for the original.
 - **M4 Plugin.** Needs `x-post-response.json` + notes. Adds field re-derivation to step 2. _Check:_ a real X post seals end to end locally.
 - **M5 Witness mode.** Needs `telegram-post.html`. _Check:_ a real public `t.me/s/...` post seals; the blocked-IP tests pass.

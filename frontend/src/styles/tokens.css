@@ -1,19 +1,22 @@
-/* "Protokoll" design tokens (SPEC §17.2) */
+/* Staff and verify pages: light, calm, one indigo accent (SPEC §17.2) */
 :root {
   --paper: #f4f1ea;
   --sheet: #fbfaf6;
   --rule: #d9d3c7;
   --edge: #8a8478;
-  --ink: #1b1f24;
-  --ink-muted: #5b6169;
+  --ink: #1a1d2b;
+  --ink-muted: #5c6276;
   --stamp: #1e4ba8;
-  --intact: #1e6b3a;
-  --broken: #a3261b;
-  --caution: #7a5a00;
-  /* Derived shades: input fields, the stamp on hover, table heads */
+  --intact: #15803d;
+  --broken: #c62828;
+  --caution: #a15c07;
+  /* Derived shades: input fields, the accent on hover and as a tint, card shadow */
   --field: #ffffff;
   --stamp-dark: #173b84;
+  --stamp-soft: #e8edf7;
   --paper-deep: #ece7dc;
+  --shadow: 0 1px 2px rgba(26, 29, 43, 0.04), 0 8px 24px rgba(26, 29, 43, 0.06);
+  --radius: 10px;
 
   --font-serif: 'Source Serif 4', Georgia, serif;
   --font-sans: 'IBM Plex Sans', system-ui, sans-serif;

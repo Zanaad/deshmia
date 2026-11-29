@@ -1,4 +1,4 @@
-// Loads the shared translations: sq by default, en as fallback (SPEC §17.2)
+// Loads the shared translations: en by default and as fallback (SPEC §17.2)
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import { HTML_LANG, LANGS, type Lang } from '@deshmia/shared/api-types';
@@ -13,9 +13,9 @@ export { LANGS, type Lang };
 function savedLang(): Lang {
   try {
     const saved = localStorage.getItem('lang');
-    return LANGS.find((l) => l === saved) ?? 'sq';
+    return LANGS.find((l) => l === saved) ?? 'en';
   } catch {
-    return 'sq';
+    return 'en';
   }
 }
 
