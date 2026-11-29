@@ -544,6 +544,31 @@ body {
   font-size: 18px;
   font-weight: 700;
 }
+/* Title and X stay at the top while the help page scrolls */
+.stickers .help-head {
+  position: sticky;
+  top: -24px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: -24px -24px 0;
+  padding: 24px 24px 8px;
+  background: var(--sk-card);
+}
+.stickers .help-head h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.stickers .close-x {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 18px;
+  line-height: 1;
+}
 .stickers .help-page h3 {
   margin: 4px 0 0;
   font-size: 17px;

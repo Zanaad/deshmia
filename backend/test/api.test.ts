@@ -465,10 +465,9 @@ it('her sticker pack adds files, links and alerts to its own case, and shows not
     call(method, path, body, { ...her, ...extra });
   const url = { url: 'https://mobile.x.com/a/status/1' };
 
-  // A typed pack that doesn't exist opens nothing; the one her browser just named opens a case
-  expect((await as('POST', '/client/uploads/link', url)).json.error.code).toBe('PACK_NOT_FOUND');
+  // A malformed pack opens nothing; a new one opens a case
   expect((await as('POST', '/client/uploads/link', url, { 'X-Pack': 'bad' })).status).toBe(400);
-  expect((await as('POST', '/client/uploads/link', url, { 'X-Pack-New': '1' })).status).toBe(204);
+  expect((await as('POST', '/client/uploads/link', url)).status).toBe(204);
   expect((await call('POST', '/packs/find', { pack }, { Cookie: '' })).status).toBe(401);
   const { caseId } = (await call('POST', '/packs/find', { pack })).json as { caseId: string };
   expect(
@@ -546,7 +545,7 @@ it('her sticker pack adds files, links and alerts to its own case, and shows not
   // Danger: the alert at once, her location right after; staff see it, she can't read alerts
   const { id } = (await as('POST', '/client/alert', {})).json;
   const where = { lat: 41.9981, lng: 21.4254, accuracy: 30 };
-  const otherPack = { 'X-Pack': 'ZZZZ-2222', 'X-Pack-New': '1' };
+  const otherPack = { 'X-Pack': 'ZZZZ-2222' };
   expect((await as('POST', `/client/alert/${id}/location`, where, otherPack)).status).toBe(404);
   expect((await as('POST', `/client/alert/${id}/location`, where)).status).toBe(204);
   expect((await as('GET', '/alerts')).status).toBe(401);

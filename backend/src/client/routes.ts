@@ -107,7 +107,7 @@ export function clientAccess(deps: ClientDeps) {
   const alertLimit = limit(60_000, 5, 'case');
   const newPackLimit = limit(24 * 3600_000, 5); // per device (IP): new packs open new cases
 
-  // Her pack, from the headers. A pack her browser just named opens a case "from the sticker page"
+  // Her pack, from the header. An unknown pack opens a case "from the sticker page"
   const requirePack: RequestHandler = (req, res, next) => {
     const headers = parse(packHeaders, req.headers);
     const codeHash = sha256Hex(headers['x-pack']);
@@ -116,7 +116,6 @@ export function clientAccess(deps: ClientDeps) {
       req.clientCaseId = found.case_id;
       return next();
     }
-    if (!headers['x-pack-new']) throw new AppError('PACK_NOT_FOUND');
     newPackLimit(req, res, (err?: unknown) => {
       if (err) return next(err);
       // Two of her first sends may both arrive here: the second joins the first one's case

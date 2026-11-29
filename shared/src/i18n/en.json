@@ -3,7 +3,6 @@
     "login": "Sign in",
     "register": "Case register",
     "newCase": "New case",
-    "caseDetail": "Case",
     "capture": "Capture a post",
     "seal": "Sealed record",
     "verify": "Verify a record",
@@ -15,7 +14,6 @@
   },
   "verify": {
     "intro": "Choose a .deshmia file. It is checked in this browser and is not uploaded anywhere.",
-    "choose": "Record file",
     "keysUnavailable": "ASTRA's public keys could not be loaded, so the record cannot be checked. Reload the page and try again.",
     "intact": "INTACT",
     "broken": "BROKEN",
@@ -486,14 +484,6 @@
     "BA": "Bosnia and Herzegovina",
     "ME": "Montenegro",
     "HR": "Croatia"
-  },
-  "linkPlatforms": {
-    "x": "X",
-    "telegram": "Telegram",
-    "instagram": "Instagram",
-    "facebook": "Facebook",
-    "tiktok": "TikTok",
-    "other": "Other"
   },
   "alerts": {
     "title": "DANGER: a client pressed the danger button",

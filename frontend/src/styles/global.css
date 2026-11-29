@@ -17,24 +17,21 @@ body {
 h1,
 h2,
 h3 {
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   font-weight: 600;
   line-height: 1.25;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
   margin: 0;
 }
 
 h1 {
-  font-size: 32px;
+  font-size: 30px;
   margin-bottom: var(--space-1);
 }
 
-/* Sections are ruled off like pages of a register */
 h2 {
-  font-size: 22px;
+  font-size: 20px;
   margin: var(--space-4) 0 var(--space-2);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--rule);
 }
 
 h3 {
@@ -59,13 +56,11 @@ a:hover {
   outline-offset: 2px;
 }
 
-/* Field labels: small, set like the column heads of a register */
 label {
   display: block;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
-  letter-spacing: 0.02em;
-  color: var(--ink-muted);
+  color: var(--ink);
 }
 
 label:has(input[type='checkbox'], input[type='radio']) {
@@ -104,8 +99,10 @@ select {
   color: var(--ink);
   background: var(--field);
   border: 1px solid var(--edge);
-  border-radius: 2px;
-  transition: border-color 120ms;
+  border-radius: 8px;
+  transition:
+    border-color 120ms,
+    box-shadow 120ms;
 }
 
 input:hover,
@@ -116,6 +113,8 @@ select:hover {
 input:focus,
 select:focus {
   border-color: var(--stamp);
+  box-shadow: 0 0 0 3px var(--stamp-soft);
+  outline: none;
 }
 
 select {
@@ -148,7 +147,7 @@ input[type='file']::file-selector-button {
   color: var(--ink);
   background: var(--field);
   border: 1px solid var(--edge);
-  border-radius: 2px;
+  border-radius: 8px;
   cursor: pointer;
 }
 
@@ -178,11 +177,12 @@ button {
   color: var(--ink);
   background: var(--field);
   border: 1px solid var(--edge);
-  border-radius: 2px;
+  border-radius: 8px;
   cursor: pointer;
   transition:
     background 120ms,
-    border-color 120ms;
+    border-color 120ms,
+    box-shadow 120ms;
 }
 
 button:hover {
@@ -202,6 +202,7 @@ button.primary {
   color: var(--sheet);
   background: var(--stamp);
   border-color: var(--stamp);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--stamp) 30%, transparent);
 }
 
 button.primary:hover {
@@ -226,10 +227,10 @@ button[aria-pressed='true'] {
 }
 
 fieldset {
-  border: 0;
-  border-top: 1px solid var(--rule);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
   margin: var(--space-3) 0;
-  padding: var(--space-3) 0 0;
+  padding: var(--space-2) var(--space-3) var(--space-1);
 }
 
 legend {
@@ -261,7 +262,7 @@ pre.mono {
   margin: var(--space-3) 0;
   padding: var(--space-2);
   background: var(--paper);
-  border-left: 2px solid var(--stamp);
+  border-radius: 8px;
   white-space: pre-wrap;
 }
 
@@ -298,12 +299,12 @@ li::marker {
   font-size: 18px;
 }
 
-/* An aside in the margin of the page */
+/* An aside: a soft tinted box */
 .note {
   padding: 12px var(--space-2);
   color: var(--ink-muted);
   background: var(--paper);
-  border-left: 2px solid var(--edge);
+  border-radius: 8px;
 }
 
 /* Safe page phone numbers: one ruled row each */
@@ -330,17 +331,16 @@ li::marker {
   font-weight: 600;
 }
 
-/* A status, set like a small rubber stamp: word plus glyph, never color alone */
+/* A status pill: word plus glyph, never color alone */
 .tag {
   display: inline-block;
-  padding: 1px 8px;
-  font-family: var(--font-mono);
+  padding: 2px 10px;
   font-size: 12px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-weight: 600;
   white-space: nowrap;
-  border: 1px solid currentColor;
-  border-radius: 2px;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-radius: 999px;
 }
 
 /* The verify page's in-tray */
@@ -356,12 +356,16 @@ li::marker {
   color: var(--ink-muted);
   text-align: center;
   background: var(--paper);
-  border: 1px dashed var(--edge);
-  border-radius: 2px;
+  border: 2px dashed var(--edge);
+  border-radius: var(--radius);
+  transition:
+    border-color 120ms,
+    background 120ms;
 }
 
 .dropzone:hover {
-  border-color: var(--stamp);
+  border-color: var(--ink-muted);
+  background: var(--paper-deep);
 }
 
 .visually-hidden {
@@ -373,9 +377,13 @@ li::marker {
   white-space: nowrap;
 }
 
-/* Console header: a ruled bar the width of the page, content aligned with the sheet */
+/* Console header: a white bar the width of the page, content aligned with the sheet */
 .header {
-  background: var(--sheet);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: color-mix(in srgb, var(--sheet) 90%, transparent);
+  backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--rule);
 }
 
@@ -384,7 +392,7 @@ li::marker {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1) var(--space-3);
-  max-width: 840px;
+  max-width: 1040px;
   min-height: 64px;
   margin: 0 auto;
   padding: var(--space-1) var(--space-2);
@@ -403,17 +411,26 @@ li::marker {
   gap: var(--space-2);
 }
 
-.header-nav a {
-  padding: 4px 0;
-  color: var(--ink-muted);
-  text-decoration: none;
-  border-bottom: 2px solid transparent;
+.header-nav {
+  gap: 4px;
 }
 
-.header-nav a:hover,
-.header-nav a.active {
+.header-nav a {
+  padding: 6px 12px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  text-decoration: none;
+  border-radius: 999px;
+}
+
+.header-nav a:hover {
   color: var(--ink);
-  border-bottom-color: var(--stamp);
+  background: var(--paper);
+}
+
+.header-nav a.active {
+  color: var(--stamp);
+  background: var(--stamp-soft);
 }
 
 .header-tools {
@@ -436,7 +453,7 @@ li::marker {
   list-style: none;
   cursor: pointer;
   border: 1px solid transparent;
-  border-radius: 2px;
+  border-radius: 8px;
 }
 
 .menu summary::-webkit-details-marker {
@@ -455,9 +472,11 @@ li::marker {
   display: grid;
   min-width: 200px;
   margin-top: 4px;
+  overflow: hidden;
   background: var(--sheet);
-  border: 1px solid var(--edge);
-  border-radius: 2px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
 }
 
 .menu-panel a,
@@ -518,6 +537,7 @@ li::marker {
 
 h1.mono {
   font-size: 28px;
+  font-weight: 600;
   letter-spacing: 0.02em;
 }
 
@@ -555,7 +575,7 @@ a.button {
   text-decoration: none;
   color: var(--ink);
   border: 1px solid var(--edge);
-  border-radius: 2px;
+  border-radius: 8px;
   background: var(--sheet);
 }
 
@@ -601,8 +621,7 @@ dl.record dd {
 
 dl.record dt {
   padding-right: var(--space-2);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 14px;
   color: var(--ink-muted);
 }
 
@@ -639,10 +658,11 @@ details.note ol {
 
 /* Her danger alert on staff screens (SPEC §5.6): red band under the header, word plus glyph */
 .danger-alerts {
-  max-width: 760px;
+  max-width: 1040px;
   margin: var(--space-2) auto 0;
   padding: var(--space-1) var(--space-2);
   border: 2px solid var(--broken);
+  border-radius: var(--radius);
   color: var(--broken);
   background: var(--sheet);
 }
@@ -683,6 +703,7 @@ details.note ol {
 .check-panel {
   margin-top: var(--space-2);
   padding: var(--space-2);
-  border: 1px solid var(--edge);
-  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--paper);
 }

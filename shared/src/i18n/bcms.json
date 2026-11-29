@@ -3,7 +3,6 @@
     "login": "Prijava",
     "register": "Registar slučajeva",
     "newCase": "Novi slučaj",
-    "caseDetail": "Slučaj",
     "capture": "Sačuvaj objavu",
     "seal": "Zapečaćeni zapis",
     "verify": "Provjeri zapis",
@@ -15,7 +14,6 @@
   },
   "verify": {
     "intro": "Odaberite .deshmia datoteku. Provjerava se u ovom pregledniku i ne otprema se nigdje.",
-    "choose": "Datoteka zapisa",
     "keysUnavailable": "Javni ključevi ASTRA-e nisu mogli biti učitani, pa se zapis ne može provjeriti. Ponovo učitajte stranicu i pokušajte opet.",
     "intact": "NETAKNUT",
     "broken": "OŠTEĆEN",
@@ -486,14 +484,6 @@
     "BA": "Bosna i Hercegovina",
     "ME": "Crna Gora",
     "HR": "Hrvatska"
-  },
-  "linkPlatforms": {
-    "x": "X",
-    "telegram": "Telegram",
-    "instagram": "Instagram",
-    "facebook": "Facebook",
-    "tiktok": "TikTok",
-    "other": "Drugo"
   },
   "alerts": {
     "title": "OPASNOST: klijentkinja je pritisnula dugme za opasnost",

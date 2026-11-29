@@ -28,7 +28,7 @@ import {
 
 // Language from the address only: nothing is saved in her browser
 const fromUrl = new URLSearchParams(location.search).get('lang');
-const initial: Lang = LANGS.find((code) => code === fromUrl) ?? 'sq';
+const initial: Lang = LANGS.find((code) => code === fromUrl) ?? 'en';
 applyLang(initial);
 
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp']; // sealable as intake (SPEC §5.4)
@@ -150,7 +150,7 @@ function Stickers() {
     setSelected(id);
   };
 
-  const packHeaders = { 'X-Pack': pack, 'X-Pack-New': '1' };
+  const packHeaders = { 'X-Pack': pack };
 
   // One send at a time, so her first send opens the pack before the next one arrives
   useEffect(() => {
@@ -561,7 +561,18 @@ function Stickers() {
       {secret && (
         <div className="backdrop">
           <div className="sheet help-page" role="dialog" aria-labelledby="help-title">
-            <h2 id="help-title">{t('sticker.secret.title')}</h2>
+            {/* An X as well as Esc twice: phones have no Esc key */}
+            <div className="help-head">
+              <h2 id="help-title">{t('sticker.secret.title')}</h2>
+              <button
+                type="button"
+                className="close-x"
+                aria-label={t('sticker.secret.back')}
+                onClick={reset}
+              >
+                ✕
+              </button>
+            </div>
             {asking && (
               <div className="ask" role="alert">
                 <p>{t('sticker.secret.under18')}</p>
