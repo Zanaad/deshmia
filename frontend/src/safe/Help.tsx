@@ -2,12 +2,12 @@
 import { useTranslation } from 'react-i18next';
 import { FALLBACK_EMERGENCY } from '@deshmia/shared/api-types';
 
-// Filled from SPEC §23 (verified numbers only); null renders "to be confirmed"
+// SPEC §23, for the demo: Kosovo's lines (EULEX, US Embassy) and ASTRA's SOS line; null renders "to be confirmed"
 const CONTACTS: { key: string; number: string | null }[] = [
-  { key: 'emergency', number: null },
-  { key: 'police', number: null },
-  { key: 'hotline', number: null },
-  { key: 'astra', number: null },
+  { key: 'emergency', number: '112' },
+  { key: 'police', number: '192' },
+  { key: 'hotline', number: '0800 11 112' },
+  { key: 'astra', number: '+381 11 785 0000' },
 ];
 const SECTIONS = ['signs', 'teen', 'reach', 'evidence', 'steps'];
 
@@ -33,7 +33,13 @@ export function Help() {
         {CONTACTS.map(({ key, number }) => (
           <div key={key}>
             <dt>{t(`safe.contacts.${key}`)}</dt>
-            <dd>{number ? <a href={`tel:${number}`}>{number}</a> : t('safe.toConfirm')}</dd>
+            <dd>
+              {number ? (
+                <a href={`tel:${number.replaceAll(' ', '')}`}>{number}</a>
+              ) : (
+                t('safe.toConfirm')
+              )}
+            </dd>
           </div>
         ))}
       </dl>

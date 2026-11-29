@@ -1,4 +1,4 @@
-# Dëshmia — technical spec (v2)
+# Dëshmia — technical spec
 
 Source of truth for **what** to build. CLAUDE.md holds the rules for how. `docs/PLAN.md` holds the per-milestone plans. Where this spec and the upstream TLSNotary source disagree, the source wins: stop and report.
 
@@ -158,7 +158,7 @@ Limits: `mediaType` is `image/png`, `image/jpeg`, `image/webp`, `application/pdf
 
 **Trust ladder**, shown on the seal sheet and the verifier: `mpc-tls` "Proven at source", `witness` "Fetched from a public page", `intake` "Received by ASTRA".
 
-### 5.5 Her sticker pack (M11)
+### 5.5 Her sticker pack
 
 She reaches ASTRA without asking for anything first: the sticker maker on the neutral address (§17.4) has a secret mode, and what she adds there goes to her **pack**. **She has no account and no code from ASTRA**: no username, email, phone or recovery (CLAUDE.md invariant 15).
 
@@ -168,7 +168,7 @@ She reaches ASTRA without asking for anything first: the sticker maker on the ne
 4. **Finding her.** When she gets in touch she reads the number out; the case register's "Find case" (`POST /packs/find`) opens her case.
 5. **Limits.** New packs: 5 a day per IP. Files and links: 30 a day per pack (§5.6).
 
-### 5.6 What she sends, under-18 cases, the danger button (M10b)
+### 5.6 What she sends, under-18 cases, the call button
 
 Speed over detail: she taps, sends and leaves. The caseworker sorts everything later.
 
@@ -177,14 +177,14 @@ Speed over detail: she taps, sends and leaves. The caseworker sorts everything l
    - The API seals its fingerprint as `intake` (platform `other`, "Received by ASTRA") in the same request, and stores the bytes in `client_uploads`, AES-256-GCM with the case key (aad = upload id). They are never logged; this is the one exception in invariant 14.
 2. **Her link.** "Paste a link" in the secret mode. `POST /client/uploads/link { url }` accepts http(s) only. It's stored encrypted, with a platform guessed from the host (`guessPlatform`: x, telegram, instagram, facebook, tiktok, other). Links aren't sealed on arrival: the caseworker checks them first (item 4).
 3. **Budget.** Files and links together: 30 a day per pack, so several screenshots at once fit.
-4. **"From her"** on the case page (M10c): the caseworker **checks, seals and organizes**. Each row shows the date, the type with "where it comes from", the status _new → checked → done_, and sealed or not. **Check** opens a panel:
+4. **"From her"** on the case page: the caseworker **checks, seals and organizes**. Each row shows the date, the type with "where it comes from", the status _new → checked → done_, and sealed or not. **Check** opens a panel:
    - **Content in place:** a photo as an image (`data:` URL, since the console's CSP allows no `blob:`), a `.txt` as text, a PDF or ZIP as a download (never opened in the app). A link shows the hostname alone and plainly, then the full address.
    - **Seal check:** the staff browser computes the SHA-256 of what it shows (the file bytes, or the link text) and compares it with the seal's `fields.file_sha256` (`GET /seals/:id`): "✓ Matches the seal" or "✕ Does not match", plus the protocol no. and time.
    - **Seal a link:** "Capture now" (X, Telegram) opens Capture with `?url=`. "Seal this link" (`POST /cases/:id/uploads/:uid/seal`) seals the exact address and the time as an `intake` record whose file is the link text (`text/plain`). It works once per link; its content still needs Capture or a screenshot sealed as a file.
    - **Organize:** "Where it comes from" (`SOURCES`: whatsapp, viber, instagram, facebook, tiktok, telegram, x, other), mark checked, mark done, delete.
 5. **Under 18.** A case can be marked `client_under18`. It shows a child-protection note to the caseworker (guardian or child-protection service, per ASTRA's policy and the law). Nothing else changes.
 6. **Her country.** `cases.country` (AL, XK, MK, RS, BA, ME, HR) is set by the caseworker; `EMERGENCY_NUMBERS` are filled only from §23 verified numbers, until then the case page shows "to be confirmed". The sticker page has no country, so its call button dials 112.
-7. **Call button.** In the secret mode's hidden panel (§17.4). It is a `tel:` link, so one tap opens the dialer with the number; she taps call. **A web page cannot call or send a location to the police itself.** The phone may share her location with the emergency service during the call (Advanced Mobile Location, where supported). The same tap also does `POST /client/alert` with her pack, an urgent alert for ASTRA's 24/7 duty line. Her location (`POST /client/alert/:id/location { lat, lng, accuracy }`) follows if the browser gets her permission, within 10 minutes of the alert.
+7. **Call button.** On her help page (§17.4). It is a `tel:` link, so one tap opens the dialer with the number; she taps call. **A web page cannot call or send a location to the police itself.** The phone may share her location with the emergency service during the call (Advanced Mobile Location, where supported). The same tap also does `POST /client/alert` with her pack, an urgent alert for ASTRA's 24/7 duty line. Her location (`POST /client/alert/:id/location { lat, lng, accuracy }`) follows if the browser gets her permission, within 10 minutes of the alert.
    - Alerts are stored in `danger_alerts`, the location encrypted with the case key, and deleted after 7 days.
    - Every staff screen checks `GET /alerts` every 15 s and shows unseen ones as a red band: case code, time, and coordinates as text plus a `geo:` link. The location is never sent to a map website. "Seen" is logged with who.
    - On the neutral address, `Permissions-Policy` allows `geolocation=(self)`.
@@ -234,8 +234,6 @@ The extension drops the query string from `verifierUrl` but keeps the path, and 
   respond 404
 }
 ```
-
-M3 must test that `{query}` survives the rewrite (`/verifier?sessionId=…`, `/proxy?token=…`).
 
 `GET /auth/capture-token` reads `X-Forwarded-Uri` and returns 200 or 401:
 
@@ -318,69 +316,7 @@ Envelope: `{ "error": { "code": "POLICY_MISSING_FIELD", "messageKey": "errors.po
 
 ## 10. Data model (SQLite)
 
-```sql
-PRAGMA foreign_keys = ON;
-PRAGMA journal_mode = WAL;
-
-CREATE TABLE caseworkers (
-  id TEXT PRIMARY KEY, username TEXT UNIQUE NOT NULL,
-  password_hash TEXT NOT NULL, created_at TEXT NOT NULL,
-  role TEXT NOT NULL DEFAULT 'caseworker' CHECK (role IN ('admin','caseworker')),
-  must_change_password INTEGER NOT NULL DEFAULT 0, deactivated_at TEXT
-);
-CREATE TABLE invites (
-  token_hash TEXT PRIMARY KEY,         -- SHA-256 of the link token
-  role TEXT NOT NULL CHECK (role IN ('admin','caseworker')),
-  created_by TEXT NOT NULL REFERENCES caseworkers(id),
-  created_at TEXT NOT NULL, expires_at TEXT NOT NULL, used_at TEXT
-);
-CREATE TABLE sessions (
-  id_hash TEXT PRIMARY KEY,            -- SHA-256 of the cookie value
-  caseworker_id TEXT NOT NULL REFERENCES caseworkers(id),
-  created_at TEXT NOT NULL, expires_at TEXT NOT NULL
-);
-CREATE TABLE cases (
-  id TEXT PRIMARY KEY, code TEXT UNIQUE NOT NULL,
-  created_by TEXT NOT NULL REFERENCES caseworkers(id),
-  consent_at TEXT NOT NULL,
-  safety_flags TEXT NOT NULL,          -- JSON {sharedPassword, hisEmailOrPhone, safeNow}
-  recommended_mode TEXT NOT NULL CHECK (recommended_mode IN ('mpc-tls','defer')),
-  wrapped_key BLOB NOT NULL,           -- §12.3
-  created_at TEXT NOT NULL
-);
-CREATE TABLE captures (
-  id TEXT PRIMARY KEY, case_id TEXT NOT NULL REFERENCES cases(id),
-  mode TEXT NOT NULL CHECK (mode IN ('mpc-tls','witness','intake')),
-  target_url TEXT NOT NULL,            -- intake: urn:sha256:<hex>
-  status TEXT NOT NULL CHECK (status IN ('pending','sealed','rejected','expired','abandoned')),
-  server_name TEXT, verifier_session_id TEXT,
-  revealed_enc BLOB,                   -- §12.3
-  reject_reason TEXT, tsa_attempts INTEGER NOT NULL DEFAULT 0,
-  created_at TEXT NOT NULL, received_at TEXT
-);
-CREATE TABLE capture_tokens (
-  token_hash TEXT PRIMARY KEY,
-  capture_id TEXT UNIQUE NOT NULL REFERENCES captures(id),
-  expires_at TEXT NOT NULL, session_started_at TEXT, consumed_at TEXT
-);
-CREATE TABLE signing_keys (
-  key_id TEXT PRIMARY KEY, public_jwk TEXT NOT NULL, thumbprint TEXT NOT NULL,
-  created_at TEXT NOT NULL, retired_at TEXT
-);
-CREATE TABLE seals (
-  id TEXT PRIMARY KEY, capture_id TEXT UNIQUE NOT NULL REFERENCES captures(id),
-  protocol_no TEXT UNIQUE NOT NULL,
-  manifest_jcs TEXT NOT NULL,          -- encrypted, §12.3
-  manifest_sha256 TEXT NOT NULL,
-  signature_b64 TEXT NOT NULL, key_id TEXT NOT NULL REFERENCES signing_keys(key_id),
-  tsa_name TEXT NOT NULL, tsa_response_b64 TEXT NOT NULL, tsa_gen_time TEXT NOT NULL,
-  created_at TEXT NOT NULL
-);
-CREATE TABLE audit_log (
-  id INTEGER PRIMARY KEY AUTOINCREMENT, actor TEXT NOT NULL,
-  action TEXT NOT NULL, object_id TEXT, at TEXT NOT NULL
-);
-```
+The base tables are in `backend/src/db/schema.sql`; later columns and tables are migrations in `backend/src/db/index.ts` (`user_version`). Tables: `caseworkers`, `invites`, `sessions`, `cases`, `captures`, `capture_tokens`, `signing_keys`, `seals`, `audit_log`, and for her pack `packs`, `client_uploads` and `danger_alerts`. Content (`revealed_enc`, `manifest_jcs`, her files, links and locations) is encrypted with the case key (§12.3). Secrets (sessions, invites, tokens, pack numbers) are stored as SHA-256 only.
 
 `audit_log` records logins, password changes, invites, deactivations, case and capture creation, seals, rejections and bundle/PDF downloads. It never records content.
 
@@ -392,8 +328,6 @@ The verifier's payload is `{ server_name, results, config, session: { id, ...ses
 
 - SENT: the start line (method, target) and `Host`.
 - RECV: the status line, the four revealed headers and the body. De-chunk if `transfer-encoding: chunked`. Skip zero runs where unrevealed headers were.
-
-Build the parser and its tests from `webhook.json`.
 
 ### 11.2 mpc-tls rules
 
@@ -418,7 +352,7 @@ Row IDs: 16 random bytes, lowercase hex. Case codes: `PR-` + 4 chars from `23456
 
 ### 12.2 Signing key
 
-`npm run keygen -w backend` creates an ECDSA P-256 key. It writes PKCS#8 PEM to `SIGNING_KEY_PATH` (mode 0400), inserts the JWK and its RFC 7638 thumbprint into `signing_keys` as `astra-YYYY-MM`, and prints `keys.json` (§13.2). The API refuses to start if the key is missing or doesn't match an active row (enforced from M1).
+`npm run keygen -w backend` creates an ECDSA P-256 key. It writes PKCS#8 PEM to `SIGNING_KEY_PATH` (mode 0400), inserts the JWK and its RFC 7638 thumbprint into `signing_keys` as `astra-YYYY-MM`, and prints `keys.json` (§13.2). The API refuses to start if the key is missing or doesn't match an active row.
 
 ### 12.3 Encryption at rest
 
@@ -541,7 +475,7 @@ Keygen output is committed to `frontend/public/keys.json` (§23). `GET /keys` se
 A pure function returning one result per step. The page shows every step's line.
 
 1. **Format:** parse and validate against the bundle schema.
-2. **Integrity:** recomputed `canonicalBytes(manifest)` SHA-256 equals `manifest_sha256`. From M4: `fields` re-derive from `body_b64`, and any differing field is listed.
+2. **Integrity:** recomputed `canonicalBytes(manifest)` SHA-256 equals `manifest_sha256`. `fields` re-derive from `body_b64`, and any differing field is listed.
 3. **Signer:** the RFC 7638 thumbprint of `public_key_jwk` matches a `/keys.json` entry whose validity window contains `gen_time`.
 4. **Signature:** WebCrypto ECDSA P-256 / SHA-256 over the canonical bytes.
 5. **Time:** the TSA token's message imprint equals `manifest_sha256`. Show `genTime` and the TSA name.
@@ -564,52 +498,30 @@ Contents: title, protocol number, case code, mode, server name, every `fields` v
 
 `api.ts` is a typed fetch wrapper: credentials included, and the error envelope becomes an `ApiError`. Use component state and router loaders, no state library. A 401 redirects to `/login`.
 
-### 17.2 Design system ("Protokoll": registry book + blue stamp)
+### 17.2 Design system
 
-- **Tokens:** `--paper #F4F1EA`, `--paper-deep #ECE7DC`, `--sheet #FBFAF6`, `--field #FFFFFF` (inputs), `--rule #D9D3C7` (decorative), `--edge #8A8478` (input borders), `--ink #1B1F24`, `--ink-muted #5B6169`, `--stamp #1E4BA8` (only accent; `--stamp-dark #173B84` for hover), `--intact #1E6B3A`, `--broken #A3261B`, `--caution #7A5A00`.
-- **Rules:** no gradients, no shadows, radius ≤ 2 px. States always pair a word with a glyph (`✓ INTACT`, `✕ BROKEN`).
-- **Type:**
-  - Headings: Source Serif 4 600 at 32/24/18 px.
-  - Body: IBM Plex Sans 16/1.6. Labels: 13 px 600, above their field.
-  - Hashes and times: IBM Plex Mono 13 px; `HashText` groups hashes in 4s.
-- **Layout:**
-  - Header bar: the name, the nav (case register; Staff for admins), then the language menu, the account menu (profile icon: "Signed in as", change password) and Sign out.
-  - One centered `Sheet` (max 840 px, 480 px for sign-in and account pages, a 4 px `--stamp` top edge) with a 120 px `MarginColumn` for the protocol no., date and stamp slot.
-  - A record's fields are ruled label/value rows; actions sit in one row.
-  - 8 px grid (8/16/24/40/64). 1 px rules between sections, no cards.
-  - `DividerTabs` sit on the sheet's top edge.
-  - Phosphor Light 20 px icons, for actions only.
+- **Look:** a warm paper page (`--paper`) with light cards (`Sheet`: 16 px radius, soft shadow) and one blue accent (`--stamp`) for primary buttons, links and the stamp. Inputs and buttons are rounded (8 px); statuses are pills. Colors only via `tokens.css`. States always pair a word with a glyph (`✓ INTACT`, `✕ BROKEN`).
+- **Type:** headings IBM Plex Sans 600; the name "Dëshmia" in Source Serif 4. Body IBM Plex Sans 16/1.6. Hashes and times IBM Plex Mono 13 px; `HashText` groups hashes in 4s.
+- **Layout:** a sticky header (name, nav, language menu, account menu, Sign out). One centered `Sheet` (max 1040 px; 480 px for sign-in and account) with a 120 px `MarginColumn` for the protocol no., date and stamp. A record's fields are label/value rows; actions sit in one row. 8 px grid. `DividerTabs` sit on the sheet's top edge. Phosphor Light 20 px icons, for actions only.
 - **Stamp:** `state: 'idle'|'sealing'|'sealed'|'intact'|'broken'`, `protocolNo`, `time`, `hash`. A round SVG with `DËSHMIA · ASTRA` in the center and a ring reading `protocolNo · time (UTC) · first 16 hex`.
   - Sealing: scale 1.15 → 1.0 over 160 ms with 4° rotation, then a 300 ms ink settle (`feTurbulence` → `feDisplacementMap`).
   - Broken: a 400 ms crack stroke, halves shift 3 px apart, color switches to `--broken`.
   - Reduced motion: final states only.
 - **Quick exit:** on the console it is the "Sign out" button: it, or Esc twice within 1 s, clears sessionStorage, logs out and replaces the page with `/login`, which shows no case data. Auto-lock does the same after 5 minutes idle. On the sticker maker, Esc twice resets it to an empty page (§17.4).
-- **Language menu** at top right on the console and verify pages (the sticker maker has a plain select): a globe with the current code, opening a list of codes and native names with a tick (no flags: Albanian and BCMS span several countries). English by default. Stored in localStorage (inside try/catch), except on the safe page. `LANGS` in `shared/src/api-types.ts` is the one list. `mk` is Macedonian (Cyrillic); `bcms` is one Bosnian/Croatian/Montenegrin/Serbian locale in Latin script, ijekavian. `<html lang>` and the PDF use `HTML_LANG`, which tags `bcms` as `hbs` (BCP 47). Staff are addressed formally; the safe page speaks to the woman informally, in feminine forms.
+- **Language menu** on the console and verify pages (the sticker maker has a plain select): codes and native names, no flags. English by default. Stored in localStorage (inside try/catch), except on the sticker maker. `LANGS` in `shared/src/api-types.ts` is the one list. `mk` is Macedonian (Cyrillic); `bcms` is one Bosnian/Croatian/Montenegrin/Serbian locale in Latin script, ijekavian. `<html lang>` and the PDF use `HTML_LANG`, which tags `bcms` as `hbs` (BCP 47). Staff are addressed formally; the safe page speaks to the woman informally, in feminine forms.
 
-### 17.3 Screens and copy
+### 17.3 Screens
 
-Calm, short, procedural. Never "victim"; use "client" or "person".
+Calm, short, procedural. Never "victim"; use "client" or "person". The copy lives in `shared/src/i18n`.
 
-1. **Login:** username, password, one button. **Invite:** username, password twice. **Account** (`/password`): username, role and member since, then change password (current, new twice). **Staff** (admins): role + "Create invite link", the link to copy, and a ledger of colleagues with a two-step Deactivate.
-2. **Case register:** a ledger (last protocol no., case code, records, last seal date) and "New case". Empty state: "No cases yet. Each case gets a random code. No names are stored."
-3. **New case:**
-   - Consent: "The client agreed to this capture and knows what will be stored."
-   - Questions: "Does anyone else know the password to her account?", "Does the other person control her email or phone number?", "Is she somewhere safe right now?"
-   - On `defer`, show in `--caution`: "Capturing now may alert the other person. If the post is public, use the public link option, or seal a screenshot she brings as a file. Otherwise, consider capturing later from a safer setup."
-4. **Case detail:** capture rows with status words, and "New capture".
-5. **Capture:**
-   - First "Does this content show anyone under 18 in a sexual or intimate way?". On yes: "Do not capture this. Report it to the police cybercrime unit and the national hotline. Dëshmia will not store it." Under-18 clients are allowed (§5.6); only this content is refused.
-   - Then the tabs "Logged-in post (X)" and "Public link (Telegram channel)": URL field, Start, and a live mono log (`waiting for capture browser … proving … received … sealed`). A third tab, "File from the client", per §5.4.
-   - While `window.tlsn` is missing, the X tab shows one line linking to the Guide's "Before you start".
-   - Rejections show the error's sentence.
-6. **Seal:** the record sheet with the stamp, fields, hash and TSA time; "Download certificate (PDF)" with a language picker; "Download bundle (.deshmia)". Then:
-   - **What this record proves.** The named server sent this content to the capture session. The content has not changed since sealing. It existed no later than the timestamp time. ASTRA's verifier took part as a witness.
-   - **What it does not prove.** Who physically typed the post. That the account belongs to a specific person. Anything inside Viber, WhatsApp or private Telegram chats. That the post broke a specific law.
-   - **Intake records instead:** _proves_ ASTRA received a file with exactly this content no later than the timestamp time, and it has not changed since. _Does not prove_ where the file came from, that the chat or screenshot is genuine, or who wrote it.
-   - The trust label (§5.4) sits under the mode.
-   - On a `defer` case, in `--caution`: "Don't send this record to her phone or email. Keep it at ASTRA."
-7. **Verify:** an in-tray drop zone ("Drop a .deshmia file here"), then the stamp (`intact`/`broken`), the five step lines, the fields (changed ones highlighted), `not_revealed`, the protocol no. and the OpenSSL commands. Sample links when `VITE_SHOW_SAMPLES=true`.
-8. **Guide** (`/guide`, in the account menu): short numbered steps for caseworkers, text only, in all four languages: before you start (§20.5, with the Web Store link), open a case, capture X, Telegram and a file, after sealing, giving it to the police or a court, staying safe at the screen.
+1. **Login, Invite, Account, Staff:** sign in; join with an invite link; see your account and change your password; admins create invite links and deactivate colleagues (two steps).
+2. **Case register:** a ledger (last protocol no., case code, records, last seal), "New case", and "Find case" by pack number (§5.5).
+3. **New case:** consent, the three safety questions (§8), and on `defer` the caution text.
+4. **Case detail:** captures with their status, "From her" (§5.6), and case settings (under 18, country).
+5. **Capture:** first the under-18 content question (on yes, stop and point to the police and the hotline; invariant 12), then the tabs X, Telegram and "File from the client" (§5.4) with a live log. Without `window.tlsn`, the X tab links to the Guide.
+6. **Seal:** the stamp, fields, hash and TSA time; bundle and PDF downloads; what the record proves and does not prove, per mode. On a `defer` case: keep the record at ASTRA, don't send it to her.
+7. **Verify:** the drop zone, the stamp, the five step lines, the fields with changes marked, `not_revealed`, and the OpenSSL export. Samples when `VITE_SHOW_SAMPLES=true`.
+8. **Guide** (account menu): short numbered steps for caseworkers, from setting up the capture profile (§20.5) to giving a record to the police or a court.
 
 ### 17.4 The sticker maker (hackathon cases 1 and 2)
 
@@ -618,9 +530,9 @@ For a woman whose partner checks her phone, history and call log (case 1), and a
 - **Host:** `SAFE_HOST` serves only `safe.html`, a separate Vite entry, so console and verifier code never load there. Tab title "Vibe Stickers" and its own playful look (`--sk-*` tokens), unlike the Protokoll pages: a web layout on wide screens (hero, preview beside the controls, live style previews) and one column on phones. Screenshots can also be dropped onto the preview or pasted.
 - **Normal use sends nothing:** a photo or screenshot (several at once) becomes a sticker: the picture cut into a shape (blob, circle, heart, star) with a white edge, and the style as a filter and decorations, on a 512 × 512 canvas. A link has no picture, so it gets a face in its colours. Styles, shapes, a caption, "Download sticker" (WebP, PNG where WebP can't be encoded), the pack with its number (§5.5).
 - **The code word:** "Make sticker" with the caption **lavender** (also _livando_, _лаванда_, _lavanda_; any capitals). ASTRA gives her the word with the address. The word never stays on the sticker; any other caption sends nothing.
-- **Her help page** opens at once: the under-18 question for screenshots, then everything in her pack is sent (§5.6) with a clear "Sent to ASTRA ✓". It shows her pack number as her case number, the call button (§5.6), "Send more" (screenshots and links go straight to ASTRA), and advice: contacts (§23), signs of control, signs of grooming for teens, reaching ASTRA without a trace, evidence, safety steps. "Back to stickers" or Esc twice resets the page.
+- **Her help page** opens at once: the under-18 question for screenshots, then everything in her pack is sent (§5.6) with a clear "Sent to ASTRA ✓". It shows her pack number as her case number, the call button (§5.6), "Send more" (screenshots and links go straight to ASTRA), and advice: contacts (§23), signs of control, signs of grooming for teens, reaching ASTRA without a trace, evidence, safety steps. The ✕, "Back to stickers" or Esc twice resets the page.
 - **Leaves nothing:** no cookies, no local or session storage. Esc twice or "New pack" reloads an empty sticker maker. The language switch is in-page (`?lang=`, `history.replaceState`). Caddy sends `Cache-Control: no-store`.
-- **Contacts:** phone numbers and ASTRA's contact text come only from §23. Until then they render as "to be confirmed"; none are invented.
+- **Contacts:** only verified numbers (§23); a missing one renders as "to be confirmed".
 - **Separate layer:** the pack API knows nothing about stickers, so another disguise can be added later.
 
 ## 18. Security settings
@@ -629,7 +541,7 @@ The never-break rules are in CLAUDE.md. Concrete settings:
 
 - **Headers:** HSTS in production, `nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy` all off.
 - **CSP** (production frontend build): `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' <API_ORIGIN>; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`.
-- **Safe host:** the same headers, `Cache-Control: no-store`, and the CSP above with `connect-src 'none'` and `form-action 'none'`.
+- **Safe host:** the same headers, `Cache-Control: no-store`, and the CSP above with `connect-src 'self'` and `form-action 'none'`.
 - **CORS:** only `APP_ORIGIN`, with credentials.
 - **Rate limits:** login, password change, invite acceptance 5/min/IP; new sticker packs 5/day/IP and 30 sends a day per pack (§5.5); capture creation 20/h per caseworker; witness 10/h per caseworker; intake 30/h per caseworker; `/auth/capture-token` 60/min/IP.
 - **Logs:** redact `X-Forwarded-Uri` (it contains tokens).
@@ -719,35 +631,20 @@ EC2 `t3.medium`, Ubuntu 24.04, `eu-central-1`. Port 22 open to team IPs only; 80
 
 ## 22. Milestones
 
-**Done** means `npm run typecheck` and `npm test` pass, the check passes, and the CLAUDE.md commands are current.
+**Done** means `npm run typecheck` and `npm test` pass, its done-when in `docs/PLAN.md` holds, and the CLAUDE.md commands are current.
 
-- **M0 Scaffold (full skeleton).** Every folder and file in §4 exists with a one-line purpose comment. Every §8 endpoint is registered and returns 501, except `/health` and the deny-all `/auth/capture-token` stub. Every route renders as an empty page. Also: Compose, Caddyfile with all four hosts, `.env.example`, `tokens.css`, fonts. _Check:_ compose up locally; `http://api.localhost/health` is ok; a stubbed endpoint returns 501; every route renders.
-- **M1 Seal core.** `shared/` (bundle, canonical, tsa, jwk), keygen and create-caseworker, case keys, `seal/*`, bundle endpoint, driven from a `manifest.json` fixture written from §13.1. _Check:_ the §21 tests for these modules pass, including the tamper test.
-- **M2 Verifier page v0 and safe first step (Case 1).** `verifyBundle` (steps 1–5, without field re-derivation) and a plain `/verify`; §17.4 and `QuickExit` (without auto-lock). _Check:_ an M1 bundle is INTACT; an edited one is BROKEN at step 2; on `SAFE_HOST` the title is neutral, nothing is stored or requested after load, Esc twice leaves and Back does not return, both languages render, and Caddy sends `Cache-Control: no-store`.
-- **M3 Auth, cases, captures, token gate, webhook, policy, sealed intake.** Needs `webhook.json`. Includes §5.4, the intake manifest, the third capture tab, the trust label, the verifier's File check and the TSA retry (§12.5, every mode). _Check:_ the §21 tests pass; with a local verifier, each §7 row behaves as specified; a PNG seals in the browser, the request carries only the four fields, and the downloaded bundle is INTACT with ✓ MATCH for the original.
-- **M4 Plugin.** Needs `x-post-response.json` + notes. Adds field re-derivation to step 2. _Check:_ a real X post seals end to end locally.
-- **M5 Witness mode.** Needs `telegram-post.html`. _Check:_ a real public `t.me/s/...` post seals; the blocked-IP tests pass.
-- **M6 Console UI.** Screens 1–6, stamp, i18n (`en` and `sq` complete), quick exit, auto-lock. _Check:_ the full mpc-tls flow in the browser with the stamp animation.
-- **M7 PDF, verifier polish, Macedonian and BCMS.** The certificate; verify screen with stamp states and the field diff; `mk` and `bcms` everywhere `sq` and `en` are: console, verify page, safe page, PDF. One `LANGS` list; the full Plex TTFs in the PDF. _Check:_ the PDF renders ë, ç and Cyrillic; the QR opens the verifier; all four locale files have the same keys; every screen and the PDF render in all four with no missing glyphs.
-- **M8 Demo assets.** `make-samples.ts` writes three bundles to `frontend/public/samples/`: one intact, one with "I know where you work" changed to "I know you work hard" in `full_text`, and one signed with a throwaway key. Plus `intake.deshmia` with its original `intake.txt`. _Check:_ INTACT, BROKEN at step 2, BROKEN at step 3; the intake sample is INTACT and ✓ MATCH with `intake.txt`.
-- **M10 What she sends, under-18 cases, the call button.** §5.6. _Check:_ a file sealed at once and stored encrypted, a link with its platform guess, both on the case page; the intimate-content question stops a file; alerts reach every staff screen and are deleted after 7 days.
-- **M11 The sticker maker.** §5.5, §17.4. _Check:_ used normally it sends nothing; Esc twice resets.
-- **M12 The code word.** §17.4. _Check:_ any other caption sends nothing; "lavender" opens her help page and, after the under-18 question, her screenshots and links reach a new case "from the sticker page".
-
-Polish, only on request: a public chain-head page, a Discord DM plugin.
+All done: M0 scaffold, M1 seal core, M2 verify page, M3 auth, cases, captures, token gate and intake, M4 X plugin, M5 Telegram witness, M6 console UI, M7 PDF and four languages, M8 demo samples, M10 what she sends and the call button, M11 the sticker maker, M12 the code word. Their plans are in `docs/PLAN.md`.
 
 ## 23. Human tasks (Claude Code asks, never does)
 
-| Task                                       | Needed by    | How                                                                                                                                                                                                                              |
-| ------------------------------------------ | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Pin the submodule                          | M0           | `git submodule add https://github.com/tlsnotary/tlsn-extension vendor/tlsn-extension`, then `git -C vendor/tlsn-extension checkout 661a733`, then commit                                                                         |
-| TSA certificates                           | M1           | FreeTSA `cacert.pem` + `tsa.crt` → `infra/tsa/freetsa/`; the DigiCert timestamp root → `infra/tsa/digicert/`. Check each with one `openssl ts -verify`                                                                           |
-| `webhook.json`                             | M3           | Point the local verifier's webhook at a logging server, run the upstream X profile demo once, save the raw body                                                                                                                  |
-| `x-post-response.json` + `x-post-notes.md` | M4           | In DevTools → Network on a post page, find the GraphQL request that loads it. Save the response. In the notes, record the operation name, full URL, host, and uncompressed request and response sizes                            |
-| `telegram-post.html`                       | M5           | Save the HTML of `https://t.me/s/<test channel>/<id>`                                                                                                                                                                            |
-| Production signing key                     | Deploy       | `docker compose run --rm api npm run keygen`; commit the output to `frontend/public/keys.json`; rebuild the frontend                                                                                                             |
-| First admin                                | Demo         | Set `ADMIN_USERNAME` and `ADMIN_PASSWORD` in `.env` before the first start (§12.4)                                                                                                                                               |
-| DNS                                        | Deploy       | A records for `app.`, `api.`, `notary.`, `verify.` → the EC2 IP                                                                                                                                                                  |
-| Neutral domain                             | Deploy       | Register a domain for `SAFE_HOST` that names neither ASTRA nor Dëshmia; point it at the EC2 IP                                                                                                                                   |
-| Safe-page contacts                         | M2 demo      | Verified emergency, police and helpline numbers per country (incl. North Macedonia, Serbia, Bosnia and Herzegovina, Croatia, Montenegro), and ASTRA's SOS line and contact text → `CONTACTS` in `frontend/src/safe/SafeStep.tsx` |
-| Language review                            | M2 demo / M7 | Native speakers check the `sq`, `mk` and `bcms` strings, first the safe page and the proves / does-not-prove text                                                                                                                |
+| Task                                       | Needed by    | How                                                                                                                                                                                                                                                   |
+| ------------------------------------------ | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `webhook.json`                             | M3           | Point the local verifier's webhook at a logging server, run the upstream X profile demo once, save the raw body                                                                                                                                       |
+| `x-post-response.json` + `x-post-notes.md` | M4           | In DevTools → Network on a post page, find the GraphQL request that loads it. Save the response. In the notes, record the operation name, full URL, host, and uncompressed request and response sizes                                                 |
+| `telegram-post.html`                       | M5           | Save the HTML of `https://t.me/s/<test channel>/<id>`                                                                                                                                                                                                 |
+| Production signing key                     | Deploy       | `docker compose run --rm api npm run keygen`; commit the output to `frontend/public/keys.json`; rebuild the frontend                                                                                                                                  |
+| First admin                                | Demo         | Set `ADMIN_USERNAME` and `ADMIN_PASSWORD` in `.env` before the first start (§12.4)                                                                                                                                                                    |
+| DNS                                        | Deploy       | A records for `app.`, `api.`, `notary.`, `verify.` → the EC2 IP                                                                                                                                                                                       |
+| Neutral domain                             | Deploy       | Register a domain for `SAFE_HOST` that names neither ASTRA nor Dëshmia; point it at the EC2 IP                                                                                                                                                        |
+| Safe-page contacts                         | M2 demo      | Verified emergency, police and helpline numbers per country (incl. North Macedonia, Serbia, Bosnia and Herzegovina, Croatia, Montenegro), and ASTRA's SOS line and contact text → `CONTACTS` in `frontend/src/safe/Help.tsx` (demo: Kosovo and ASTRA) |
+| Language review                            | M2 demo / M7 | Native speakers check the `sq`, `mk` and `bcms` strings, first the safe page and the proves / does-not-prove text                                                                                                                                     |

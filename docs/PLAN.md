@@ -15,7 +15,7 @@ Status: done.
 1. Every folder and file from SPEC exists, each with a one-line note on its purpose.
 2. Every API endpoint exists and answers "not built yet". Every page exists and is empty.
 3. `docker compose up --build -d` starts everything: the web server (Caddy), the API, the TLSNotary server and the frontend.
-4. One script builds the TLSNotary browser extension.
+4. The TLSNotary server is built from the pinned source; staff install the extension from the Chrome Web Store.
 
 **Done when:** the app starts in Docker, every page opens, and only the web server is reachable from outside.
 
@@ -46,7 +46,7 @@ Status: done.
 
 # M2 Verifier page and safe first step
 
-Status: done.
+Status: done. The safe page later moved into the sticker maker's help page (M11, M12).
 
 **Goal:** anyone (a court, the police) can check a sealed file in the browser, and a woman whose partner checks her phone can find out how to get help without leaving traces (Case 1).
 
@@ -61,8 +61,6 @@ Status: done.
 
 - The safe page has its own neutral address, so the browser history doesn't give her away.
 - No contact form: collecting her phone number or email would create the trace she must avoid.
-
-**Still needed (people, not code):** the real phone numbers and contact text per country.
 
 **Done when:** an untouched file shows INTACT and the same file with one letter changed shows BROKEN; the safe page stores and sends nothing.
 
@@ -163,7 +161,7 @@ Status: done.
 
 Status: done.
 
-**Goal:** the staff tool, in the "registry book + blue stamp" design.
+**Goal:** the staff tool's screens, with the blue stamp.
 
 **What it does:**
 
@@ -175,7 +173,7 @@ Status: done.
 **Decisions:**
 
 - The app talks to the API on its own address (`/api`), so the login works locally too.
-- Albanian is the default language.
+- English is the default language.
 
 **Done when:** every screen works against the real backend, and a real capture runs from start to seal in the browser.
 
@@ -252,73 +250,56 @@ Status: done.
 
 # M10 Her access
 
-Status: built and merged (PR #11). **Outside the original SPEC**, which said victims never use the app. Its access code was replaced by the sticker pack in M11.
+Status: done (PR #11). **Outside the original SPEC**, which said victims never use the app. Her access code and her own page were replaced by the sticker pack in M11; everything else below stays.
 
-**Goal:** a woman ASTRA already helps can send evidence and call for help without visiting ASTRA, and her caseworker checks and seals what she sends.
+**Goal:** a woman ASTRA helps can send evidence and call for help without visiting ASTRA, and her caseworker checks and seals what she sends.
 
 **What it does:**
 
-1. **An access code, not an account.** Her caseworker creates it in person on the case page (e.g. `PR-7Q4K-H3XM-92PD`). It's shown once. There's no username, email, phone or recovery. A new code replaces the old one, the caseworker can cancel it any time, and 5 wrong tries lock it.
-2. **Her page** is on the safe page's neutral address, under `/k`. Her session ends when the browser closes, after 15 idle minutes, or with quick exit.
-3. **She sees her sealed records** (details open on tap) and, only if her caseworker allows it, downloads her certificates.
-4. **She sends a file or a link** in under a minute, after the intimate-content question. A file is sealed at once and stored encrypted for her caseworker; a link is stored encrypted. At most 10 a day.
-5. **"I'm in danger" button:** opens the phone's dialer with her country's emergency number (112 until verified numbers arrive). Signed in, it also alerts ASTRA's 24/7 duty line, with her location if she allows it: a red band on every staff screen, deleted after 7 days.
-6. **"From her" on the case page:** the caseworker checks each item (the content in place, "✓ Matches the seal"), sets where it comes from, moves it from new to checked to done, captures or seals links, or deletes it.
-7. **Clients under 18 are allowed.** A case can be marked so, which shows the caseworker a child-protection note.
+1. **She sends a file or a link** in under a minute, after the intimate-content question. A file is sealed at once and stored encrypted for her caseworker; a link is stored encrypted.
+2. **Call button:** opens the phone's dialer with 112 and alerts ASTRA's 24/7 duty line, with her location if she allows it: a red band on every staff screen, deleted after 7 days.
+3. **"From her" on the case page:** the caseworker checks each item (the content in place, "✓ Matches the seal"), sets where it comes from, moves it from new to checked to done, captures or seals links, or deletes it.
+4. **Clients under 18 are allowed.** A case can be marked so, which shows the caseworker a child-protection note.
 
 **Decisions:**
 
-- **D1** Codes, not accounts: no names, contact data or recovery (CLAUDE.md invariant 15).
-- **D2** Her files are stored, encrypted with the case key: the one exception to "file bytes never leave the browser" (invariant 14), so she doesn't have to keep them on her phone.
-- **D3** Under 18: girls can be clients, but content showing anyone under 18 in a sexual or intimate way is never captured or stored; it goes to the police or the hotline (invariant 12).
-- **D4** A web page can't call the police or send them a location. The button opens the dialer, and the phone may share her location during the call. The alert to ASTRA exists because ASTRA has a 24/7 duty line.
-- **D5** Speed over detail: she never types a description or picks a platform. Links aren't sealed automatically; the caseworker checks them first.
-- **D6** No decoy code for now.
+- **D1** Her files are stored, encrypted with the case key: the one exception to "file bytes never leave the browser" (invariant 14), so she doesn't have to keep them on her phone.
+- **D2** Under 18: girls can be clients, but content showing anyone under 18 in a sexual or intimate way is never captured or stored; it goes to the police or the hotline (invariant 12).
+- **D3** A web page can't call the police or send them a location. The button opens the dialer, and the phone may share her location during the call.
+- **D4** Speed over detail: she never types a description or picks a platform. Links aren't sealed automatically; the caseworker checks them first.
 
-**Done when:** a caseworker creates and cancels a code; she sends a file and a link in under a minute each; the file is sealed at once and the caseworker sees it with "✓ Matches the seal"; a link becomes a capture in one click; the danger button opens the dialer and the alert reaches staff screens; 5 wrong tries lock the code; nothing names her.
+**Done when:** her file is sealed at once and the caseworker sees it with "✓ Matches the seal"; a link becomes a capture in one click; the call button opens the dialer and the alert reaches staff screens; nothing names her.
 
 ---
 
 # M11 The sticker maker (her way in, disguised)
 
-Status: done (2026-11-28). Replaces her access code from M10. Its secret switch (Midnight) and hidden help are replaced by M12.
+Status: done (2026-11-28). Its secret switch (the Midnight style), colour-only stickers and hidden help were replaced by M12.
 
 **Goal:** a woman can send ASTRA evidence the moment she has it, **without contacting ASTRA first and without anything that looks like ASTRA**. To anyone checking her phone, she's using an ordinary sticker maker.
 
 **What it does:**
 
-1. **A real sticker maker** on the neutral address (where the safe page was), called "Vibe Stickers" for now. Anyone can add screenshots (several at once) or paste a link, pick a style, add a caption and download a sticker sized for WhatsApp, Viber and Telegram. The sticker is a "vibe sticker": a cute shape, face or word bubble in the **colours** of the picture, so it never shows anything from the screenshot.
-2. **Used normally, it sends nothing.** Stickers are made in the browser. If he or anyone else tries it, nothing reaches ASTRA and nothing is stored.
-3. **Her secret switch:** choosing the **Midnight** style turns on sending. What's already in her pack and everything she adds after is **sealed and sent to ASTRA** (screenshots after the under-18 question); links go to ASTRA to capture. On screen it still just makes stickers, and Midnight looks like any other style. A tiny ☾ on a sticker means it arrived.
-4. **Her pack number instead of a code from ASTRA.** The app always shows a pack number, e.g. _7Q4K-92PD_, in normal use too, so Midnight looks no different. She can quote it when she contacts ASTRA, or type it in next time ("add to my pack") so everything lands together. The number can only **add** to the pack, never show what's in it.
-5. **Help, hidden:** in the secret mode, "More styles" also holds the call button (it opens the dialer with 112 and alerts ASTRA's duty line, with her location if she allows it), her pack number, "add to an earlier pack", and the help from the old safe page, now with signs of grooming for teens (case 2).
-6. **For ASTRA:** each new pack arrives as a new case marked "from the sticker page", with her screenshots and links in "From her", checked and sealed as in M10. When she gets in touch and gives her pack number, the caseworker finds her case at once.
-7. **Leaving fast:** Esc twice, or "New pack", resets it to an empty sticker maker. Nothing is kept in the browser.
+1. **A real sticker maker** on the neutral address (where the safe page was), called "Vibe Stickers". Anyone can add screenshots or a link and download a sticker sized for WhatsApp, Viber and Telegram.
+2. **Used normally, it sends nothing.** If he or anyone else tries it, nothing reaches ASTRA and nothing is stored.
+3. **Her pack number instead of a code from ASTRA.** The app always shows a pack number, e.g. _7Q4K-92PD_. She quotes it when she contacts ASTRA. It can only **add** to her case, never show what's in it.
+4. **For ASTRA:** each new pack arrives as a new case marked "from the sticker page", with her screenshots and links in "From her". The caseworker finds her case by its pack number.
+5. **Leaving fast:** Esc twice or "New pack" resets it to an empty sticker maker. Nothing is kept in the browser.
 
 **Decisions:**
 
-- **D1 Nothing is sent unless she switches it on.** Everyday use is local only. That keeps his photos (or a stranger's) away from ASTRA and leaves nothing to see in the browser.
-- **D2 The sticker never shows the content.** Only the colours are used, so the screenshot never appears on her screen, in her downloads or in a chat.
-- **D3 Her M10 access code is removed,** with her records view and downloads. She can send but never see, so if he forces her to open it, there's nothing about him to find. The CLAUDE.md rules about her access change to match.
-- **D4 Anyone can start a pack,** so ASTRA will get some junk. Limits (5 new packs a day per device, 30 sends a day per pack) and the under-18 question keep it manageable.
-- **D5 The disguise is a separate layer.** What sits underneath (sealing, packs, help, alert) doesn't know it's a sticker maker, so a second disguise (for example a "Good morning" card maker for older women) can be added later.
-- **D6 The safe page moves inside the secret mode.** The neutral address shows only the sticker maker.
-- **D7 Four languages,** as everywhere, and the name of the sticker maker is neutral: no ASTRA, no Dëshmia.
+- **D1 Her M10 access code is removed,** with her records view. She can send but never see, so if he forces her to open it, there's nothing about him to find.
+- **D2 Anyone can start a pack,** so ASTRA will get some junk. Limits (5 new packs a day per device, 30 sends a day per pack) and the under-18 question keep it manageable.
+- **D3 The disguise is a separate layer.** What sits underneath (sealing, packs, help, alert) doesn't know it's a sticker maker, so another disguise can be added later.
+- **D4 Four languages,** and the name is neutral: no ASTRA, no Dëshmia.
 
-**Done when:**
-
-- Used normally, the sticker maker makes and downloads a sticker from a photo or a link, and the browser sends nothing.
-- In the secret mode, a screenshot becomes a sticker and appears in ASTRA's staff app as a sealed file in a new case; a link appears there ready to capture.
-- Typing the pack number next time adds to the same case; the number shows nothing.
-- The emergency button opens the dialer and alerts staff screens.
-- Esc twice resets everything; the browser keeps nothing.
-- Typecheck and tests pass, in four languages.
+**Done when:** used normally, it makes and downloads a sticker and sends nothing; her screenshots reach ASTRA's staff app in a new case; Esc twice resets everything; typecheck and tests pass.
 
 ---
 
 # M12 The code word (replaces Midnight)
 
-Status: approved (2026-11-28).
+Status: done (2026-11-28).
 
 **Goal:** sending to ASTRA is **one thing she types**, not a hidden button she has to find. Only women who know the word can send; everyone else just makes stickers.
 
@@ -328,7 +309,7 @@ Status: approved (2026-11-28).
 2. **She adds her screenshots** (one or several) or pastes a link, like any user, types **lavender** as the caption and taps **Make sticker**.
 3. **The help page opens at once.** First one tap: "Does any picture show anyone under 18 in a sexual or intimate way?" On **No**, everything in her pack is sealed and sent to ASTRA. On **Yes**, nothing is sent and she's pointed to the police and the hotline.
 4. **The help page shows:** "Sent to ASTRA ✓" with her case number to tell them when she calls, a big **Call for help** button (112, and ASTRA gets an alert), **Send more** (anything she adds now goes straight to ASTRA without the word), and short advice for women who are controlled (case 1) and for teens pushed online (case 2).
-5. **Esc twice or "Back to stickers"** returns to a plain sticker maker. Nothing is kept in the browser.
+5. **The ✕, "Back to stickers" or Esc twice** returns to a plain sticker maker. Nothing is kept in the browser.
 6. **A real sticker maker:** the photo itself becomes the sticker, cut into a shape (blob, circle, heart, star) with a white edge; each style is a filter with its own decorations. A link becomes a face sticker in its colours.
 
 **Decisions:**
