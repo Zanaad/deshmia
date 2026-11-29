@@ -163,7 +163,7 @@ Limits: `mediaType` is `image/png`, `image/jpeg`, `image/webp`, `application/pdf
 She reaches ASTRA without asking for anything first: the sticker maker on the neutral address (§17.4) has a secret mode, and what she adds there goes to her **pack**. **She has no account and no code from ASTRA**: no username, email, phone or recovery (CLAUDE.md invariant 15).
 
 1. **Pack number.** Her browser names it at page load: two groups of 4 from the case-code alphabet, e.g. `7Q4K-92PD` (`PACK_CODE`). It is shown in every mode, so the secret mode looks no different. It lives only in the page: a reload, "New pack" or Esc twice gives a new one.
-2. **Headers, not a session.** Each send carries `X-Pack`; a pack her browser named also carries `X-Pack-New: 1`. Unknown + new → a new case "from the sticker page" (`cases.from_pack`, created by the disabled `sticker-page` account, recommended mode `defer`) and a `packs` row (SHA-256 of the number). Unknown without `X-Pack-New` (she typed an earlier number) → `PACK_NOT_FOUND`. No cookie, nothing in her browser's storage.
+2. **Headers, not a session.** Each send carries `X-Pack`. An unknown pack → a new case "from the sticker page" (`cases.from_pack`, created by the disabled `sticker-page` account, recommended mode `defer`) and a `packs` row (SHA-256 of the number). No cookie, nothing in her browser's storage.
 3. **Add only.** A pack number can add files, links and alerts to its case and nothing else: no route reads a case with it.
 4. **Finding her.** When she gets in touch she reads the number out; the case register's "Find case" (`POST /packs/find`) opens her case.
 5. **Limits.** New packs: 5 a day per IP. Files and links: 30 a day per pack (§5.6).
@@ -299,7 +299,7 @@ Envelope: `{ "error": { "code": "POLICY_MISSING_FIELD", "messageKey": "errors.po
 | `FORBIDDEN`                | 403           | Admin-only endpoint called by a caseworker             |
 | `PASSWORD_CHANGE_REQUIRED` | 403           | The first admin hasn't changed the `.env` password yet |
 | `INVITE_INVALID`           | 404           | Invite unknown, used or expired                        |
-| `PACK_NOT_FOUND`           | 404           | A typed pack number that doesn't exist (§5.5)          |
+| `PACK_NOT_FOUND`           | 404           | Find case: no pack with that number (§5.5)             |
 | `USERNAME_TAKEN`           | 409           | Invite accepted with an existing username              |
 | `LAST_ADMIN`               | 409           | Deactivating the only active admin                     |
 | `BAD_CREDENTIALS`          | 401           | Login failed                                           |

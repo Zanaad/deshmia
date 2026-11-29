@@ -74,8 +74,3 @@ export function limit(
     handler: (_req, _res, next) => next(new AppError('RATE_LIMITED')),
   });
 }
-
-// Placeholder for endpoints of later milestones
-export const notImplemented: RequestHandler = (_req, res) => {
-  res.sendStatus(501);
-};

@@ -27,7 +27,7 @@ Then open:
 
 - http://app.localhost (console; for X captures install the extension as the Capture page shows)
 - http://verify.localhost/verify (public verifier)
-- http://info.localhost (safe first step page; add `SAFE_HOST` to an older `.env`)
+- http://info.localhost (the sticker maker)
 - http://api.localhost/health (should print `ok`)
 
 

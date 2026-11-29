@@ -215,11 +215,8 @@ export interface SealLinkResponse {
 // Her sticker pack (SPEC §5.5): named by her browser, never issued by ASTRA; it can only add, never show
 export const CODE_CHARS = '23456789ABCDEFGHJKMNPQRSTVWXYZ'; // SPEC §12.1
 export const PACK_CODE = new RegExp(`^[${CODE_CHARS}]{4}-[${CODE_CHARS}]{4}$`);
-// Sent as headers, so file bodies stay raw. x-pack-new: her browser just named it; else unknown is 404
-export const packHeaders = z.object({
-  'x-pack': z.string().regex(PACK_CODE),
-  'x-pack-new': z.literal('1').optional(),
-});
+// Sent as a header, so file bodies stay raw
+export const packHeaders = z.object({ 'x-pack': z.string().regex(PACK_CODE) });
 export const findPackRequest = z.object({ pack: z.string().regex(PACK_CODE) });
 export interface FindPackResponse {
   caseId: string;

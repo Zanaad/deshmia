@@ -6,7 +6,7 @@ Seals abusive X and Telegram posts into tamper-evident `.deshmia` bundles for th
 
 - Load the `code-rules` skill before the first Edit/Write of any task, and run its checklist before reporting done.
 - One milestone at a time (SPEC §22). Write its plan in `docs/PLAN.md`, wait for approval, build, then stop and report.
-- `docs/PLAN.md`: one section per milestone (goal, what it does, decisions, done when), in plain language. No build notes, file lists or test counts: put those in the commit message. The gaps table stays last.
+- `docs/PLAN.md`: one section per milestone (goal, what it does, decisions, done when), in plain language. No build notes, file lists or test counts: put those in the commit message.
 - SPEC vs. `vendor/tlsn-extension/` conflict: the source wins. Stop and report; don't redesign.
 - Need a SPEC §23 human output (fixture, key, certificate)? Stop and ask.
 - **Never commit, push, stage, branch, stash or otherwise change git state.** The devs commit and push themselves.
@@ -45,4 +45,4 @@ docker compose up --build -d
 
 ## Out of scope
 
-Other platforms as capture sources (Instagram, Facebook, TikTok, Viber, WhatsApp, private Telegram; a client's file from any of them can be sealed with intake), mobile apps, media downloads, blockchain/IPFS, multiple NGOs, roles beyond admin and caseworker (her per-case access code, SPEC §5.5, is not an account), public registration, SSO, AI features, takedown requests, anything not in SPEC.
+Other platforms as capture sources (Instagram, Facebook, TikTok, Viber, WhatsApp, private Telegram; a client's file from any of them can be sealed with intake), mobile apps, media downloads, blockchain/IPFS, multiple NGOs, roles beyond admin and caseworker (her pack number, SPEC §5.5, is not an account), public registration, SSO, AI features, takedown requests, anything not in SPEC.

@@ -150,7 +150,7 @@ function Stickers() {
     setSelected(id);
   };
 
-  const packHeaders = { 'X-Pack': pack, 'X-Pack-New': '1' };
+  const packHeaders = { 'X-Pack': pack };
 
   // One send at a time, so her first send opens the pack before the next one arrives
   useEffect(() => {
